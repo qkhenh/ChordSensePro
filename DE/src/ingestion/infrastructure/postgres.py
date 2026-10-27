@@ -237,25 +237,37 @@ class PgChartRepository:
 
 
 class PgAnalysisCache:
-    def __init__(self, engine: AsyncEngine) -> None:
+    """Cached analyses. With `model_version` only results of that version are served, and a new
+    result of that version replaces an older one: a better engine is never hidden by the cache."""
+
+    def __init__(self, engine: AsyncEngine, model_version: str | None = None) -> None:
         self._engine = engine
+        self._model_version = model_version
 
     async def get(self, content_hash: str) -> AnalysisResult | None:
         stmt = select(analyses.c.result).where(analyses.c.content_hash == content_hash)
+        if self._model_version:
+            stmt = stmt.where(analyses.c.model_version == self._model_version)
         async with self._engine.connect() as conn:
             value = (await conn.execute(stmt)).scalar()
         return AnalysisResult.model_validate(value) if value else None
 
     async def put(self, result: AnalysisResult) -> None:
-        stmt = (
-            insert(analyses)
-            .values(
-                content_hash=result.content_hash,
-                result=result.model_dump(mode="json"),
-                model_version=result.metadata.model_version,
-                pipeline_version=result.metadata.pipeline_version,
-            )
-            .on_conflict_do_nothing(index_elements=[analyses.c.content_hash])
+        row = insert(analyses).values(
+            content_hash=result.content_hash,
+            result=result.model_dump(mode="json"),
+            model_version=result.metadata.model_version,
+            pipeline_version=result.metadata.pipeline_version,
+        )
+        # The same version twice keeps the first result; another version replaces a stale one.
+        stmt = row.on_conflict_do_update(
+            index_elements=[analyses.c.content_hash],
+            set_={
+                "result": row.excluded.result,
+                "model_version": row.excluded.model_version,
+                "pipeline_version": row.excluded.pipeline_version,
+            },
+            where=analyses.c.model_version != row.excluded.model_version,
         )
         async with self._engine.begin() as conn:
             await conn.execute(stmt)

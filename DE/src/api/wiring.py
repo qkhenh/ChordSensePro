@@ -71,10 +71,11 @@ def build_container(settings: AuthSettings, engine: AsyncEngine) -> Container:
 def build_ingestion(
     settings: IngestSettings, engine: AsyncEngine, container: Container
 ) -> IngestionContainer:
+    mock = _mock_engine(settings)
     jobs, charts, cache = (
         PgJobRepository(engine),
         PgChartRepository(engine),
-        PgAnalysisCache(engine),
+        PgAnalysisCache(engine, model_version=mock.model_version),
     )
     normalizer = FfmpegNormalizer()
     distributed = settings.job_runner == "celery"
@@ -92,7 +93,7 @@ def build_ingestion(
         jobs=jobs,
         charts=charts,
         cache=cache,
-        engine=_mock_engine(settings),
+        engine=mock,
         normalizer=normalizer,
         resolver=FakeMediaResolver(None),
         quota=container.quota,

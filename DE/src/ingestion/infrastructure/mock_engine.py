@@ -83,6 +83,7 @@ class MockAnalysisEngine:
         beat_detector: Callable[[str], BeatGrid] | None = None,
         duration_reader: Callable[[str], int] | None = None,
     ) -> None:
+        self.model_version = "fixture-beats-0.1" if beat_detector else "fixture-model-0.1"
         self._beat_detector = beat_detector
         self._duration_reader = duration_reader
         self._delay = stage_delay_ms / 1000
@@ -145,6 +146,8 @@ class MockAnalysisEngine:
             )
         except Exception:
             return result
-        metadata = result.metadata.model_copy(update={"beat_grid": grid, "duration_ms": duration})
+        metadata = result.metadata.model_copy(
+            update={"beat_grid": grid, "duration_ms": duration, "model_version": self.model_version}
+        )
         events = _relay(result.chord_events, result.metadata.beat_grid, grid, duration)
         return result.model_copy(update={"metadata": metadata, "chord_events": events})

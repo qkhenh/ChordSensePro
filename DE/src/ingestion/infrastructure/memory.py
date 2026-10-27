@@ -104,12 +104,16 @@ class InMemoryChartRepository:
 
 
 class InMemoryAnalysisCache:
-    def __init__(self) -> None:
+    def __init__(self, model_version: str | None = None) -> None:
+        self._model_version = model_version  # only results of this version are served
         self._results: dict[str, AnalysisResult] = {}
         self._fingerprints: dict[str, str] = {}
 
     async def get(self, content_hash: str) -> AnalysisResult | None:
-        return self._results.get(content_hash)
+        result = self._results.get(content_hash)
+        if result and self._model_version and result.metadata.model_version != self._model_version:
+            return None  # made by an older engine: analyse again
+        return result
 
     async def put(self, result: AnalysisResult) -> None:
         self._results[result.content_hash] = result

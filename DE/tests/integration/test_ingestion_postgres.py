@@ -190,6 +190,17 @@ class TestPgAnalysisCache:
         await cache.put(RESULT.model_copy(update={"job_id": uuid4()}))
         assert (await cache.get(RESULT.content_hash)).job_id == RESULT.job_id
 
+    async def test_a_result_of_another_model_version_is_stale_and_gets_replaced(self, engine):
+        stale = PgAnalysisCache(engine)  # the engine that made RESULT
+        await stale.put(RESULT)
+        current = PgAnalysisCache(engine, model_version="newer-model")
+        assert await current.get(RESULT.content_hash) is None
+        fresh = RESULT.model_copy(
+            update={"metadata": RESULT.metadata.model_copy(update={"model_version": "newer-model"})}
+        )
+        await current.put(fresh)
+        assert (await current.get(RESULT.content_hash)).metadata.model_version == "newer-model"
+
     async def test_fingerprints_point_at_a_cached_result(self, engine):
         cache = PgAnalysisCache(engine)
         await cache.put(RESULT)

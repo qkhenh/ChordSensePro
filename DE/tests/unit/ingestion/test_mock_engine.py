@@ -188,3 +188,11 @@ async def test_a_detector_that_fails_leaves_the_fixture_grid_instead_of_failing_
     result = await engine.analyze(request("song"), ignore)
     assert result.metadata == expected.metadata
     assert result.chord_events == expected.chord_events
+
+
+async def test_a_measured_result_says_so_in_its_model_version():
+    engine = measuring_engine()
+    assert engine.model_version == "fixture-beats-0.1"
+    result = await engine.analyze(request("song"), ignore)
+    assert result.metadata.model_version == engine.model_version
+    assert MockAnalysisEngine(FIXTURES_DIR).model_version == "fixture-model-0.1"
