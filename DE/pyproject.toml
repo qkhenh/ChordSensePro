@@ -20,6 +20,10 @@ audio = [
     "yt-dlp>=2024.11.18",
     "demucs>=4.0.0",
 ]
+beats = [
+    "librosa>=0.10.2",
+    "soundfile>=0.12.1",
+]
 db = [
     "asyncpg>=0.30.0",
     "sqlalchemy>=2.0.0",

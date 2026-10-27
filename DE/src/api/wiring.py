@@ -29,6 +29,21 @@ from src.ingestion.infrastructure.runner import InProcessJobRunner
 from src.ingestion.settings import IngestSettings
 
 
+def _mock_engine(settings: IngestSettings) -> MockAnalysisEngine:
+    """The mock engine, with tempo and bars measured from the audio when librosa is installed."""
+    try:
+        import soundfile
+
+        from src.ingestion.infrastructure.beat_tracker import detect_beat_grid
+    except ImportError:  # the optional `beats` extra is not installed: pure fixtures
+        return MockAnalysisEngine(stage_delay_ms=settings.mock_stage_delay_ms)
+    return MockAnalysisEngine(
+        stage_delay_ms=settings.mock_stage_delay_ms,
+        beat_detector=detect_beat_grid,
+        duration_reader=lambda path: round(soundfile.info(path).duration * 1000),
+    )
+
+
 def build_container(settings: AuthSettings, engine: AsyncEngine) -> Container:
     users = PgUserRepository(engine)
     tokens = TokenService(
@@ -75,7 +90,7 @@ def build_ingestion(
         jobs=jobs,
         charts=charts,
         cache=cache,
-        engine=MockAnalysisEngine(stage_delay_ms=settings.mock_stage_delay_ms),
+        engine=_mock_engine(settings),
         normalizer=normalizer,
         resolver=FakeMediaResolver(None),
         quota=container.quota,

@@ -1,11 +1,19 @@
 import asyncio
 import json
 import time
+from itertools import pairwise
 from uuid import uuid4
 
 import pytest
 
-from src.analysis_contract.models import AnalysisRequest, AnalysisResult, JobStage, SourceKind
+from src.analysis_contract.models import (
+    AnalysisRequest,
+    AnalysisResult,
+    BeatGrid,
+    JobStage,
+    SourceKind,
+    TimeSignature,
+)
 from src.analysis_contract.ports import AnalysisError
 from src.ingestion.infrastructure.mock_engine import FIXTURES_DIR, MockAnalysisEngine
 
@@ -106,3 +114,49 @@ async def test_files_named_slow_take_longer_per_step_than_the_rest():
 
     assert slow >= 3 * 0.04 - 0.02
     assert normal < 0.08
+
+
+# --- the beat grid comes from the audio, the chords are re-laid on its bars ---------------------
+
+
+def measured_grid(tempo: float = 114.0, offset: int = 350) -> BeatGrid:
+    return BeatGrid(
+        tempo_bpm=tempo,
+        tempo_confidence=0.8,
+        time_signature=TimeSignature(numerator=4, denominator=4),
+        beats_per_bar=4,
+        first_beat_offset_ms=offset,
+    )
+
+
+def measuring_engine(duration_ms: int = 60_000, tempo: float = 114.0, offset: int = 350):
+    return MockAnalysisEngine(
+        FIXTURES_DIR,
+        beat_detector=lambda _path: measured_grid(tempo, offset),
+        duration_reader=lambda _path: duration_ms,
+    )
+
+
+async def test_an_uploaded_song_gets_the_measured_tempo_and_duration():
+    result = await measuring_engine().analyze(request("song"), ignore)
+    assert result.metadata.beat_grid == measured_grid()
+    assert result.metadata.duration_ms == 60_000
+
+
+async def test_chords_are_laid_on_the_measured_bars_and_fill_the_song():
+    result = await measuring_engine().analyze(request("song"), ignore)
+    bar_ms = 4 * 60000 / 114.0
+    events = result.chord_events
+    assert events[0].start_ms == 0
+    assert events[-1].end_ms == 60_000
+    for event in events[1:]:
+        assert (event.start_ms - 350) / bar_ms == pytest.approx(
+            round((event.start_ms - 350) / bar_ms), abs=0.01
+        )
+    assert len({e.event_id for e in events}) == len(events)
+    assert all(a.end_ms == b.start_ms for a, b in pairwise(events))
+
+
+async def test_demo_stems_keep_their_own_beat_grid():
+    result = await measuring_engine().analyze(request("demo-blues_f"), ignore)
+    assert result.metadata.beat_grid.tempo_bpm == 100.0
