@@ -1,6 +1,7 @@
 """Production wiring: PostgreSQL repositories behind the identity services."""
 
 from datetime import timedelta
+from threading import Thread
 
 from sqlalchemy.ext.asyncio import AsyncEngine
 
@@ -34,9 +35,10 @@ def _mock_engine(settings: IngestSettings) -> MockAnalysisEngine:
     try:
         import soundfile
 
-        from src.ingestion.infrastructure.beat_tracker import detect_beat_grid
+        from src.ingestion.infrastructure.beat_tracker import detect_beat_grid, warm_up
     except ImportError:  # the optional `beats` extra is not installed: pure fixtures
         return MockAnalysisEngine(stage_delay_ms=settings.mock_stage_delay_ms)
+    Thread(target=warm_up, name="beat-tracker-warm-up", daemon=True).start()
     return MockAnalysisEngine(
         stage_delay_ms=settings.mock_stage_delay_ms,
         beat_detector=detect_beat_grid,

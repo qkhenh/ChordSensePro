@@ -48,7 +48,7 @@ const badge = (page: Page) => page.getByTestId('quota-badge')
 test('upload a WAV, watch the steps, land on the finished chart', async ({ page }) => {
   await signUp(page)
   await analyzeFile(page, 'E2E Song.wav')
-  await expect(page).toHaveURL(/\/charts\/[0-9a-f-]{36}$/)
+  await expect(page).toHaveURL(/\/charts\/[0-9a-f-]{36}$/, { timeout: 20_000 })
   await expect(page.getByRole('heading', { level: 2, name: 'E2E Song' })).toBeVisible()
   await expect(page.getByRole('group', { name: 'Lưới hợp âm' }).getByRole('button').first()).toBeVisible() // the grid has bars
   await expect(badge(page)).toContainText('còn 4/5')
@@ -76,7 +76,7 @@ test('unsafe links are explained, a public link is analysed', async ({ page }) =
   await page.getByRole('tab', { name: 'Liên kết' }).click()
   await box.fill('http://93.184.216.34/Public%20Song.mp3') // an IP literal: no DNS, never fetched
   await page.getByRole('button', { name: 'Phân tích bài hát' }).click()
-  await expect(page).toHaveURL(/\/charts\/[0-9a-f-]{36}$/)
+  await expect(page).toHaveURL(/\/charts\/[0-9a-f-]{36}$/, { timeout: 20_000 })
   await expect(page.getByRole('heading', { level: 2, name: 'Public Song' })).toBeVisible()
 })
 
@@ -101,7 +101,7 @@ test('a demo song opens its chart without spending the allowance', async ({ page
   await signUp(page)
   await expect(badge(page)).toContainText('còn 5/5')
   await page.getByRole('button', { name: /12-bar blues/ }).click()
-  await expect(page).toHaveURL(/\/charts\/[0-9a-f-]{36}$/)
+  await expect(page).toHaveURL(/\/charts\/[0-9a-f-]{36}$/, { timeout: 20_000 })
   await expect(page.getByRole('heading', { level: 2, name: /12-bar blues/ })).toBeVisible()
   await expect(badge(page)).toContainText('còn 5/5')
 })

@@ -53,3 +53,9 @@ def test_silence_falls_back_to_a_low_confidence_grid(tmp_path):
     grid = detect_beat_grid(path)
     assert 40 <= grid.tempo_bpm <= 240
     assert grid.tempo_confidence < 0.3
+
+
+def test_warm_up_runs_the_tracker_without_a_file():
+    from src.ingestion.infrastructure.beat_tracker import warm_up
+
+    assert warm_up() is None

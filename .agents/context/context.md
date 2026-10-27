@@ -37,11 +37,11 @@ Baseline 1.0:
 | M1 | Foundation, DB, Auth, Workspace Shell | P0 | ✅ 1.0 ✅ · 1.1 ✅ · 1.2 ✅ · 1.3 ✅ · 1.4 ✅ · 1.5 ✅ |
 | M2 | Ingestion + Mock Pipeline | P0 | ✅ 2.1–2.8 |
 | M3 | Chord Viewer & Audio Sync | P1 | ✅ Task 1–15 |
-| M4 | Harmony / Jazz Theory | P1 | ⏳ |
+| M4 | Harmony / Jazz Theory | P1 | ✅ 4.1–4.4 (fork, 4.5–4.7 hoãn) |
 | M5 | Tích hợp AI thật | P2 | ⏳ |
 
 ## Endpoint đã xong
-`GET /healthz` · `POST /api/v1/auth/{register,login,refresh,logout}` · `GET /api/v1/users/me`, `/users/me/quota` · `POST /api/v1/analyze/file` (multipart `file`, 202 `{job_id}`), `/analyze/url` (`{url}`), `/analyze/demo/{id}` (không trừ quota) · `GET /api/v1/analyze/status/{id}` · `WS /api/v1/ws/jobs/{id}` (subprotocol `bearer`, token) · `GET /api/v1/charts/{id}` (chỉ chủ sở hữu) · `GET /api/v1/charts` (keyset, ETag) · `GET /api/v1/charts/{id}/audio` (Range, ticket ngắn hạn) · `GET /api/v1/demo-tracks`. Mã lỗi: 413 `file_too_large`/`duration_too_long`, 415 `unsupported_format`, 422 `ssrf_blocked`/`url_unresolvable`, 429 `quota_exceeded`, 502 `ai_failure`, 503 `demo_unavailable`.
+`GET /healthz` · `POST /api/v1/auth/{register,login,refresh,logout}` · `GET /api/v1/users/me`, `/users/me/quota` · `POST /api/v1/analyze/file` (multipart `file`, 202 `{job_id}`), `/analyze/url` (`{url}`), `/analyze/demo/{id}` (không trừ quota) · `GET /api/v1/analyze/status/{id}` · `WS /api/v1/ws/jobs/{id}` (subprotocol `bearer`, token) · `GET /api/v1/charts/{id}` (chỉ chủ sở hữu) · `GET /api/v1/charts` (keyset, ETag) · `GET /api/v1/charts/{id}/audio` (Range, ticket ngắn hạn) · `GET /api/v1/demo-tracks` · `PATCH /api/v1/charts/{id}/events` (body `{base_version, overrides}`; Pro; 409 `version_conflict`, 403 Free, 422 hợp âm/chồng lấn sai; gửi lại cùng nội dung ⇒ 200 không đổi). Mã lỗi: 413 `file_too_large`/`duration_too_long`, 415 `unsupported_format`, 422 `ssrf_blocked`/`url_unresolvable`, 429 `quota_exceeded`, 502 `ai_failure`, 503 `demo_unavailable`.
 
 ## Đang làm dở
 _(không)_
@@ -51,7 +51,7 @@ _(không)_
 2. `openapi-typescript@7` yêu cầu TypeScript 5 (web dùng TS 6) ⇒ chạy qua `npx` trong script `gen:api`, không cài vào devDependencies.
 
 ## Rủi ro đang mở
-- **Engine là mock**: kết quả lấy từ 7 fixture theo `hash % 7` (hoặc theo tên file `demo-*`/`fail-ai`/`fail-timeout`/`slow`). Toàn bộ 'phân tích' ở M2 là giả cho tới M5; `FakeMediaResolver` cũng chưa tải gì từ URL (yt-dlp thật hoãn đến 5.3).
+- **Engine là mock, nhưng tempo/ô nhịp/độ dài đo từ audio thật** (librosa, nhóm phụ thuộc `beats`; giả định 4/4, tempo gập vào 70–180 BPM, hợp âm vẫn là của fixture, đặt lại theo ô nhịp đo được; bài `demo-*` giữ nguyên fixture). Hợp âm lấy từ 7 fixture theo `hash % 7` (hoặc theo tên file `demo-*`/`fail-ai`/`fail-timeout`/`slow`). Toàn bộ 'phân tích' ở M2 là giả cho tới M5; `FakeMediaResolver` cũng chưa tải gì từ URL (yt-dlp thật hoãn đến 5.3).
 - Job treo: `recover_orphans` chạy lúc khởi động (in-process: fail mọi job chưa xong; Celery: chỉ job quá `INGEST_JOB_DEADLINE_S` = 300 s) và định kỳ mỗi deadline/4; `JobExecutor.run` có deadline toàn job và không bao giờ ném lỗi; hoàn quota diễn ra **trước** khi công bố `done|failed`.
 - Celery trên Windows chỉ chạy `--pool=solo`; giới hạn thời gian cứng của Celery không có tác dụng ở đó, chỉ `asyncio.timeout` của executor bảo vệ.
 - Cache theo byte upload chỉ đúng khi WAV chuẩn hoá còn trong `DATA_DIR/audio/` (xoá thư mục này ⇒ lần upload lại đi qua hàng đợi, trừ rồi hoàn quota).

@@ -37,8 +37,20 @@ def _fold(bpm: float) -> float:
     return bpm
 
 
+def warm_up() -> None:
+    """Run the tracker once on a few seconds of clicks: librosa's first call costs seconds of
+    imports and JIT compilation, which would otherwise land on the first person to upload."""
+    clicks = np.zeros(_SR * 6, dtype=np.float32)
+    clicks[:: _SR // 2] = 1.0
+    _grid_of(clicks, _SR)
+
+
 def detect_beat_grid(audio_path: str | Path) -> BeatGrid:
     y, sr = librosa.load(str(audio_path), sr=_SR, mono=True)
+    return _grid_of(y, sr)
+
+
+def _grid_of(y: np.ndarray, sr: int) -> BeatGrid:
     onsets = librosa.onset.onset_strength(y=y, sr=sr)
     if onsets.size == 0 or float(onsets.max()) < _SILENT:
         return _fallback()

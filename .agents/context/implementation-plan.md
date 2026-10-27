@@ -291,7 +291,7 @@ Phạm vi iteration này (✅) và hoãn (⏸):
 
 **DoD**: mở demo chart, phát nhạc, ô nhịp sáng đúng, click-seek, loop bar 9–16, 0.75× không méo cao độ, metronome trùng beat; số đo NFR-01 được ghi vào `memory.md`; không re-render React theo từng frame (xác nhận bằng profiler/Chrome trace).
 
-### MILESTONE 4 — Music Theory / Jazz Harmony (P1)
+### MILESTONE 4 — Music Theory / Jazz Harmony (P1) — ✅ xong 2026-10-27 (4.1–4.4; fork, 4.5–4.7 hoãn; xem `docs/superpowers/plans/2026-10-27-m4-harmony-and-chord-editing.md`)
 
 | ID | Pri | Task | Backend | Frontend |
 | :-- | :-- | :-- | :-- | :-- |

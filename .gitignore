@@ -48,3 +48,6 @@ Thumbs.db
 
 # latex_last_project/
 # build_diagram/
+
+# superpowers workspace (ledgers, briefs)
+.superpowers/
