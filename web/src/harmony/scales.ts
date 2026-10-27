@@ -42,7 +42,7 @@ const TRIAD: Record<ChordLabel['quality'], Tone[]> = {
   suspended: [[0, 1], [5, 4], [7, 5]],
 }
 
-function chordTones(chord: ChordLabel): Tone[] {
+export function chordTones(chord: ChordLabel): Tone[] {
   const { quality, extension } = chord
   const tones: Tone[] = TRIAD[quality].map(([semitones, degree]): Tone => [semitones, degree])
   const setFifth = (semitones: number) => {
