@@ -211,6 +211,52 @@ describe('song sync', () => {
   })
 })
 
+describe('aligning the clicks by ear', () => {
+  const slider = () => screen.getByRole('slider', { name: 'Căn chỉnh nhịp (ms)' })
+
+  it('delays the clicks by the chosen milliseconds, in song sync', async () => {
+    render(<Harness songSync />)
+    await enable()
+    transport.state = 'playing'
+    transport.pos = 9000
+    fireEvent.change(slider(), { target: { value: '60' } })
+    expect(latest().clock.sample().songMs).toBe(8940) // the beat at 9000 now sounds 60 ms later
+    expect(latest().reset).toHaveBeenCalled() // clicks already queued were for the old alignment
+  })
+
+  it('advances them for a negative value, and follows the speed', async () => {
+    const { rerender } = render(<Harness songSync rate={0.5} />)
+    await enable()
+    transport.state = 'playing'
+    transport.pos = 9000
+    fireEvent.change(slider(), { target: { value: '-40' } })
+    rerender(<Harness songSync rate={0.5} />)
+    expect(latest().clock.sample().songMs).toBe(9020) // 40 ms of real time is 20 ms of song at half speed
+  })
+
+  it('also moves the manual metronome', async () => {
+    render(<Harness />)
+    await enable()
+    transport.state = 'playing'
+    transport.pos = 4321
+    fireEvent.change(slider(), { target: { value: '100' } })
+    latest().clock.sample()
+    transport.pos = 5321
+    expect(latest().clock.sample().songMs).toBe(900)
+  })
+
+  it('is remembered on this device and can be put back to zero', async () => {
+    const first = render(<Harness />)
+    fireEvent.change(slider(), { target: { value: '80' } })
+    expect(localStorage.getItem('chordsense.metronomeOffsetMs')).toBe('80')
+    first.unmount()
+    render(<Harness />)
+    expect(slider()).toHaveValue('80')
+    await userEvent.click(screen.getByRole('button', { name: 'Đặt lại căn chỉnh' }))
+    expect(slider()).toHaveValue('0')
+  })
+})
+
 describe('keeping in step', () => {
   it('forgets its schedule when the speed changes', async () => {
     const { rerender } = render(<Harness />)

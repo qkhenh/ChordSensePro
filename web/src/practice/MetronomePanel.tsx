@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useI18n } from '../i18n/context'
 import type { Timbre } from '../metronome/click'
 import type { Entitlements, Feature } from './entitlements'
-import type { MetronomeMode, MetronomeState } from './useMetronome'
+import { MAX_OFFSET_MS, type MetronomeMode, type MetronomeState } from './useMetronome'
 
 const MODES: readonly MetronomeMode[] = ['manual', 'song']
 const TIMBRES: readonly Timbre[] = ['woodblock', 'beep']
@@ -107,6 +107,28 @@ export function MetronomePanel({ metronome: m, entitlements, onLocked }: PanelPr
       )}
 
       <p className="text-xs text-slate-500">{t.practice.metronome.hint}</p>
+
+      <div className="flex flex-wrap items-center gap-3 text-sm text-slate-300">
+        <label className="flex items-center gap-2">
+          {t.practice.metronome.align}
+          <input
+            type="range"
+            min={-MAX_OFFSET_MS}
+            max={MAX_OFFSET_MS}
+            step={5}
+            value={m.offsetMs}
+            onChange={(event) => m.setOffsetMs(Number(event.target.value))}
+          />
+        </label>
+        <output className="w-16 tabular-nums">{m.offsetMs > 0 ? `+${m.offsetMs}` : m.offsetMs} ms</output>
+        <button
+          type="button"
+          onClick={() => m.setOffsetMs(0)}
+          className="rounded-md border border-white/10 px-2 py-1 hover:bg-white/10"
+        >
+          {t.practice.metronome.alignReset}
+        </button>
+      </div>
 
       <div className="flex flex-wrap items-center gap-4 text-sm text-slate-300">
         <label className="flex items-center gap-2">

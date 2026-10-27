@@ -10,6 +10,18 @@ import type { PracticeController } from './controller'
 
 export type MetronomeMode = 'manual' | 'song'
 
+const OFFSET_KEY = 'chordsense.metronomeOffsetMs'
+export const MAX_OFFSET_MS = 250
+
+function readOffset(): number {
+  try {
+    const stored = Number(localStorage.getItem(OFFSET_KEY))
+    return Number.isFinite(stored) ? Math.min(Math.max(Math.round(stored), -MAX_OFFSET_MS), MAX_OFFSET_MS) : 0
+  } catch {
+    return 0 // storage blocked: the alignment just will not survive a reload
+  }
+}
+
 export interface MetronomeOptions {
   transport: Transport | null
   grid: Grid
@@ -34,6 +46,10 @@ export function useMetronome({ transport, grid, controller, rate, tempoBpm, beat
   const [timbre, setTimbre] = useState<Timbre>('woodblock')
   const [volume, setVolume] = useState(0.8)
   const [countInOn, setCountInOn] = useState(false)
+  // Milliseconds the clicks are held back (negative: brought forward) to match what this person
+  // hears; the speakers, headphones and browser each add their own delay to the song.
+  const [offsetMs, setOffsetState] = useState(readOffset)
+  const offsetRef = useRef(offsetMs)
 
   const schedulerRef = useRef<MetronomeScheduler | null>(null)
   const rateRef = useRef(rate)
@@ -47,6 +63,11 @@ export function useMetronome({ transport, grid, controller, rate, tempoBpm, beat
     rateRef.current = rate
     schedulerRef.current?.reset() // a new speed moves every upcoming beat
   }, [rate])
+
+  useEffect(() => {
+    offsetRef.current = offsetMs
+    schedulerRef.current?.reset() // clicks already queued were for the old alignment
+  }, [offsetMs])
 
   useEffect(() => {
     sound.current = { timbre, volume }
@@ -72,7 +93,7 @@ export function useMetronome({ transport, grid, controller, rate, tempoBpm, beat
     if (mode === 'song' && transport) {
       clock = {
         sample: () => ({
-          songMs: transport.currentTimeMs(),
+          songMs: transport.currentTimeMs() - offsetRef.current * rateRef.current,
           ctxTime: ctx.currentTime,
           rate: rateRef.current,
           playing: transport.state === 'playing',
@@ -91,7 +112,12 @@ export function useMetronome({ transport, grid, controller, rate, tempoBpm, beat
             origin.current = position
           }
           wasPlaying = playing
-          return { songMs: position - origin.current, ctxTime: ctx.currentTime, rate: rateRef.current, playing }
+          return {
+            songMs: position - origin.current - offsetRef.current * rateRef.current,
+            ctxTime: ctx.currentTime,
+            rate: rateRef.current,
+            playing,
+          }
         },
       }
     } else {
@@ -130,6 +156,16 @@ export function useMetronome({ transport, grid, controller, rate, tempoBpm, beat
       await ctx.resume().catch(() => {})
     }
     setEnabledState(on)
+  }, [])
+
+  const setOffsetMs = useCallback((value: number) => {
+    const next = Number.isFinite(value) ? Math.min(Math.max(Math.round(value), -MAX_OFFSET_MS), MAX_OFFSET_MS) : 0
+    setOffsetState(next)
+    try {
+      localStorage.setItem(OFFSET_KEY, String(next))
+    } catch {
+      /* see above */
+    }
   }, [])
 
   const setBpm = useCallback((value: number) => setBpmState(Math.round(clampBpm(value) * 10) / 10), [])
@@ -178,6 +214,8 @@ export function useMetronome({ transport, grid, controller, rate, tempoBpm, beat
     setTimbre,
     volume,
     setVolume,
+    offsetMs,
+    setOffsetMs,
     tapTempo,
     countInOn,
     setCountInOn,
