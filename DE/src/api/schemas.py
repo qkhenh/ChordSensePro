@@ -5,6 +5,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
+from src.analysis_contract.models import EventOverride
 from src.identity.application.quota import QuotaStatus, Tier
 from src.identity.application.tokens import TokenPair
 from src.identity.domain.models import Role, User
@@ -122,3 +123,10 @@ class ChartPage(_Strict):
 class AudioTicketOut(_Strict):
     url: str
     expires_at: datetime
+
+
+class EventsPatch(_Strict):
+    """A person's corrections: the whole override layer, applied on top of ``base_version``."""
+
+    base_version: int = Field(ge=1)
+    overrides: list[EventOverride] = Field(max_length=2000)

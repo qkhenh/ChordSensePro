@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 from src.analysis_contract.models import (
     AnalysisResult,
     Chart,
+    EventOverride,
     JobError,
     JobStage,
     JobState,
@@ -183,6 +184,31 @@ class PgChartRepository:
             )
             for r in rows
         ]
+
+    async def replace_overrides(
+        self,
+        chart_id: UUID,
+        owner_id: UUID,
+        *,
+        expected_version: int,
+        overrides: tuple[EventOverride, ...],
+        now: datetime,
+    ) -> Chart | None:
+        c = charts.c
+        stmt = (
+            update(charts)
+            .where(c.id == chart_id, c.owner_id == owner_id, c.version == expected_version)
+            .values(
+                overrides=[o.model_dump(mode="json") for o in overrides],
+                is_customized=bool(overrides),
+                version=expected_version + 1,
+                updated_at=now,
+            )
+            .returning(c.id)
+        )
+        async with self._engine.begin() as conn:
+            swapped = (await conn.execute(stmt)).first()
+        return await self.get(chart_id, owner_id) if swapped else None
 
     async def get(self, chart_id: UUID, owner_id: UUID) -> Chart | None:
         stmt = select(charts).where(charts.c.id == chart_id, charts.c.owner_id == owner_id)

@@ -11,6 +11,7 @@ from uuid import UUID
 from src.analysis_contract.models import (
     AnalysisResult,
     Chart,
+    EventOverride,
     JobProgress,
     PlaybackSource,
     SourceKind,
@@ -62,6 +63,22 @@ class ChartRepository(Protocol):
 
     async def get(self, chart_id: UUID, owner_id: UUID) -> Chart | None:
         """None when the chart does not exist *or* belongs to someone else."""
+        ...
+
+    async def replace_overrides(
+        self,
+        chart_id: UUID,
+        owner_id: UUID,
+        *,
+        expected_version: int,
+        overrides: tuple[EventOverride, ...],
+        now: datetime,
+    ) -> Chart | None:
+        """Swap the override layer if the stored version is still ``expected_version``.
+
+        Bumps ``version`` and ``updated_at``. None when the version moved on, the chart is
+        someone else's or it does not exist (the caller reads the chart first to tell them apart).
+        """
         ...
 
 

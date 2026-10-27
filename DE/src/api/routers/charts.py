@@ -2,7 +2,7 @@ import asyncio
 import base64
 import binascii
 from collections.abc import AsyncIterator
-from datetime import datetime
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Annotated
 from uuid import UUID
@@ -11,10 +11,14 @@ from fastapi import APIRouter, HTTPException, Query, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import StreamingResponse
 
-from src.analysis_contract.models import Chart
+from src.analysis_contract.models import Chart, EventOverride
+from src.analysis_contract.overrides import OverlapError, apply_overrides
 from src.api.deps import ContainerDep, CurrentUser, IngestionDep, MediaUser
+from src.api.errors import error_response
 from src.api.ranges import UNSATISFIABLE, parse_range
-from src.api.schemas import AudioTicketOut, ChartPage, ChartSummaryOut
+from src.api.schemas import AudioTicketOut, ChartPage, ChartSummaryOut, EventsPatch
+from src.identity.domain.errors import Forbidden
+from src.identity.domain.models import PRO_ROLES
 
 router = APIRouter(prefix="/charts", tags=["charts"])
 
@@ -83,6 +87,52 @@ async def get_chart(
         return Response(status_code=304, headers=headers)
     response.headers.update(headers)
     return chart
+
+
+def _as_unprocessable(field: str, message: str) -> RequestValidationError:
+    return RequestValidationError([{"loc": ("body", field), "msg": message, "type": "value_error"}])
+
+
+def _same_layer(a: tuple[EventOverride, ...], b: list[EventOverride]) -> bool:
+    return list(a) == b
+
+
+@router.patch("/{chart_id}/events", response_model=Chart)
+async def patch_events(
+    chart_id: UUID, body: EventsPatch, user: CurrentUser, c: IngestionDep
+) -> Chart | Response:
+    if user.role not in PRO_ROLES:  # a Free person keeps the edit on this device
+        raise Forbidden
+    chart = await c.charts.get(chart_id, user.id)
+    if chart is None:
+        raise HTTPException(404, "Chart not found")
+    if _same_layer(chart.overrides, body.overrides):
+        return chart  # a replay of what is already stored
+    if body.base_version != chart.version:
+        return error_response(
+            409, "version_conflict", "The chart was changed elsewhere", version=chart.version
+        )
+    try:
+        Chart.model_validate(chart.model_dump() | {"overrides": body.overrides})
+        apply_overrides(chart.ai_events, body.overrides)
+    except (ValueError, OverlapError) as exc:
+        raise _as_unprocessable("overrides", str(exc)) from None
+    saved = await c.charts.replace_overrides(
+        chart_id,
+        user.id,
+        expected_version=body.base_version,
+        overrides=tuple(body.overrides),
+        now=datetime.now(UTC),
+    )
+    if saved is None:  # lost a race with another save between the read and the swap
+        latest = await c.charts.get(chart_id, user.id)
+        return error_response(
+            409,
+            "version_conflict",
+            "The chart was changed elsewhere",
+            version=latest.version if latest else chart.version,
+        )
+    return saved
 
 
 # --- audio ---------------------------------------------------------------------------
