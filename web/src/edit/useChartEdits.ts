@@ -20,6 +20,10 @@ export interface ChartEdits {
   setChord(eventId: string, chord: ChordLabel): Promise<void>
   /** Back to the AI baseline. */
   reset(): Promise<void>
+  /** One chord back to what the AI heard. */
+  revert(eventId: string): Promise<void>
+  /** Drop what this device holds and show the account's chart again (after a conflict). */
+  discard(): Promise<void>
   status: EditStatus
   /** False when the browser will not keep this device's edits beyond the session. */
   persistent: boolean
@@ -107,5 +111,18 @@ export function useChartEdits(chart: Chart, edits: LocalEdits = deviceEdits): Ch
     setStatus('idle')
   }, [cloud, chart.overrides.length, chart.id, edits, persist])
 
-  return { overrides, effective, setChord, reset, status, persistent }
+  const revert = useCallback(
+    async (eventId: string) => {
+      await persist(overrides.filter((o) => o.event_id !== eventId))
+    },
+    [overrides, persist],
+  )
+
+  const discard = useCallback(async () => {
+    setLocal(null)
+    await edits.clear(chart.id)
+    setStatus('idle')
+  }, [edits, chart.id])
+
+  return { overrides, effective, setChord, reset, revert, discard, status, persistent }
 }

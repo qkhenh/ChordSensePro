@@ -1,11 +1,11 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
 import { getChart } from '../api/analyze'
 import { useApiClient } from '../api/context'
 import { ApiError } from '../api/http'
 import type { Chart } from '../api/types'
-import { applyOverrides } from '../grid/effective'
+import { useChartEdits } from '../edit/useChartEdits'
 import { buildGrid } from '../grid/grid'
 import { useI18n } from '../i18n/context'
 import type { Rate, TransportError } from '../transport/types'
@@ -13,6 +13,7 @@ import { useTransport } from '../transport/useTransport'
 import { ensureAudioContext } from './audio'
 import { PracticeController } from './controller'
 import { ChordModeToggle } from './ChordModeToggle'
+import { EditChordModal } from './EditChordModal'
 import { HarmonyToggle } from './HarmonyToggle'
 import { entitlementsFor, type Feature } from './entitlements'
 import { LoopControls } from './LoopControls'
@@ -75,10 +76,10 @@ function Practice({ chart }: { chart: Chart }) {
   const [answered, setAnswered] = useState<TransportError | null>(null)
   const gridRef = useRef<HTMLDivElement>(null)
 
-  const grid = useMemo(
-    () => buildGrid(chart.metadata, applyOverrides(chart.ai_events, chart.overrides)),
-    [chart],
-  )
+  const queries = useQueryClient()
+  const edits = useChartEdits(chart)
+  const grid = useMemo(() => buildGrid(chart.metadata, edits.effective), [chart.metadata, edits.effective])
+  const [editingBar, setEditingBar] = useState<number | null>(null)
   const [attempt, setAttempt] = useState(0)
   const resumeAt = useRef<number | null>(null)
   const { transport, state, error } = useTransport(
@@ -150,6 +151,14 @@ function Practice({ chart }: { chart: Chart }) {
     setRate(next)
   }
 
+  const editBar = (bar: number) => {
+    if (grid.bars[bar]?.chords.length) setEditingBar(bar)
+  }
+  const reload = async () => {
+    await edits.discard()
+    await queries.invalidateQueries({ queryKey: ['chart', chart.id] })
+  }
+
   const { key, beat_grid: beats } = chart.metadata
   const kind = chart.source.playback.kind
   const embedded = kind === 'youtube' || kind === 'soundcloud'
@@ -199,6 +208,23 @@ function Practice({ chart }: { chart: Chart }) {
         <LoopControls range={loopBars} onClear={clearLoop} />
         <ChordModeToggle mode={mode} onChange={setMode} />
         <HarmonyToggle view={harmonyView} />
+        <button
+          type="button"
+          onClick={() => editBar(Math.max(grid.barAtMs(transport?.currentTimeMs() ?? 0), 0))}
+          className="rounded-md border border-white/10 px-2 py-1 text-sm text-slate-200 hover:bg-white/10"
+        >
+          {t.practice.edit.title}
+        </button>
+        {edits.status === 'conflict' && (
+          <div role="alert" className="rounded-lg bg-amber-500/10 px-3 py-2 text-amber-200">
+            <p>{t.practice.edit.conflict}</p>
+            <button type="button" onClick={() => void reload()} className="mt-1 underline">
+              {t.practice.edit.reload}
+            </button>
+          </div>
+        )}
+        {edits.status === 'local-only' && <p className="text-sm text-slate-400">{t.practice.edit.localOnly}</p>}
+        {!edits.persistent && edits.overrides.length > 0 && <p className="text-sm text-slate-400">{t.practice.edit.notKept}</p>}
       </div>
 
       <div className="mt-6">
@@ -212,6 +238,7 @@ function Practice({ chart }: { chart: Chart }) {
           loop={loopBars}
           onSeek={(ms) => controller?.seek(ms)}
           onSelect={selectLoop}
+          onEdit={editBar}
         />
       </div>
 
@@ -219,6 +246,22 @@ function Practice({ chart }: { chart: Chart }) {
         <MetronomePanel metronome={metronome} entitlements={entitlements} onLocked={setLocked} />
         {locked && <UpgradePrompt feature={locked} onDismiss={() => setLocked(null)} />}
       </div>
+
+      {editingBar !== null && grid.bars[editingBar] && (
+        <EditChordModal
+          events={[...new Map(grid.bars[editingBar].chords.map((c) => [c.event.event_id, c.event])).values()]}
+          keyRef={key}
+          onApply={(eventId, chord) => {
+            setEditingBar(null)
+            void edits.setChord(eventId, chord)
+          }}
+          onReset={(eventId) => {
+            setEditingBar(null)
+            void edits.revert(eventId)
+          }}
+          onClose={() => setEditingBar(null)}
+        />
+      )}
 
       {error?.code === 'autoplay_blocked' && error !== answered && (
         <UnlockModal

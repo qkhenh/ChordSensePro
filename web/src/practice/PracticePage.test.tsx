@@ -12,6 +12,7 @@ import { buildGrid } from '../grid/grid'
 import { buildRoutes } from '../routes'
 import { createFakeYouTube } from '../test/fakeEmbeds'
 import { FakeAudio } from '../test/fakeMedia'
+import { localEdits } from '../edit/localEdits'
 import { resetAudioContext } from './audio'
 import { apiError, authResponse, http, HttpResponse, server, TEST_USER } from '../test/server'
 
@@ -440,5 +441,67 @@ describe('after something goes wrong', () => {
     await waitFor(() => expect(audios[1].currentTime).toBeCloseTo(4, 1))
     expect(screen.queryByText(/không phát được bài này/i)).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Phát' })).toBeEnabled()
+  })
+})
+
+describe('editing a chord', () => {
+  afterEach(() => localEdits.clear(plain.id))
+
+  const writes: { method: string; body: unknown }[] = []
+  const watch = () => {
+    writes.length = 0
+    server.events.on('request:start', ({ request }) => {
+      if (request.method === 'PATCH') writes.push({ method: request.method, body: null })
+    })
+  }
+  afterEach(() => server.events.removeAllListeners())
+
+  async function editFirstBar(role: Role) {
+    serve(plain)
+    renderChart(plain.id, role)
+    const grid = await screen.findByRole('group', { name: 'Lưới hợp âm' })
+    const first = within(grid).getAllByRole('button')[0]
+    await userEvent.click(first)
+    await userEvent.keyboard('e')
+    const dialog = await screen.findByRole('dialog', { name: 'Sửa hợp âm' })
+    const input = within(dialog).getByLabelText('Ký hiệu tự nhập')
+    await userEvent.clear(input)
+    await userEvent.type(input, 'D7')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Áp dụng' }))
+    return grid
+  }
+
+  it('changes the chord on the grid and, for a free person, sends nothing to the server', async () => {
+    watch()
+    const grid = await editFirstBar('free')
+    await waitFor(() => expect(within(grid).getAllByRole('button')[0]).toHaveAccessibleName(/D7/))
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(writes).toEqual([])
+  })
+
+  it('saves a Pro person’s change once, on the version it was shown', async () => {
+    let body: { base_version: number; overrides: Chart['overrides'] } | null = null
+    server.use(
+      http.patch(`${API}/charts/:id/events`, async ({ request }) => {
+        body = (await request.json()) as typeof body
+        return HttpResponse.json({ ...plain, version: 2, is_customized: true, overrides: body!.overrides })
+      }),
+    )
+    const grid = await editFirstBar('paid')
+    await waitFor(() => expect(within(grid).getAllByRole('button')[0]).toHaveAccessibleName(/D7/))
+    expect(body!.base_version).toBe(plain.version)
+    expect(body!.overrides).toHaveLength(1)
+    expect(body!.overrides[0].event_id).toBe(plain.ai_events[0].event_id)
+  })
+
+  it('tells a Pro person the chart changed elsewhere instead of overwriting it', async () => {
+    server.use(
+      http.patch(`${API}/charts/:id/events`, () =>
+        HttpResponse.json({ code: 'version_conflict', message: 'x', version: 9 }, { status: 409 }),
+      ),
+    )
+    await editFirstBar('paid')
+    expect(await screen.findByRole('alert')).toHaveTextContent('Bài này vừa được sửa ở nơi khác')
+    expect(screen.getByRole('button', { name: 'Tải lại' })).toBeInTheDocument()
   })
 })

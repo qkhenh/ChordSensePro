@@ -95,6 +95,8 @@ interface Props {
   onSeek: (ms: number) => void
   /** Two bar indexes in the order the person picked them (a drag, or two Shift+clicks). */
   onSelect?: (fromBar: number, toBar: number) => void
+  /** The person asked to change the chords of this bar (the E key on a focused bar). */
+  onEdit?: (bar: number) => void
   /** Bars of the active loop, both ends included. */
   loop?: { from: number; to: number } | null
   /** Handed to `usePlayhead`, which lights the bar being played. */
@@ -106,7 +108,7 @@ const barOf = (target: EventTarget): number | null => {
   return cell ? Number(cell.dataset.bar) : null
 }
 
-export function SmartGrid({ grid, mode, style = 'pop', keyRef, showHarmony = false, onSeek, onSelect, loop = null, rootRef }: Props) {
+export function SmartGrid({ grid, mode, style = 'pop', keyRef, showHarmony = false, onSeek, onSelect, onEdit, loop = null, rootRef }: Props) {
   const { t } = useI18n()
   // Cells get one stable callback, so a new `onSeek` identity never re-renders all of them.
   const latest = useRef({ grid, onSeek, onSelect })
@@ -153,6 +155,13 @@ export function SmartGrid({ grid, mode, style = 'pop', keyRef, showHarmony = fal
       ref={rootRef}
       role="group"
       aria-label={t.practice.gridLabel}
+      onKeyDown={(event) => {
+        if (event.key.toLowerCase() !== 'e' || event.ctrlKey || event.metaKey || event.altKey) return
+        const bar = barOf(event.target)
+        if (bar === null || !onEdit) return
+        event.preventDefault()
+        onEdit(bar)
+      }}
       onPointerDown={onPointerDown}
       onPointerUp={onPointerUp}
       className="grid grid-cols-2 gap-2 sm:grid-cols-4"
