@@ -23,16 +23,26 @@ describe('spellRoot', () => {
     expect(spellRoot(c.root, keyOf(c.key))).toBe(c.spelled)
   })
 
-  it('every root in all 24 keys uses one accidental family, matching the key', () => {
-    const flatKeys = new Set(['F major', 'A# major', 'D# major', 'G# major', 'C# major', 'D minor', 'G minor', 'C minor', 'F minor', 'A# minor'])
+  it('names every root in all 24 keys with one accidental at most, and the right pitch', () => {
+    const pitch = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 } as const
     for (const tonic of SHARP_ROOTS) {
       for (const mode of ['major', 'minor'] as const) {
-        const flats = flatKeys.has(`${tonic} ${mode}`)
         for (const root of SHARP_ROOTS) {
           const name = spellRoot(root, { tonic, mode })
           expect(name).toMatch(/^[A-G][#b]?$/)
-          expect(name.includes(flats ? '#' : 'b')).toBe(false)
+          const drift = name[1] === '#' ? 1 : name[1] === 'b' ? -1 : 0
+          expect((((pitch[name[0] as keyof typeof pitch] + drift) % 12) + 12) % 12).toBe(semitone(root))
         }
+      }
+    }
+  })
+
+  it('uses flats throughout the scale of a flat key', () => {
+    const flat = ['F', 'A#', 'D#', 'G#', 'C#'] as const
+    for (const tonic of flat) {
+      for (const step of [0, 2, 4, 5, 7, 9, 11]) {
+        const root = SHARP_ROOTS[(semitone(tonic) + step) % 12]
+        expect(spellRoot(root, { tonic, mode: 'major' })).not.toContain('#')
       }
     }
   })

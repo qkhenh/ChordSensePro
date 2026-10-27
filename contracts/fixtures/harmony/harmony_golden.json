@@ -13,7 +13,15 @@
     { "key": "F minor", "root": "C#", "spelled": "Db" },
     { "key": "C major", "root": "F#", "spelled": "F#" },
     { "key": "C# major", "root": "F#", "spelled": "Gb" },
-    { "key": "C major", "root": "C", "spelled": "C" }
+    { "key": "C major", "root": "C", "spelled": "C" },
+    { "key": "C major", "root": "A#", "spelled": "Bb" },
+    { "key": "G major", "root": "A#", "spelled": "Bb" },
+    { "key": "D major", "root": "A#", "spelled": "Bb" },
+    { "key": "C major", "root": "G#", "spelled": "Ab" },
+    { "key": "C major", "root": "D#", "spelled": "Eb" },
+    { "key": "C major", "root": "C#", "spelled": "Db" },
+    { "key": "A minor", "root": "A#", "spelled": "Bb" },
+    { "key": "G# minor", "root": "F#", "spelled": "F#" }
   ],
   "roman": [
     { "key": "C major", "symbol": "Cmaj7", "roman": "Imaj7" },
