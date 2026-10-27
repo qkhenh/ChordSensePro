@@ -1,12 +1,12 @@
 import { useQueryClient } from '@tanstack/react-query'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useApiClient } from '../api/context'
 import { patchChartEvents } from '../api/chartEdits'
 import { ApiError } from '../api/http'
 import type { Chart, ChordEvent, ChordLabel, EventOverride } from '../api/types'
 import { useAuth } from '../auth/context'
 import { applyOverrides } from '../grid/effective'
-import { chordSymbol } from '../harmony/symbol'
+import { chordSymbol, parseSymbol } from '../harmony/symbol'
 import { entitlementsFor } from '../practice/entitlements'
 import { localEdits as deviceEdits, type LocalEdits } from './localEdits'
 
@@ -30,9 +30,11 @@ export interface ChartEdits {
 }
 
 /**
- * Chord corrections (4.4). A Pro person's go to the account (`PATCH /charts/{id}/events`, on the
- * chart version they were shown); everyone else's stay in this browser and make no request. A
- * save the server refuses (403) or cannot take (409, network) is kept on the device and shown.
+ * Chord corrections (4.4). A Pro person's go to the account (`PATCH /charts/{id}/events`), one
+ * save at a time and on the version the previous one produced; everyone else's stay in this
+ * browser and make no request. A save the server refuses (403), cannot take (409) or never
+ * receives is kept on the device together with the chart version it was made on, so it can
+ * never be sent later on top of someone else's newer edits: it waits for the person to reload.
  */
 export function useChartEdits(chart: Chart, edits: LocalEdits = deviceEdits): ChartEdits {
   const client = useApiClient()
@@ -40,89 +42,137 @@ export function useChartEdits(chart: Chart, edits: LocalEdits = deviceEdits): Ch
   const { user } = useAuth()
   const cloud = entitlementsFor(user?.role ?? 'guest').editCloud
   const [local, setLocal] = useState<EventOverride[] | null>(null)
+  const [base, setBase] = useState<number | null>(null)
   const [status, setStatus] = useState<EditStatus>('idle')
   const [persistent, setPersistent] = useState(edits.persistent)
+
+  // What the next save builds on, kept in refs because saves run after the render that asked.
+  const latest = useRef<EventOverride[] | null>(null)
+  const version = useRef(chart.version)
+  const baseRef = useRef<number | null>(null)
+  const queue = useRef<Promise<void>>(Promise.resolve())
+  useEffect(() => {
+    version.current = chart.version
+  }, [chart.version])
+
+  const holdBase = useCallback((value: number | null) => {
+    baseRef.current = value
+    setBase(value)
+  }, [])
 
   useEffect(() => {
     let active = true
     void edits.load(chart.id).then((stored) => {
-      if (active && stored) setLocal(stored)
-      if (active) setPersistent(edits.persistent)
+      if (!active) return
+      if (stored) {
+        latest.current = stored.overrides
+        setLocal(stored.overrides)
+        holdBase(stored.baseVersion)
+      }
+      setPersistent(edits.persistent)
     })
     return () => {
       active = false
     }
-  }, [edits, chart.id])
+  }, [edits, chart.id, holdBase])
 
   const overrides = local ?? chart.overrides
   const effective = useMemo(() => applyOverrides(chart.ai_events, overrides), [chart.ai_events, overrides])
+  const stale = cloud && base !== null && base !== chart.version
 
   const keepOnDevice = useCallback(
-    async (layer: EventOverride[], next: EditStatus) => {
-      await edits.save(chart.id, layer)
+    async (layer: EventOverride[], next: EditStatus, madeOn: number | null) => {
+      holdBase(madeOn)
+      await edits.save(chart.id, layer, madeOn)
       setPersistent(edits.persistent)
       setStatus(next)
     },
-    [edits, chart.id],
+    [edits, chart.id, holdBase],
+  )
+
+  const saveToAccount = useCallback(
+    async (layer: EventOverride[]) => {
+      if (baseRef.current !== null && baseRef.current !== version.current) {
+        // The device layer was made on an older chart: sending it would erase newer edits.
+        await keepOnDevice(layer, 'conflict', baseRef.current)
+        return
+      }
+      const sentOn = version.current
+      try {
+        const saved = await patchChartEvents(client, chart.id, sentOn, layer)
+        version.current = saved.version
+        queries.setQueryData(['chart', chart.id], saved)
+        latest.current = null
+        setLocal(null)
+        holdBase(null)
+        await edits.clear(chart.id)
+        setStatus('idle')
+      } catch (error) {
+        await keepOnDevice(layer, error instanceof ApiError && error.status === 409 ? 'conflict' : 'local-only', sentOn)
+      }
+    },
+    [client, queries, edits, chart.id, keepOnDevice, holdBase],
   )
 
   /** Shows `layer` at once, then saves it where this person's edits belong. */
   const persist = useCallback(
     async (layer: EventOverride[]) => {
+      latest.current = layer
       setLocal(layer)
       if (!cloud) {
-        await keepOnDevice(layer, 'idle')
+        await keepOnDevice(layer, 'idle', null)
         return
       }
       setStatus('saving')
-      try {
-        const saved = await patchChartEvents(client, chart.id, chart.version, layer)
-        queries.setQueryData(['chart', chart.id], saved)
-        setLocal(null)
-        await edits.clear(chart.id)
-        setStatus('idle')
-      } catch (error) {
-        await keepOnDevice(layer, error instanceof ApiError && error.status === 409 ? 'conflict' : 'local-only')
-      }
+      const run = queue.current.then(() => saveToAccount(layer))
+      queue.current = run.catch(() => {})
+      await run
     },
-    [cloud, client, queries, edits, chart.id, chart.version, keepOnDevice],
+    [cloud, keepOnDevice, saveToAccount],
   )
 
   const setChord = useCallback(
     async (eventId: string, chord: ChordLabel) => {
-      const base = effective.find((event) => event.event_id === eventId)
+      const current = latest.current ?? overrides
+      const shown = applyOverrides(chart.ai_events, current)
+      const base = shown.find((event) => event.event_id === eventId)
       if (!base) throw new Error(`no chord event ${eventId}`)
-      const event: ChordEvent = { ...base, chord, symbol: chordSymbol(chord), is_user_edited: true }
+      const label = parseSymbol(chordSymbol(chord)) // the label its symbol names: no major+min7 and the like
+      const event: ChordEvent = { ...base, chord: label, symbol: chordSymbol(label), is_user_edited: true }
       const op = chart.ai_events.some((e) => e.event_id === eventId) ? 'set' : 'insert'
-      const next = [...overrides.filter((o) => o.event_id !== eventId), { event_id: eventId, op, event } as EventOverride]
+      const next = [...current.filter((o) => o.event_id !== eventId), { event_id: eventId, op, event } as EventOverride]
       applyOverrides(chart.ai_events, next) // throws OverlapError before anything is shown or saved
       await persist(next)
     },
-    [effective, overrides, chart.ai_events, persist],
+    [overrides, chart.ai_events, persist],
   )
 
   const reset = useCallback(async () => {
-    if (cloud && chart.overrides.length > 0) {
+    if (cloud && chart.overrides.length > 0 && !stale) {
       await persist([])
       return
     }
+    latest.current = null
     setLocal(null)
+    holdBase(null)
     await edits.clear(chart.id)
     setStatus('idle')
-  }, [cloud, chart.overrides.length, chart.id, edits, persist])
+  }, [cloud, stale, chart.overrides.length, chart.id, edits, persist, holdBase])
 
   const revert = useCallback(
     async (eventId: string) => {
-      await persist(overrides.filter((o) => o.event_id !== eventId))
+      await persist((latest.current ?? overrides).filter((o) => o.event_id !== eventId))
     },
     [overrides, persist],
   )
 
   const discard = useCallback(async () => {
+    latest.current = null
     setLocal(null)
+    holdBase(null)
     await edits.clear(chart.id)
     setStatus('idle')
-  }, [edits, chart.id])
+  }, [edits, chart.id, holdBase])
 
-  return { overrides, effective, setChord, reset, revert, discard, status, persistent }
+  return { overrides, effective, setChord, reset, revert, discard, status: stale ? 'conflict' : status, persistent }
 }

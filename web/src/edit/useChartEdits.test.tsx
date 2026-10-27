@@ -27,7 +27,7 @@ function memoryKv(): KeyValueStore {
   }
 }
 
-function setup(role: Role, edits = new LocalEdits(memoryKv())) {
+function setup(role: Role, edits = new LocalEdits(memoryKv()), shown: Chart = chart) {
   const client = createApiClient({ baseUrl: '/api/v1', storage: memoryStorage() })
   const queries = new QueryClient()
   queries.setQueryData(['chart', chart.id], chart)
@@ -39,7 +39,7 @@ function setup(role: Role, edits = new LocalEdits(memoryKv())) {
       </ApiClientContext.Provider>
     </QueryClientProvider>
   )
-  const hook = renderHook(({ shown }: { shown: Chart }) => useChartEdits(shown, edits), { wrapper, initialProps: { shown: chart } })
+  const hook = renderHook(({ shown }: { shown: Chart }) => useChartEdits(shown, edits), { wrapper, initialProps: { shown } })
   return { ...hook, queries, edits }
 }
 
@@ -61,7 +61,7 @@ describe('a free person', () => {
     const changed = result.current.effective.find((e) => e.event_id === target.event_id)!
     expect(changed.symbol).toBe('D7')
     expect(changed.is_user_edited).toBe(true)
-    expect(await edits.load(chart.id)).toHaveLength(1)
+    expect((await edits.load(chart.id))?.overrides).toHaveLength(1)
     expect(requests).toEqual([])
     server.events.removeAllListeners()
   })
@@ -129,7 +129,7 @@ describe('a Pro person', () => {
     const { result, edits } = setup('paid')
     await act(() => result.current.setChord(target.event_id, dominant))
     expect(result.current.status).toBe('local-only')
-    expect(await edits.load(chart.id)).toHaveLength(1)
+    expect((await edits.load(chart.id))?.overrides).toHaveLength(1)
   })
 
   it('resets by sending an empty layer', async () => {
@@ -146,5 +146,81 @@ describe('a Pro person', () => {
     await act(() => result.current.reset())
     expect(patches.at(-1)!.overrides).toEqual([])
     expect(patches.at(-1)!.base_version).toBe(2)
+  })
+})
+
+describe('a Pro person with edits kept on the device', () => {
+  const kept = [{ event_id: target.event_id, op: 'set', event: { ...target, chord: dominant, symbol: 'D7' } }] as Chart['overrides']
+
+  it('is told, and does not overwrite, when the chart moved on since those edits were made', async () => {
+    const edits = new LocalEdits(memoryKv())
+    await edits.save(chart.id, kept, 1)
+    server.use(
+      http.patch('*/api/v1/charts/:id/events', async ({ request }) => {
+        patches.push((await request.json()) as (typeof patches)[number])
+        return HttpResponse.json(savedChart(patches.at(-1)!.overrides, 4))
+      }),
+    )
+    const { result } = setup('paid', edits, { ...chart, version: 3 })
+    await waitFor(() => expect(result.current.status).toBe('conflict'))
+
+    await act(() => result.current.setChord(chart.ai_events[2].event_id, dominant))
+
+    expect(patches).toEqual([])
+    expect(result.current.status).toBe('conflict')
+    expect((await edits.load(chart.id))?.overrides).toHaveLength(2)
+  })
+
+  it('saves them as usual when the chart is still the version they were made on', async () => {
+    const edits = new LocalEdits(memoryKv())
+    await edits.save(chart.id, kept, 1)
+    server.use(
+      http.patch('*/api/v1/charts/:id/events', async ({ request }) => {
+        patches.push((await request.json()) as (typeof patches)[number])
+        return HttpResponse.json(savedChart(patches.at(-1)!.overrides))
+      }),
+    )
+    const { result } = setup('paid', edits)
+    await waitFor(() => expect(result.current.overrides).toHaveLength(1))
+    await act(() => result.current.setChord(chart.ai_events[2].event_id, dominant))
+    expect(patches).toHaveLength(1)
+    expect(patches[0].overrides).toHaveLength(2)
+  })
+})
+
+describe('edits that follow each other quickly', () => {
+  it('are saved one after the other, each on the version the previous one produced', async () => {
+    let stored = 1
+    server.use(
+      http.patch('*/api/v1/charts/:id/events', async ({ request }) => {
+        const body = (await request.json()) as (typeof patches)[number]
+        patches.push(body)
+        await new Promise((resolve) => setTimeout(resolve, 20))
+        if (body.base_version !== stored) {
+          return HttpResponse.json({ code: 'version_conflict', message: 'x', version: stored }, { status: 409 })
+        }
+        stored += 1
+        return HttpResponse.json(savedChart(body.overrides, stored))
+      }),
+    )
+    const { result } = setup('paid')
+    await act(async () => {
+      const first = result.current.setChord(chart.ai_events[1].event_id, dominant)
+      const second = result.current.setChord(chart.ai_events[2].event_id, dominant)
+      await Promise.all([first, second])
+    })
+    expect(patches.map((p) => p.base_version)).toEqual([1, 2])
+    expect(patches[1].overrides).toHaveLength(2) // the second save carries both edits
+    expect(result.current.status).toBe('idle')
+  })
+})
+
+describe('a chord made from the pickers', () => {
+  it('is stored as the chord its symbol names, not as a label the contract would never produce', async () => {
+    const { result, edits } = setup('free')
+    await act(() => result.current.setChord(target.event_id, { root: 'D', quality: 'major', extension: 'dom7', bass: null }))
+    const saved = (await edits.load(chart.id))!.overrides[0].event!
+    expect(saved.symbol).toBe('D7')
+    expect(saved.chord).toEqual({ root: 'D', quality: 'dominant', extension: 'dom7', bass: null })
   })
 })

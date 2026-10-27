@@ -35,6 +35,12 @@ export function idbStore(): KeyValueStore | null {
   }
 }
 
+/** An override layer and the chart version it was made on (null: made without an account chart). */
+export interface StoredEdits {
+  overrides: EventOverride[]
+  baseVersion: number | null
+}
+
 /**
  * A person's chord corrections kept on this device (one override layer per chart). When the
  * browser store is missing or refuses, edits live in memory for the session and `persistent`
@@ -43,18 +49,19 @@ export function idbStore(): KeyValueStore | null {
 export class LocalEdits {
   persistent: boolean
   private store: KeyValueStore | null
-  private readonly memory = new Map<string, EventOverride[]>()
+  private readonly memory = new Map<string, StoredEdits>()
 
   constructor(store: KeyValueStore | null = idbStore()) {
     this.store = store
     this.persistent = store !== null
   }
 
-  async load(chartId: string): Promise<EventOverride[] | null> {
+  async load(chartId: string): Promise<StoredEdits | null> {
     if (this.store) {
       try {
         const stored = await this.store.get(chartId)
-        if (Array.isArray(stored)) return stored as EventOverride[]
+        if (Array.isArray(stored)) return { overrides: stored as EventOverride[], baseVersion: null } // an earlier build
+        if (stored && typeof stored === 'object') return stored as StoredEdits
         return this.memory.get(chartId) ?? null
       } catch {
         this.fail()
@@ -63,11 +70,12 @@ export class LocalEdits {
     return this.memory.get(chartId) ?? null
   }
 
-  async save(chartId: string, overrides: readonly EventOverride[]): Promise<void> {
-    this.memory.set(chartId, [...overrides])
+  async save(chartId: string, overrides: readonly EventOverride[], baseVersion: number | null = null): Promise<void> {
+    const stored: StoredEdits = { overrides: [...overrides], baseVersion }
+    this.memory.set(chartId, stored)
     if (!this.store) return
     try {
-      await this.store.set(chartId, [...overrides])
+      await this.store.set(chartId, stored)
     } catch {
       this.fail()
     }

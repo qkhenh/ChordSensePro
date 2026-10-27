@@ -31,7 +31,7 @@ describe('LocalEdits', () => {
     const edits = new LocalEdits(memoryKv())
     expect(await edits.load('c1')).toBeNull()
     await edits.save('c1', layer)
-    expect(await edits.load('c1')).toEqual(layer)
+    expect((await edits.load('c1'))?.overrides).toEqual(layer)
     expect(await edits.load('c2')).toBeNull()
     await edits.clear('c1')
     expect(await edits.load('c1')).toBeNull()
@@ -41,13 +41,13 @@ describe('LocalEdits', () => {
   it('keeps an empty layer apart from no edits at all', async () => {
     const edits = new LocalEdits(memoryKv())
     await edits.save('c1', [])
-    expect(await edits.load('c1')).toEqual([])
+    expect((await edits.load('c1'))?.overrides).toEqual([])
   })
 
   it('works for the session, and says it will not last, when the browser store is blocked', async () => {
     const edits = new LocalEdits(broken)
     await edits.save('c1', layer)
-    expect(await edits.load('c1')).toEqual(layer)
+    expect((await edits.load('c1'))?.overrides).toEqual(layer)
     expect(edits.persistent).toBe(false)
     await edits.clear('c1')
     expect(await edits.load('c1')).toBeNull()
@@ -56,7 +56,23 @@ describe('LocalEdits', () => {
   it('works without IndexedDB at all', async () => {
     const edits = new LocalEdits(null)
     await edits.save('c1', layer)
-    expect(await edits.load('c1')).toEqual(layer)
+    expect((await edits.load('c1'))?.overrides).toEqual(layer)
     expect(edits.persistent).toBe(false)
+  })
+})
+
+describe('LocalEdits and the chart version', () => {
+  it('keeps the version an edit was made on, or null when there is none', async () => {
+    const edits = new LocalEdits(memoryKv())
+    await edits.save('c1', layer, 4)
+    await edits.save('c2', layer)
+    expect((await edits.load('c1'))?.baseVersion).toBe(4)
+    expect((await edits.load('c2'))?.baseVersion).toBeNull()
+  })
+
+  it('still reads a layer stored as a bare list by an earlier build', async () => {
+    const kv = memoryKv()
+    await kv.set('c1', layer)
+    expect(await new LocalEdits(kv).load('c1')).toEqual({ overrides: layer, baseVersion: null })
   })
 })
