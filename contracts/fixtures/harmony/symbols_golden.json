@@ -1,0 +1,7762 @@
+{
+ "valid": [
+  {
+   "text": "C",
+   "chord": {
+    "root": "C",
+    "quality": "major",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "C"
+  },
+  {
+   "text": "Cb5",
+   "chord": {
+    "root": "C",
+    "quality": "major",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "Cb5"
+  },
+  {
+   "text": "Caug",
+   "chord": {
+    "root": "C",
+    "quality": "major",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "Caug"
+  },
+  {
+   "text": "Cmaj7",
+   "chord": {
+    "root": "C",
+    "quality": "major",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "Cmaj7"
+  },
+  {
+   "text": "C7",
+   "chord": {
+    "root": "C",
+    "quality": "dominant",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "C7"
+  },
+  {
+   "text": "Cadd9",
+   "chord": {
+    "root": "C",
+    "quality": "major",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "Cadd9"
+  },
+  {
+   "text": "C7b9",
+   "chord": {
+    "root": "C",
+    "quality": "dominant",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "C7b9"
+  },
+  {
+   "text": "Cmaj9",
+   "chord": {
+    "root": "C",
+    "quality": "major",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "Cmaj9"
+  },
+  {
+   "text": "C7#9",
+   "chord": {
+    "root": "C",
+    "quality": "dominant",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "C7#9"
+  },
+  {
+   "text": "Cmaj11",
+   "chord": {
+    "root": "C",
+    "quality": "major",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "Cmaj11"
+  },
+  {
+   "text": "Cmaj7#11",
+   "chord": {
+    "root": "C",
+    "quality": "major",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "Cmaj7#11"
+  },
+  {
+   "text": "Cmaj13",
+   "chord": {
+    "root": "C",
+    "quality": "major",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "Cmaj13"
+  },
+  {
+   "text": "C7b13",
+   "chord": {
+    "root": "C",
+    "quality": "dominant",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "C7b13"
+  },
+  {
+   "text": "C7alt",
+   "chord": {
+    "root": "C",
+    "quality": "dominant",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "C7alt"
+  },
+  {
+   "text": "Cm",
+   "chord": {
+    "root": "C",
+    "quality": "minor",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "Cm"
+  },
+  {
+   "text": "Cmb5",
+   "chord": {
+    "root": "C",
+    "quality": "minor",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "Cmb5"
+  },
+  {
+   "text": "Cmaug",
+   "chord": {
+    "root": "C",
+    "quality": "minor",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "Cmaug"
+  },
+  {
+   "text": "Cmmaj7",
+   "chord": {
+    "root": "C",
+    "quality": "minor",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "Cmmaj7"
+  },
+  {
+   "text": "Cm7",
+   "chord": {
+    "root": "C",
+    "quality": "minor",
+    "extension": "min7",
+    "bass": null
+   },
+   "symbol": "Cm7"
+  },
+  {
+   "text": "Cmadd9",
+   "chord": {
+    "root": "C",
+    "quality": "minor",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "Cmadd9"
+  },
+  {
+   "text": "Cm7b9",
+   "chord": {
+    "root": "C",
+    "quality": "minor",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "Cm7b9"
+  },
+  {
+   "text": "Cm9",
+   "chord": {
+    "root": "C",
+    "quality": "minor",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "Cm9"
+  },
+  {
+   "text": "Cm7#9",
+   "chord": {
+    "root": "C",
+    "quality": "minor",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "Cm7#9"
+  },
+  {
+   "text": "Cm11",
+   "chord": {
+    "root": "C",
+    "quality": "minor",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "Cm11"
+  },
+  {
+   "text": "Cm7#11",
+   "chord": {
+    "root": "C",
+    "quality": "minor",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "Cm7#11"
+  },
+  {
+   "text": "Cm13",
+   "chord": {
+    "root": "C",
+    "quality": "minor",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "Cm13"
+  },
+  {
+   "text": "Cm7b13",
+   "chord": {
+    "root": "C",
+    "quality": "minor",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "Cm7b13"
+  },
+  {
+   "text": "Cm7alt",
+   "chord": {
+    "root": "C",
+    "quality": "minor",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "Cm7alt"
+  },
+  {
+   "text": "C9",
+   "chord": {
+    "root": "C",
+    "quality": "dominant",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "C9"
+  },
+  {
+   "text": "C11",
+   "chord": {
+    "root": "C",
+    "quality": "dominant",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "C11"
+  },
+  {
+   "text": "C7#11",
+   "chord": {
+    "root": "C",
+    "quality": "dominant",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "C7#11"
+  },
+  {
+   "text": "C13",
+   "chord": {
+    "root": "C",
+    "quality": "dominant",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "C13"
+  },
+  {
+   "text": "Cdim",
+   "chord": {
+    "root": "C",
+    "quality": "diminished",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "Cdim"
+  },
+  {
+   "text": "Cdimb5",
+   "chord": {
+    "root": "C",
+    "quality": "diminished",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "Cdimb5"
+  },
+  {
+   "text": "Cdimaug",
+   "chord": {
+    "root": "C",
+    "quality": "diminished",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "Cdimaug"
+  },
+  {
+   "text": "Cdimmaj7",
+   "chord": {
+    "root": "C",
+    "quality": "diminished",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "Cdimmaj7"
+  },
+  {
+   "text": "Cm7b5",
+   "chord": {
+    "root": "C",
+    "quality": "diminished",
+    "extension": "min7",
+    "bass": null
+   },
+   "symbol": "Cm7b5"
+  },
+  {
+   "text": "Cdim7",
+   "chord": {
+    "root": "C",
+    "quality": "diminished",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "Cdim7"
+  },
+  {
+   "text": "Cdimadd9",
+   "chord": {
+    "root": "C",
+    "quality": "diminished",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "Cdimadd9"
+  },
+  {
+   "text": "Cdim7b9",
+   "chord": {
+    "root": "C",
+    "quality": "diminished",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "Cdim7b9"
+  },
+  {
+   "text": "Cdim9",
+   "chord": {
+    "root": "C",
+    "quality": "diminished",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "Cdim9"
+  },
+  {
+   "text": "Cdim7#9",
+   "chord": {
+    "root": "C",
+    "quality": "diminished",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "Cdim7#9"
+  },
+  {
+   "text": "Cdim11",
+   "chord": {
+    "root": "C",
+    "quality": "diminished",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "Cdim11"
+  },
+  {
+   "text": "Cdim7#11",
+   "chord": {
+    "root": "C",
+    "quality": "diminished",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "Cdim7#11"
+  },
+  {
+   "text": "Cdim13",
+   "chord": {
+    "root": "C",
+    "quality": "diminished",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "Cdim13"
+  },
+  {
+   "text": "Cdim7b13",
+   "chord": {
+    "root": "C",
+    "quality": "diminished",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "Cdim7b13"
+  },
+  {
+   "text": "Cdim7alt",
+   "chord": {
+    "root": "C",
+    "quality": "diminished",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "Cdim7alt"
+  },
+  {
+   "text": "Csus",
+   "chord": {
+    "root": "C",
+    "quality": "suspended",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "Csus"
+  },
+  {
+   "text": "Csusb5",
+   "chord": {
+    "root": "C",
+    "quality": "suspended",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "Csusb5"
+  },
+  {
+   "text": "Csusaug",
+   "chord": {
+    "root": "C",
+    "quality": "suspended",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "Csusaug"
+  },
+  {
+   "text": "Csusmaj7",
+   "chord": {
+    "root": "C",
+    "quality": "suspended",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "Csusmaj7"
+  },
+  {
+   "text": "Csus7",
+   "chord": {
+    "root": "C",
+    "quality": "suspended",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "Csus7"
+  },
+  {
+   "text": "Csusadd9",
+   "chord": {
+    "root": "C",
+    "quality": "suspended",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "Csusadd9"
+  },
+  {
+   "text": "Csus7b9",
+   "chord": {
+    "root": "C",
+    "quality": "suspended",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "Csus7b9"
+  },
+  {
+   "text": "Csus9",
+   "chord": {
+    "root": "C",
+    "quality": "suspended",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "Csus9"
+  },
+  {
+   "text": "Csus7#9",
+   "chord": {
+    "root": "C",
+    "quality": "suspended",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "Csus7#9"
+  },
+  {
+   "text": "Csus11",
+   "chord": {
+    "root": "C",
+    "quality": "suspended",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "Csus11"
+  },
+  {
+   "text": "Csus7#11",
+   "chord": {
+    "root": "C",
+    "quality": "suspended",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "Csus7#11"
+  },
+  {
+   "text": "Csus13",
+   "chord": {
+    "root": "C",
+    "quality": "suspended",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "Csus13"
+  },
+  {
+   "text": "Csus7b13",
+   "chord": {
+    "root": "C",
+    "quality": "suspended",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "Csus7b13"
+  },
+  {
+   "text": "Csus7alt",
+   "chord": {
+    "root": "C",
+    "quality": "suspended",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "Csus7alt"
+  },
+  {
+   "text": "C#",
+   "chord": {
+    "root": "C#",
+    "quality": "major",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "C#"
+  },
+  {
+   "text": "C#b5",
+   "chord": {
+    "root": "C#",
+    "quality": "major",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "C#b5"
+  },
+  {
+   "text": "C#aug",
+   "chord": {
+    "root": "C#",
+    "quality": "major",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "C#aug"
+  },
+  {
+   "text": "C#maj7",
+   "chord": {
+    "root": "C#",
+    "quality": "major",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "C#maj7"
+  },
+  {
+   "text": "C#7",
+   "chord": {
+    "root": "C#",
+    "quality": "dominant",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "C#7"
+  },
+  {
+   "text": "C#add9",
+   "chord": {
+    "root": "C#",
+    "quality": "major",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "C#add9"
+  },
+  {
+   "text": "C#7b9",
+   "chord": {
+    "root": "C#",
+    "quality": "dominant",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "C#7b9"
+  },
+  {
+   "text": "C#maj9",
+   "chord": {
+    "root": "C#",
+    "quality": "major",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "C#maj9"
+  },
+  {
+   "text": "C#7#9",
+   "chord": {
+    "root": "C#",
+    "quality": "dominant",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "C#7#9"
+  },
+  {
+   "text": "C#maj11",
+   "chord": {
+    "root": "C#",
+    "quality": "major",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "C#maj11"
+  },
+  {
+   "text": "C#maj7#11",
+   "chord": {
+    "root": "C#",
+    "quality": "major",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "C#maj7#11"
+  },
+  {
+   "text": "C#maj13",
+   "chord": {
+    "root": "C#",
+    "quality": "major",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "C#maj13"
+  },
+  {
+   "text": "C#7b13",
+   "chord": {
+    "root": "C#",
+    "quality": "dominant",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "C#7b13"
+  },
+  {
+   "text": "C#7alt",
+   "chord": {
+    "root": "C#",
+    "quality": "dominant",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "C#7alt"
+  },
+  {
+   "text": "C#m",
+   "chord": {
+    "root": "C#",
+    "quality": "minor",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "C#m"
+  },
+  {
+   "text": "C#mb5",
+   "chord": {
+    "root": "C#",
+    "quality": "minor",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "C#mb5"
+  },
+  {
+   "text": "C#maug",
+   "chord": {
+    "root": "C#",
+    "quality": "minor",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "C#maug"
+  },
+  {
+   "text": "C#mmaj7",
+   "chord": {
+    "root": "C#",
+    "quality": "minor",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "C#mmaj7"
+  },
+  {
+   "text": "C#m7",
+   "chord": {
+    "root": "C#",
+    "quality": "minor",
+    "extension": "min7",
+    "bass": null
+   },
+   "symbol": "C#m7"
+  },
+  {
+   "text": "C#madd9",
+   "chord": {
+    "root": "C#",
+    "quality": "minor",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "C#madd9"
+  },
+  {
+   "text": "C#m7b9",
+   "chord": {
+    "root": "C#",
+    "quality": "minor",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "C#m7b9"
+  },
+  {
+   "text": "C#m9",
+   "chord": {
+    "root": "C#",
+    "quality": "minor",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "C#m9"
+  },
+  {
+   "text": "C#m7#9",
+   "chord": {
+    "root": "C#",
+    "quality": "minor",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "C#m7#9"
+  },
+  {
+   "text": "C#m11",
+   "chord": {
+    "root": "C#",
+    "quality": "minor",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "C#m11"
+  },
+  {
+   "text": "C#m7#11",
+   "chord": {
+    "root": "C#",
+    "quality": "minor",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "C#m7#11"
+  },
+  {
+   "text": "C#m13",
+   "chord": {
+    "root": "C#",
+    "quality": "minor",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "C#m13"
+  },
+  {
+   "text": "C#m7b13",
+   "chord": {
+    "root": "C#",
+    "quality": "minor",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "C#m7b13"
+  },
+  {
+   "text": "C#m7alt",
+   "chord": {
+    "root": "C#",
+    "quality": "minor",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "C#m7alt"
+  },
+  {
+   "text": "C#9",
+   "chord": {
+    "root": "C#",
+    "quality": "dominant",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "C#9"
+  },
+  {
+   "text": "C#11",
+   "chord": {
+    "root": "C#",
+    "quality": "dominant",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "C#11"
+  },
+  {
+   "text": "C#7#11",
+   "chord": {
+    "root": "C#",
+    "quality": "dominant",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "C#7#11"
+  },
+  {
+   "text": "C#13",
+   "chord": {
+    "root": "C#",
+    "quality": "dominant",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "C#13"
+  },
+  {
+   "text": "C#dim",
+   "chord": {
+    "root": "C#",
+    "quality": "diminished",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "C#dim"
+  },
+  {
+   "text": "C#dimb5",
+   "chord": {
+    "root": "C#",
+    "quality": "diminished",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "C#dimb5"
+  },
+  {
+   "text": "C#dimaug",
+   "chord": {
+    "root": "C#",
+    "quality": "diminished",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "C#dimaug"
+  },
+  {
+   "text": "C#dimmaj7",
+   "chord": {
+    "root": "C#",
+    "quality": "diminished",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "C#dimmaj7"
+  },
+  {
+   "text": "C#m7b5",
+   "chord": {
+    "root": "C#",
+    "quality": "diminished",
+    "extension": "min7",
+    "bass": null
+   },
+   "symbol": "C#m7b5"
+  },
+  {
+   "text": "C#dim7",
+   "chord": {
+    "root": "C#",
+    "quality": "diminished",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "C#dim7"
+  },
+  {
+   "text": "C#dimadd9",
+   "chord": {
+    "root": "C#",
+    "quality": "diminished",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "C#dimadd9"
+  },
+  {
+   "text": "C#dim7b9",
+   "chord": {
+    "root": "C#",
+    "quality": "diminished",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "C#dim7b9"
+  },
+  {
+   "text": "C#dim9",
+   "chord": {
+    "root": "C#",
+    "quality": "diminished",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "C#dim9"
+  },
+  {
+   "text": "C#dim7#9",
+   "chord": {
+    "root": "C#",
+    "quality": "diminished",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "C#dim7#9"
+  },
+  {
+   "text": "C#dim11",
+   "chord": {
+    "root": "C#",
+    "quality": "diminished",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "C#dim11"
+  },
+  {
+   "text": "C#dim7#11",
+   "chord": {
+    "root": "C#",
+    "quality": "diminished",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "C#dim7#11"
+  },
+  {
+   "text": "C#dim13",
+   "chord": {
+    "root": "C#",
+    "quality": "diminished",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "C#dim13"
+  },
+  {
+   "text": "C#dim7b13",
+   "chord": {
+    "root": "C#",
+    "quality": "diminished",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "C#dim7b13"
+  },
+  {
+   "text": "C#dim7alt",
+   "chord": {
+    "root": "C#",
+    "quality": "diminished",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "C#dim7alt"
+  },
+  {
+   "text": "C#sus",
+   "chord": {
+    "root": "C#",
+    "quality": "suspended",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "C#sus"
+  },
+  {
+   "text": "C#susb5",
+   "chord": {
+    "root": "C#",
+    "quality": "suspended",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "C#susb5"
+  },
+  {
+   "text": "C#susaug",
+   "chord": {
+    "root": "C#",
+    "quality": "suspended",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "C#susaug"
+  },
+  {
+   "text": "C#susmaj7",
+   "chord": {
+    "root": "C#",
+    "quality": "suspended",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "C#susmaj7"
+  },
+  {
+   "text": "C#sus7",
+   "chord": {
+    "root": "C#",
+    "quality": "suspended",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "C#sus7"
+  },
+  {
+   "text": "C#susadd9",
+   "chord": {
+    "root": "C#",
+    "quality": "suspended",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "C#susadd9"
+  },
+  {
+   "text": "C#sus7b9",
+   "chord": {
+    "root": "C#",
+    "quality": "suspended",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "C#sus7b9"
+  },
+  {
+   "text": "C#sus9",
+   "chord": {
+    "root": "C#",
+    "quality": "suspended",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "C#sus9"
+  },
+  {
+   "text": "C#sus7#9",
+   "chord": {
+    "root": "C#",
+    "quality": "suspended",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "C#sus7#9"
+  },
+  {
+   "text": "C#sus11",
+   "chord": {
+    "root": "C#",
+    "quality": "suspended",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "C#sus11"
+  },
+  {
+   "text": "C#sus7#11",
+   "chord": {
+    "root": "C#",
+    "quality": "suspended",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "C#sus7#11"
+  },
+  {
+   "text": "C#sus13",
+   "chord": {
+    "root": "C#",
+    "quality": "suspended",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "C#sus13"
+  },
+  {
+   "text": "C#sus7b13",
+   "chord": {
+    "root": "C#",
+    "quality": "suspended",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "C#sus7b13"
+  },
+  {
+   "text": "C#sus7alt",
+   "chord": {
+    "root": "C#",
+    "quality": "suspended",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "C#sus7alt"
+  },
+  {
+   "text": "D",
+   "chord": {
+    "root": "D",
+    "quality": "major",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "D"
+  },
+  {
+   "text": "Db5",
+   "chord": {
+    "root": "D",
+    "quality": "major",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "Db5"
+  },
+  {
+   "text": "Daug",
+   "chord": {
+    "root": "D",
+    "quality": "major",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "Daug"
+  },
+  {
+   "text": "Dmaj7",
+   "chord": {
+    "root": "D",
+    "quality": "major",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "Dmaj7"
+  },
+  {
+   "text": "D7",
+   "chord": {
+    "root": "D",
+    "quality": "dominant",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "D7"
+  },
+  {
+   "text": "Dadd9",
+   "chord": {
+    "root": "D",
+    "quality": "major",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "Dadd9"
+  },
+  {
+   "text": "D7b9",
+   "chord": {
+    "root": "D",
+    "quality": "dominant",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "D7b9"
+  },
+  {
+   "text": "Dmaj9",
+   "chord": {
+    "root": "D",
+    "quality": "major",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "Dmaj9"
+  },
+  {
+   "text": "D7#9",
+   "chord": {
+    "root": "D",
+    "quality": "dominant",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "D7#9"
+  },
+  {
+   "text": "Dmaj11",
+   "chord": {
+    "root": "D",
+    "quality": "major",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "Dmaj11"
+  },
+  {
+   "text": "Dmaj7#11",
+   "chord": {
+    "root": "D",
+    "quality": "major",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "Dmaj7#11"
+  },
+  {
+   "text": "Dmaj13",
+   "chord": {
+    "root": "D",
+    "quality": "major",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "Dmaj13"
+  },
+  {
+   "text": "D7b13",
+   "chord": {
+    "root": "D",
+    "quality": "dominant",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "D7b13"
+  },
+  {
+   "text": "D7alt",
+   "chord": {
+    "root": "D",
+    "quality": "dominant",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "D7alt"
+  },
+  {
+   "text": "Dm",
+   "chord": {
+    "root": "D",
+    "quality": "minor",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "Dm"
+  },
+  {
+   "text": "Dmb5",
+   "chord": {
+    "root": "D",
+    "quality": "minor",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "Dmb5"
+  },
+  {
+   "text": "Dmaug",
+   "chord": {
+    "root": "D",
+    "quality": "minor",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "Dmaug"
+  },
+  {
+   "text": "Dmmaj7",
+   "chord": {
+    "root": "D",
+    "quality": "minor",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "Dmmaj7"
+  },
+  {
+   "text": "Dm7",
+   "chord": {
+    "root": "D",
+    "quality": "minor",
+    "extension": "min7",
+    "bass": null
+   },
+   "symbol": "Dm7"
+  },
+  {
+   "text": "Dmadd9",
+   "chord": {
+    "root": "D",
+    "quality": "minor",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "Dmadd9"
+  },
+  {
+   "text": "Dm7b9",
+   "chord": {
+    "root": "D",
+    "quality": "minor",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "Dm7b9"
+  },
+  {
+   "text": "Dm9",
+   "chord": {
+    "root": "D",
+    "quality": "minor",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "Dm9"
+  },
+  {
+   "text": "Dm7#9",
+   "chord": {
+    "root": "D",
+    "quality": "minor",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "Dm7#9"
+  },
+  {
+   "text": "Dm11",
+   "chord": {
+    "root": "D",
+    "quality": "minor",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "Dm11"
+  },
+  {
+   "text": "Dm7#11",
+   "chord": {
+    "root": "D",
+    "quality": "minor",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "Dm7#11"
+  },
+  {
+   "text": "Dm13",
+   "chord": {
+    "root": "D",
+    "quality": "minor",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "Dm13"
+  },
+  {
+   "text": "Dm7b13",
+   "chord": {
+    "root": "D",
+    "quality": "minor",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "Dm7b13"
+  },
+  {
+   "text": "Dm7alt",
+   "chord": {
+    "root": "D",
+    "quality": "minor",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "Dm7alt"
+  },
+  {
+   "text": "D9",
+   "chord": {
+    "root": "D",
+    "quality": "dominant",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "D9"
+  },
+  {
+   "text": "D11",
+   "chord": {
+    "root": "D",
+    "quality": "dominant",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "D11"
+  },
+  {
+   "text": "D7#11",
+   "chord": {
+    "root": "D",
+    "quality": "dominant",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "D7#11"
+  },
+  {
+   "text": "D13",
+   "chord": {
+    "root": "D",
+    "quality": "dominant",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "D13"
+  },
+  {
+   "text": "Ddim",
+   "chord": {
+    "root": "D",
+    "quality": "diminished",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "Ddim"
+  },
+  {
+   "text": "Ddimb5",
+   "chord": {
+    "root": "D",
+    "quality": "diminished",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "Ddimb5"
+  },
+  {
+   "text": "Ddimaug",
+   "chord": {
+    "root": "D",
+    "quality": "diminished",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "Ddimaug"
+  },
+  {
+   "text": "Ddimmaj7",
+   "chord": {
+    "root": "D",
+    "quality": "diminished",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "Ddimmaj7"
+  },
+  {
+   "text": "Dm7b5",
+   "chord": {
+    "root": "D",
+    "quality": "diminished",
+    "extension": "min7",
+    "bass": null
+   },
+   "symbol": "Dm7b5"
+  },
+  {
+   "text": "Ddim7",
+   "chord": {
+    "root": "D",
+    "quality": "diminished",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "Ddim7"
+  },
+  {
+   "text": "Ddimadd9",
+   "chord": {
+    "root": "D",
+    "quality": "diminished",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "Ddimadd9"
+  },
+  {
+   "text": "Ddim7b9",
+   "chord": {
+    "root": "D",
+    "quality": "diminished",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "Ddim7b9"
+  },
+  {
+   "text": "Ddim9",
+   "chord": {
+    "root": "D",
+    "quality": "diminished",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "Ddim9"
+  },
+  {
+   "text": "Ddim7#9",
+   "chord": {
+    "root": "D",
+    "quality": "diminished",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "Ddim7#9"
+  },
+  {
+   "text": "Ddim11",
+   "chord": {
+    "root": "D",
+    "quality": "diminished",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "Ddim11"
+  },
+  {
+   "text": "Ddim7#11",
+   "chord": {
+    "root": "D",
+    "quality": "diminished",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "Ddim7#11"
+  },
+  {
+   "text": "Ddim13",
+   "chord": {
+    "root": "D",
+    "quality": "diminished",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "Ddim13"
+  },
+  {
+   "text": "Ddim7b13",
+   "chord": {
+    "root": "D",
+    "quality": "diminished",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "Ddim7b13"
+  },
+  {
+   "text": "Ddim7alt",
+   "chord": {
+    "root": "D",
+    "quality": "diminished",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "Ddim7alt"
+  },
+  {
+   "text": "Dsus",
+   "chord": {
+    "root": "D",
+    "quality": "suspended",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "Dsus"
+  },
+  {
+   "text": "Dsusb5",
+   "chord": {
+    "root": "D",
+    "quality": "suspended",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "Dsusb5"
+  },
+  {
+   "text": "Dsusaug",
+   "chord": {
+    "root": "D",
+    "quality": "suspended",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "Dsusaug"
+  },
+  {
+   "text": "Dsusmaj7",
+   "chord": {
+    "root": "D",
+    "quality": "suspended",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "Dsusmaj7"
+  },
+  {
+   "text": "Dsus7",
+   "chord": {
+    "root": "D",
+    "quality": "suspended",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "Dsus7"
+  },
+  {
+   "text": "Dsusadd9",
+   "chord": {
+    "root": "D",
+    "quality": "suspended",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "Dsusadd9"
+  },
+  {
+   "text": "Dsus7b9",
+   "chord": {
+    "root": "D",
+    "quality": "suspended",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "Dsus7b9"
+  },
+  {
+   "text": "Dsus9",
+   "chord": {
+    "root": "D",
+    "quality": "suspended",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "Dsus9"
+  },
+  {
+   "text": "Dsus7#9",
+   "chord": {
+    "root": "D",
+    "quality": "suspended",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "Dsus7#9"
+  },
+  {
+   "text": "Dsus11",
+   "chord": {
+    "root": "D",
+    "quality": "suspended",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "Dsus11"
+  },
+  {
+   "text": "Dsus7#11",
+   "chord": {
+    "root": "D",
+    "quality": "suspended",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "Dsus7#11"
+  },
+  {
+   "text": "Dsus13",
+   "chord": {
+    "root": "D",
+    "quality": "suspended",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "Dsus13"
+  },
+  {
+   "text": "Dsus7b13",
+   "chord": {
+    "root": "D",
+    "quality": "suspended",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "Dsus7b13"
+  },
+  {
+   "text": "Dsus7alt",
+   "chord": {
+    "root": "D",
+    "quality": "suspended",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "Dsus7alt"
+  },
+  {
+   "text": "D#",
+   "chord": {
+    "root": "D#",
+    "quality": "major",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "D#"
+  },
+  {
+   "text": "D#b5",
+   "chord": {
+    "root": "D#",
+    "quality": "major",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "D#b5"
+  },
+  {
+   "text": "D#aug",
+   "chord": {
+    "root": "D#",
+    "quality": "major",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "D#aug"
+  },
+  {
+   "text": "D#maj7",
+   "chord": {
+    "root": "D#",
+    "quality": "major",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "D#maj7"
+  },
+  {
+   "text": "D#7",
+   "chord": {
+    "root": "D#",
+    "quality": "dominant",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "D#7"
+  },
+  {
+   "text": "D#add9",
+   "chord": {
+    "root": "D#",
+    "quality": "major",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "D#add9"
+  },
+  {
+   "text": "D#7b9",
+   "chord": {
+    "root": "D#",
+    "quality": "dominant",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "D#7b9"
+  },
+  {
+   "text": "D#maj9",
+   "chord": {
+    "root": "D#",
+    "quality": "major",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "D#maj9"
+  },
+  {
+   "text": "D#7#9",
+   "chord": {
+    "root": "D#",
+    "quality": "dominant",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "D#7#9"
+  },
+  {
+   "text": "D#maj11",
+   "chord": {
+    "root": "D#",
+    "quality": "major",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "D#maj11"
+  },
+  {
+   "text": "D#maj7#11",
+   "chord": {
+    "root": "D#",
+    "quality": "major",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "D#maj7#11"
+  },
+  {
+   "text": "D#maj13",
+   "chord": {
+    "root": "D#",
+    "quality": "major",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "D#maj13"
+  },
+  {
+   "text": "D#7b13",
+   "chord": {
+    "root": "D#",
+    "quality": "dominant",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "D#7b13"
+  },
+  {
+   "text": "D#7alt",
+   "chord": {
+    "root": "D#",
+    "quality": "dominant",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "D#7alt"
+  },
+  {
+   "text": "D#m",
+   "chord": {
+    "root": "D#",
+    "quality": "minor",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "D#m"
+  },
+  {
+   "text": "D#mb5",
+   "chord": {
+    "root": "D#",
+    "quality": "minor",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "D#mb5"
+  },
+  {
+   "text": "D#maug",
+   "chord": {
+    "root": "D#",
+    "quality": "minor",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "D#maug"
+  },
+  {
+   "text": "D#mmaj7",
+   "chord": {
+    "root": "D#",
+    "quality": "minor",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "D#mmaj7"
+  },
+  {
+   "text": "D#m7",
+   "chord": {
+    "root": "D#",
+    "quality": "minor",
+    "extension": "min7",
+    "bass": null
+   },
+   "symbol": "D#m7"
+  },
+  {
+   "text": "D#madd9",
+   "chord": {
+    "root": "D#",
+    "quality": "minor",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "D#madd9"
+  },
+  {
+   "text": "D#m7b9",
+   "chord": {
+    "root": "D#",
+    "quality": "minor",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "D#m7b9"
+  },
+  {
+   "text": "D#m9",
+   "chord": {
+    "root": "D#",
+    "quality": "minor",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "D#m9"
+  },
+  {
+   "text": "D#m7#9",
+   "chord": {
+    "root": "D#",
+    "quality": "minor",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "D#m7#9"
+  },
+  {
+   "text": "D#m11",
+   "chord": {
+    "root": "D#",
+    "quality": "minor",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "D#m11"
+  },
+  {
+   "text": "D#m7#11",
+   "chord": {
+    "root": "D#",
+    "quality": "minor",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "D#m7#11"
+  },
+  {
+   "text": "D#m13",
+   "chord": {
+    "root": "D#",
+    "quality": "minor",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "D#m13"
+  },
+  {
+   "text": "D#m7b13",
+   "chord": {
+    "root": "D#",
+    "quality": "minor",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "D#m7b13"
+  },
+  {
+   "text": "D#m7alt",
+   "chord": {
+    "root": "D#",
+    "quality": "minor",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "D#m7alt"
+  },
+  {
+   "text": "D#9",
+   "chord": {
+    "root": "D#",
+    "quality": "dominant",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "D#9"
+  },
+  {
+   "text": "D#11",
+   "chord": {
+    "root": "D#",
+    "quality": "dominant",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "D#11"
+  },
+  {
+   "text": "D#7#11",
+   "chord": {
+    "root": "D#",
+    "quality": "dominant",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "D#7#11"
+  },
+  {
+   "text": "D#13",
+   "chord": {
+    "root": "D#",
+    "quality": "dominant",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "D#13"
+  },
+  {
+   "text": "D#dim",
+   "chord": {
+    "root": "D#",
+    "quality": "diminished",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "D#dim"
+  },
+  {
+   "text": "D#dimb5",
+   "chord": {
+    "root": "D#",
+    "quality": "diminished",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "D#dimb5"
+  },
+  {
+   "text": "D#dimaug",
+   "chord": {
+    "root": "D#",
+    "quality": "diminished",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "D#dimaug"
+  },
+  {
+   "text": "D#dimmaj7",
+   "chord": {
+    "root": "D#",
+    "quality": "diminished",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "D#dimmaj7"
+  },
+  {
+   "text": "D#m7b5",
+   "chord": {
+    "root": "D#",
+    "quality": "diminished",
+    "extension": "min7",
+    "bass": null
+   },
+   "symbol": "D#m7b5"
+  },
+  {
+   "text": "D#dim7",
+   "chord": {
+    "root": "D#",
+    "quality": "diminished",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "D#dim7"
+  },
+  {
+   "text": "D#dimadd9",
+   "chord": {
+    "root": "D#",
+    "quality": "diminished",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "D#dimadd9"
+  },
+  {
+   "text": "D#dim7b9",
+   "chord": {
+    "root": "D#",
+    "quality": "diminished",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "D#dim7b9"
+  },
+  {
+   "text": "D#dim9",
+   "chord": {
+    "root": "D#",
+    "quality": "diminished",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "D#dim9"
+  },
+  {
+   "text": "D#dim7#9",
+   "chord": {
+    "root": "D#",
+    "quality": "diminished",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "D#dim7#9"
+  },
+  {
+   "text": "D#dim11",
+   "chord": {
+    "root": "D#",
+    "quality": "diminished",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "D#dim11"
+  },
+  {
+   "text": "D#dim7#11",
+   "chord": {
+    "root": "D#",
+    "quality": "diminished",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "D#dim7#11"
+  },
+  {
+   "text": "D#dim13",
+   "chord": {
+    "root": "D#",
+    "quality": "diminished",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "D#dim13"
+  },
+  {
+   "text": "D#dim7b13",
+   "chord": {
+    "root": "D#",
+    "quality": "diminished",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "D#dim7b13"
+  },
+  {
+   "text": "D#dim7alt",
+   "chord": {
+    "root": "D#",
+    "quality": "diminished",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "D#dim7alt"
+  },
+  {
+   "text": "D#sus",
+   "chord": {
+    "root": "D#",
+    "quality": "suspended",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "D#sus"
+  },
+  {
+   "text": "D#susb5",
+   "chord": {
+    "root": "D#",
+    "quality": "suspended",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "D#susb5"
+  },
+  {
+   "text": "D#susaug",
+   "chord": {
+    "root": "D#",
+    "quality": "suspended",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "D#susaug"
+  },
+  {
+   "text": "D#susmaj7",
+   "chord": {
+    "root": "D#",
+    "quality": "suspended",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "D#susmaj7"
+  },
+  {
+   "text": "D#sus7",
+   "chord": {
+    "root": "D#",
+    "quality": "suspended",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "D#sus7"
+  },
+  {
+   "text": "D#susadd9",
+   "chord": {
+    "root": "D#",
+    "quality": "suspended",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "D#susadd9"
+  },
+  {
+   "text": "D#sus7b9",
+   "chord": {
+    "root": "D#",
+    "quality": "suspended",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "D#sus7b9"
+  },
+  {
+   "text": "D#sus9",
+   "chord": {
+    "root": "D#",
+    "quality": "suspended",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "D#sus9"
+  },
+  {
+   "text": "D#sus7#9",
+   "chord": {
+    "root": "D#",
+    "quality": "suspended",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "D#sus7#9"
+  },
+  {
+   "text": "D#sus11",
+   "chord": {
+    "root": "D#",
+    "quality": "suspended",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "D#sus11"
+  },
+  {
+   "text": "D#sus7#11",
+   "chord": {
+    "root": "D#",
+    "quality": "suspended",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "D#sus7#11"
+  },
+  {
+   "text": "D#sus13",
+   "chord": {
+    "root": "D#",
+    "quality": "suspended",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "D#sus13"
+  },
+  {
+   "text": "D#sus7b13",
+   "chord": {
+    "root": "D#",
+    "quality": "suspended",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "D#sus7b13"
+  },
+  {
+   "text": "D#sus7alt",
+   "chord": {
+    "root": "D#",
+    "quality": "suspended",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "D#sus7alt"
+  },
+  {
+   "text": "E",
+   "chord": {
+    "root": "E",
+    "quality": "major",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "E"
+  },
+  {
+   "text": "Eb5",
+   "chord": {
+    "root": "E",
+    "quality": "major",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "Eb5"
+  },
+  {
+   "text": "Eaug",
+   "chord": {
+    "root": "E",
+    "quality": "major",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "Eaug"
+  },
+  {
+   "text": "Emaj7",
+   "chord": {
+    "root": "E",
+    "quality": "major",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "Emaj7"
+  },
+  {
+   "text": "E7",
+   "chord": {
+    "root": "E",
+    "quality": "dominant",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "E7"
+  },
+  {
+   "text": "Eadd9",
+   "chord": {
+    "root": "E",
+    "quality": "major",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "Eadd9"
+  },
+  {
+   "text": "E7b9",
+   "chord": {
+    "root": "E",
+    "quality": "dominant",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "E7b9"
+  },
+  {
+   "text": "Emaj9",
+   "chord": {
+    "root": "E",
+    "quality": "major",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "Emaj9"
+  },
+  {
+   "text": "E7#9",
+   "chord": {
+    "root": "E",
+    "quality": "dominant",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "E7#9"
+  },
+  {
+   "text": "Emaj11",
+   "chord": {
+    "root": "E",
+    "quality": "major",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "Emaj11"
+  },
+  {
+   "text": "Emaj7#11",
+   "chord": {
+    "root": "E",
+    "quality": "major",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "Emaj7#11"
+  },
+  {
+   "text": "Emaj13",
+   "chord": {
+    "root": "E",
+    "quality": "major",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "Emaj13"
+  },
+  {
+   "text": "E7b13",
+   "chord": {
+    "root": "E",
+    "quality": "dominant",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "E7b13"
+  },
+  {
+   "text": "E7alt",
+   "chord": {
+    "root": "E",
+    "quality": "dominant",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "E7alt"
+  },
+  {
+   "text": "Em",
+   "chord": {
+    "root": "E",
+    "quality": "minor",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "Em"
+  },
+  {
+   "text": "Emb5",
+   "chord": {
+    "root": "E",
+    "quality": "minor",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "Emb5"
+  },
+  {
+   "text": "Emaug",
+   "chord": {
+    "root": "E",
+    "quality": "minor",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "Emaug"
+  },
+  {
+   "text": "Emmaj7",
+   "chord": {
+    "root": "E",
+    "quality": "minor",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "Emmaj7"
+  },
+  {
+   "text": "Em7",
+   "chord": {
+    "root": "E",
+    "quality": "minor",
+    "extension": "min7",
+    "bass": null
+   },
+   "symbol": "Em7"
+  },
+  {
+   "text": "Emadd9",
+   "chord": {
+    "root": "E",
+    "quality": "minor",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "Emadd9"
+  },
+  {
+   "text": "Em7b9",
+   "chord": {
+    "root": "E",
+    "quality": "minor",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "Em7b9"
+  },
+  {
+   "text": "Em9",
+   "chord": {
+    "root": "E",
+    "quality": "minor",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "Em9"
+  },
+  {
+   "text": "Em7#9",
+   "chord": {
+    "root": "E",
+    "quality": "minor",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "Em7#9"
+  },
+  {
+   "text": "Em11",
+   "chord": {
+    "root": "E",
+    "quality": "minor",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "Em11"
+  },
+  {
+   "text": "Em7#11",
+   "chord": {
+    "root": "E",
+    "quality": "minor",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "Em7#11"
+  },
+  {
+   "text": "Em13",
+   "chord": {
+    "root": "E",
+    "quality": "minor",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "Em13"
+  },
+  {
+   "text": "Em7b13",
+   "chord": {
+    "root": "E",
+    "quality": "minor",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "Em7b13"
+  },
+  {
+   "text": "Em7alt",
+   "chord": {
+    "root": "E",
+    "quality": "minor",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "Em7alt"
+  },
+  {
+   "text": "E9",
+   "chord": {
+    "root": "E",
+    "quality": "dominant",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "E9"
+  },
+  {
+   "text": "E11",
+   "chord": {
+    "root": "E",
+    "quality": "dominant",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "E11"
+  },
+  {
+   "text": "E7#11",
+   "chord": {
+    "root": "E",
+    "quality": "dominant",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "E7#11"
+  },
+  {
+   "text": "E13",
+   "chord": {
+    "root": "E",
+    "quality": "dominant",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "E13"
+  },
+  {
+   "text": "Edim",
+   "chord": {
+    "root": "E",
+    "quality": "diminished",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "Edim"
+  },
+  {
+   "text": "Edimb5",
+   "chord": {
+    "root": "E",
+    "quality": "diminished",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "Edimb5"
+  },
+  {
+   "text": "Edimaug",
+   "chord": {
+    "root": "E",
+    "quality": "diminished",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "Edimaug"
+  },
+  {
+   "text": "Edimmaj7",
+   "chord": {
+    "root": "E",
+    "quality": "diminished",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "Edimmaj7"
+  },
+  {
+   "text": "Em7b5",
+   "chord": {
+    "root": "E",
+    "quality": "diminished",
+    "extension": "min7",
+    "bass": null
+   },
+   "symbol": "Em7b5"
+  },
+  {
+   "text": "Edim7",
+   "chord": {
+    "root": "E",
+    "quality": "diminished",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "Edim7"
+  },
+  {
+   "text": "Edimadd9",
+   "chord": {
+    "root": "E",
+    "quality": "diminished",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "Edimadd9"
+  },
+  {
+   "text": "Edim7b9",
+   "chord": {
+    "root": "E",
+    "quality": "diminished",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "Edim7b9"
+  },
+  {
+   "text": "Edim9",
+   "chord": {
+    "root": "E",
+    "quality": "diminished",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "Edim9"
+  },
+  {
+   "text": "Edim7#9",
+   "chord": {
+    "root": "E",
+    "quality": "diminished",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "Edim7#9"
+  },
+  {
+   "text": "Edim11",
+   "chord": {
+    "root": "E",
+    "quality": "diminished",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "Edim11"
+  },
+  {
+   "text": "Edim7#11",
+   "chord": {
+    "root": "E",
+    "quality": "diminished",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "Edim7#11"
+  },
+  {
+   "text": "Edim13",
+   "chord": {
+    "root": "E",
+    "quality": "diminished",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "Edim13"
+  },
+  {
+   "text": "Edim7b13",
+   "chord": {
+    "root": "E",
+    "quality": "diminished",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "Edim7b13"
+  },
+  {
+   "text": "Edim7alt",
+   "chord": {
+    "root": "E",
+    "quality": "diminished",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "Edim7alt"
+  },
+  {
+   "text": "Esus",
+   "chord": {
+    "root": "E",
+    "quality": "suspended",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "Esus"
+  },
+  {
+   "text": "Esusb5",
+   "chord": {
+    "root": "E",
+    "quality": "suspended",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "Esusb5"
+  },
+  {
+   "text": "Esusaug",
+   "chord": {
+    "root": "E",
+    "quality": "suspended",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "Esusaug"
+  },
+  {
+   "text": "Esusmaj7",
+   "chord": {
+    "root": "E",
+    "quality": "suspended",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "Esusmaj7"
+  },
+  {
+   "text": "Esus7",
+   "chord": {
+    "root": "E",
+    "quality": "suspended",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "Esus7"
+  },
+  {
+   "text": "Esusadd9",
+   "chord": {
+    "root": "E",
+    "quality": "suspended",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "Esusadd9"
+  },
+  {
+   "text": "Esus7b9",
+   "chord": {
+    "root": "E",
+    "quality": "suspended",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "Esus7b9"
+  },
+  {
+   "text": "Esus9",
+   "chord": {
+    "root": "E",
+    "quality": "suspended",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "Esus9"
+  },
+  {
+   "text": "Esus7#9",
+   "chord": {
+    "root": "E",
+    "quality": "suspended",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "Esus7#9"
+  },
+  {
+   "text": "Esus11",
+   "chord": {
+    "root": "E",
+    "quality": "suspended",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "Esus11"
+  },
+  {
+   "text": "Esus7#11",
+   "chord": {
+    "root": "E",
+    "quality": "suspended",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "Esus7#11"
+  },
+  {
+   "text": "Esus13",
+   "chord": {
+    "root": "E",
+    "quality": "suspended",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "Esus13"
+  },
+  {
+   "text": "Esus7b13",
+   "chord": {
+    "root": "E",
+    "quality": "suspended",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "Esus7b13"
+  },
+  {
+   "text": "Esus7alt",
+   "chord": {
+    "root": "E",
+    "quality": "suspended",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "Esus7alt"
+  },
+  {
+   "text": "F",
+   "chord": {
+    "root": "F",
+    "quality": "major",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "F"
+  },
+  {
+   "text": "Fb5",
+   "chord": {
+    "root": "F",
+    "quality": "major",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "Fb5"
+  },
+  {
+   "text": "Faug",
+   "chord": {
+    "root": "F",
+    "quality": "major",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "Faug"
+  },
+  {
+   "text": "Fmaj7",
+   "chord": {
+    "root": "F",
+    "quality": "major",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "Fmaj7"
+  },
+  {
+   "text": "F7",
+   "chord": {
+    "root": "F",
+    "quality": "dominant",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "F7"
+  },
+  {
+   "text": "Fadd9",
+   "chord": {
+    "root": "F",
+    "quality": "major",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "Fadd9"
+  },
+  {
+   "text": "F7b9",
+   "chord": {
+    "root": "F",
+    "quality": "dominant",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "F7b9"
+  },
+  {
+   "text": "Fmaj9",
+   "chord": {
+    "root": "F",
+    "quality": "major",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "Fmaj9"
+  },
+  {
+   "text": "F7#9",
+   "chord": {
+    "root": "F",
+    "quality": "dominant",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "F7#9"
+  },
+  {
+   "text": "Fmaj11",
+   "chord": {
+    "root": "F",
+    "quality": "major",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "Fmaj11"
+  },
+  {
+   "text": "Fmaj7#11",
+   "chord": {
+    "root": "F",
+    "quality": "major",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "Fmaj7#11"
+  },
+  {
+   "text": "Fmaj13",
+   "chord": {
+    "root": "F",
+    "quality": "major",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "Fmaj13"
+  },
+  {
+   "text": "F7b13",
+   "chord": {
+    "root": "F",
+    "quality": "dominant",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "F7b13"
+  },
+  {
+   "text": "F7alt",
+   "chord": {
+    "root": "F",
+    "quality": "dominant",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "F7alt"
+  },
+  {
+   "text": "Fm",
+   "chord": {
+    "root": "F",
+    "quality": "minor",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "Fm"
+  },
+  {
+   "text": "Fmb5",
+   "chord": {
+    "root": "F",
+    "quality": "minor",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "Fmb5"
+  },
+  {
+   "text": "Fmaug",
+   "chord": {
+    "root": "F",
+    "quality": "minor",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "Fmaug"
+  },
+  {
+   "text": "Fmmaj7",
+   "chord": {
+    "root": "F",
+    "quality": "minor",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "Fmmaj7"
+  },
+  {
+   "text": "Fm7",
+   "chord": {
+    "root": "F",
+    "quality": "minor",
+    "extension": "min7",
+    "bass": null
+   },
+   "symbol": "Fm7"
+  },
+  {
+   "text": "Fmadd9",
+   "chord": {
+    "root": "F",
+    "quality": "minor",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "Fmadd9"
+  },
+  {
+   "text": "Fm7b9",
+   "chord": {
+    "root": "F",
+    "quality": "minor",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "Fm7b9"
+  },
+  {
+   "text": "Fm9",
+   "chord": {
+    "root": "F",
+    "quality": "minor",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "Fm9"
+  },
+  {
+   "text": "Fm7#9",
+   "chord": {
+    "root": "F",
+    "quality": "minor",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "Fm7#9"
+  },
+  {
+   "text": "Fm11",
+   "chord": {
+    "root": "F",
+    "quality": "minor",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "Fm11"
+  },
+  {
+   "text": "Fm7#11",
+   "chord": {
+    "root": "F",
+    "quality": "minor",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "Fm7#11"
+  },
+  {
+   "text": "Fm13",
+   "chord": {
+    "root": "F",
+    "quality": "minor",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "Fm13"
+  },
+  {
+   "text": "Fm7b13",
+   "chord": {
+    "root": "F",
+    "quality": "minor",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "Fm7b13"
+  },
+  {
+   "text": "Fm7alt",
+   "chord": {
+    "root": "F",
+    "quality": "minor",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "Fm7alt"
+  },
+  {
+   "text": "F9",
+   "chord": {
+    "root": "F",
+    "quality": "dominant",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "F9"
+  },
+  {
+   "text": "F11",
+   "chord": {
+    "root": "F",
+    "quality": "dominant",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "F11"
+  },
+  {
+   "text": "F7#11",
+   "chord": {
+    "root": "F",
+    "quality": "dominant",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "F7#11"
+  },
+  {
+   "text": "F13",
+   "chord": {
+    "root": "F",
+    "quality": "dominant",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "F13"
+  },
+  {
+   "text": "Fdim",
+   "chord": {
+    "root": "F",
+    "quality": "diminished",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "Fdim"
+  },
+  {
+   "text": "Fdimb5",
+   "chord": {
+    "root": "F",
+    "quality": "diminished",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "Fdimb5"
+  },
+  {
+   "text": "Fdimaug",
+   "chord": {
+    "root": "F",
+    "quality": "diminished",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "Fdimaug"
+  },
+  {
+   "text": "Fdimmaj7",
+   "chord": {
+    "root": "F",
+    "quality": "diminished",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "Fdimmaj7"
+  },
+  {
+   "text": "Fm7b5",
+   "chord": {
+    "root": "F",
+    "quality": "diminished",
+    "extension": "min7",
+    "bass": null
+   },
+   "symbol": "Fm7b5"
+  },
+  {
+   "text": "Fdim7",
+   "chord": {
+    "root": "F",
+    "quality": "diminished",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "Fdim7"
+  },
+  {
+   "text": "Fdimadd9",
+   "chord": {
+    "root": "F",
+    "quality": "diminished",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "Fdimadd9"
+  },
+  {
+   "text": "Fdim7b9",
+   "chord": {
+    "root": "F",
+    "quality": "diminished",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "Fdim7b9"
+  },
+  {
+   "text": "Fdim9",
+   "chord": {
+    "root": "F",
+    "quality": "diminished",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "Fdim9"
+  },
+  {
+   "text": "Fdim7#9",
+   "chord": {
+    "root": "F",
+    "quality": "diminished",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "Fdim7#9"
+  },
+  {
+   "text": "Fdim11",
+   "chord": {
+    "root": "F",
+    "quality": "diminished",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "Fdim11"
+  },
+  {
+   "text": "Fdim7#11",
+   "chord": {
+    "root": "F",
+    "quality": "diminished",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "Fdim7#11"
+  },
+  {
+   "text": "Fdim13",
+   "chord": {
+    "root": "F",
+    "quality": "diminished",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "Fdim13"
+  },
+  {
+   "text": "Fdim7b13",
+   "chord": {
+    "root": "F",
+    "quality": "diminished",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "Fdim7b13"
+  },
+  {
+   "text": "Fdim7alt",
+   "chord": {
+    "root": "F",
+    "quality": "diminished",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "Fdim7alt"
+  },
+  {
+   "text": "Fsus",
+   "chord": {
+    "root": "F",
+    "quality": "suspended",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "Fsus"
+  },
+  {
+   "text": "Fsusb5",
+   "chord": {
+    "root": "F",
+    "quality": "suspended",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "Fsusb5"
+  },
+  {
+   "text": "Fsusaug",
+   "chord": {
+    "root": "F",
+    "quality": "suspended",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "Fsusaug"
+  },
+  {
+   "text": "Fsusmaj7",
+   "chord": {
+    "root": "F",
+    "quality": "suspended",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "Fsusmaj7"
+  },
+  {
+   "text": "Fsus7",
+   "chord": {
+    "root": "F",
+    "quality": "suspended",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "Fsus7"
+  },
+  {
+   "text": "Fsusadd9",
+   "chord": {
+    "root": "F",
+    "quality": "suspended",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "Fsusadd9"
+  },
+  {
+   "text": "Fsus7b9",
+   "chord": {
+    "root": "F",
+    "quality": "suspended",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "Fsus7b9"
+  },
+  {
+   "text": "Fsus9",
+   "chord": {
+    "root": "F",
+    "quality": "suspended",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "Fsus9"
+  },
+  {
+   "text": "Fsus7#9",
+   "chord": {
+    "root": "F",
+    "quality": "suspended",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "Fsus7#9"
+  },
+  {
+   "text": "Fsus11",
+   "chord": {
+    "root": "F",
+    "quality": "suspended",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "Fsus11"
+  },
+  {
+   "text": "Fsus7#11",
+   "chord": {
+    "root": "F",
+    "quality": "suspended",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "Fsus7#11"
+  },
+  {
+   "text": "Fsus13",
+   "chord": {
+    "root": "F",
+    "quality": "suspended",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "Fsus13"
+  },
+  {
+   "text": "Fsus7b13",
+   "chord": {
+    "root": "F",
+    "quality": "suspended",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "Fsus7b13"
+  },
+  {
+   "text": "Fsus7alt",
+   "chord": {
+    "root": "F",
+    "quality": "suspended",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "Fsus7alt"
+  },
+  {
+   "text": "F#",
+   "chord": {
+    "root": "F#",
+    "quality": "major",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "F#"
+  },
+  {
+   "text": "F#b5",
+   "chord": {
+    "root": "F#",
+    "quality": "major",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "F#b5"
+  },
+  {
+   "text": "F#aug",
+   "chord": {
+    "root": "F#",
+    "quality": "major",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "F#aug"
+  },
+  {
+   "text": "F#maj7",
+   "chord": {
+    "root": "F#",
+    "quality": "major",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "F#maj7"
+  },
+  {
+   "text": "F#7",
+   "chord": {
+    "root": "F#",
+    "quality": "dominant",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "F#7"
+  },
+  {
+   "text": "F#add9",
+   "chord": {
+    "root": "F#",
+    "quality": "major",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "F#add9"
+  },
+  {
+   "text": "F#7b9",
+   "chord": {
+    "root": "F#",
+    "quality": "dominant",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "F#7b9"
+  },
+  {
+   "text": "F#maj9",
+   "chord": {
+    "root": "F#",
+    "quality": "major",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "F#maj9"
+  },
+  {
+   "text": "F#7#9",
+   "chord": {
+    "root": "F#",
+    "quality": "dominant",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "F#7#9"
+  },
+  {
+   "text": "F#maj11",
+   "chord": {
+    "root": "F#",
+    "quality": "major",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "F#maj11"
+  },
+  {
+   "text": "F#maj7#11",
+   "chord": {
+    "root": "F#",
+    "quality": "major",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "F#maj7#11"
+  },
+  {
+   "text": "F#maj13",
+   "chord": {
+    "root": "F#",
+    "quality": "major",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "F#maj13"
+  },
+  {
+   "text": "F#7b13",
+   "chord": {
+    "root": "F#",
+    "quality": "dominant",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "F#7b13"
+  },
+  {
+   "text": "F#7alt",
+   "chord": {
+    "root": "F#",
+    "quality": "dominant",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "F#7alt"
+  },
+  {
+   "text": "F#m",
+   "chord": {
+    "root": "F#",
+    "quality": "minor",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "F#m"
+  },
+  {
+   "text": "F#mb5",
+   "chord": {
+    "root": "F#",
+    "quality": "minor",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "F#mb5"
+  },
+  {
+   "text": "F#maug",
+   "chord": {
+    "root": "F#",
+    "quality": "minor",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "F#maug"
+  },
+  {
+   "text": "F#mmaj7",
+   "chord": {
+    "root": "F#",
+    "quality": "minor",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "F#mmaj7"
+  },
+  {
+   "text": "F#m7",
+   "chord": {
+    "root": "F#",
+    "quality": "minor",
+    "extension": "min7",
+    "bass": null
+   },
+   "symbol": "F#m7"
+  },
+  {
+   "text": "F#madd9",
+   "chord": {
+    "root": "F#",
+    "quality": "minor",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "F#madd9"
+  },
+  {
+   "text": "F#m7b9",
+   "chord": {
+    "root": "F#",
+    "quality": "minor",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "F#m7b9"
+  },
+  {
+   "text": "F#m9",
+   "chord": {
+    "root": "F#",
+    "quality": "minor",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "F#m9"
+  },
+  {
+   "text": "F#m7#9",
+   "chord": {
+    "root": "F#",
+    "quality": "minor",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "F#m7#9"
+  },
+  {
+   "text": "F#m11",
+   "chord": {
+    "root": "F#",
+    "quality": "minor",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "F#m11"
+  },
+  {
+   "text": "F#m7#11",
+   "chord": {
+    "root": "F#",
+    "quality": "minor",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "F#m7#11"
+  },
+  {
+   "text": "F#m13",
+   "chord": {
+    "root": "F#",
+    "quality": "minor",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "F#m13"
+  },
+  {
+   "text": "F#m7b13",
+   "chord": {
+    "root": "F#",
+    "quality": "minor",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "F#m7b13"
+  },
+  {
+   "text": "F#m7alt",
+   "chord": {
+    "root": "F#",
+    "quality": "minor",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "F#m7alt"
+  },
+  {
+   "text": "F#9",
+   "chord": {
+    "root": "F#",
+    "quality": "dominant",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "F#9"
+  },
+  {
+   "text": "F#11",
+   "chord": {
+    "root": "F#",
+    "quality": "dominant",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "F#11"
+  },
+  {
+   "text": "F#7#11",
+   "chord": {
+    "root": "F#",
+    "quality": "dominant",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "F#7#11"
+  },
+  {
+   "text": "F#13",
+   "chord": {
+    "root": "F#",
+    "quality": "dominant",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "F#13"
+  },
+  {
+   "text": "F#dim",
+   "chord": {
+    "root": "F#",
+    "quality": "diminished",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "F#dim"
+  },
+  {
+   "text": "F#dimb5",
+   "chord": {
+    "root": "F#",
+    "quality": "diminished",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "F#dimb5"
+  },
+  {
+   "text": "F#dimaug",
+   "chord": {
+    "root": "F#",
+    "quality": "diminished",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "F#dimaug"
+  },
+  {
+   "text": "F#dimmaj7",
+   "chord": {
+    "root": "F#",
+    "quality": "diminished",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "F#dimmaj7"
+  },
+  {
+   "text": "F#m7b5",
+   "chord": {
+    "root": "F#",
+    "quality": "diminished",
+    "extension": "min7",
+    "bass": null
+   },
+   "symbol": "F#m7b5"
+  },
+  {
+   "text": "F#dim7",
+   "chord": {
+    "root": "F#",
+    "quality": "diminished",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "F#dim7"
+  },
+  {
+   "text": "F#dimadd9",
+   "chord": {
+    "root": "F#",
+    "quality": "diminished",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "F#dimadd9"
+  },
+  {
+   "text": "F#dim7b9",
+   "chord": {
+    "root": "F#",
+    "quality": "diminished",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "F#dim7b9"
+  },
+  {
+   "text": "F#dim9",
+   "chord": {
+    "root": "F#",
+    "quality": "diminished",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "F#dim9"
+  },
+  {
+   "text": "F#dim7#9",
+   "chord": {
+    "root": "F#",
+    "quality": "diminished",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "F#dim7#9"
+  },
+  {
+   "text": "F#dim11",
+   "chord": {
+    "root": "F#",
+    "quality": "diminished",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "F#dim11"
+  },
+  {
+   "text": "F#dim7#11",
+   "chord": {
+    "root": "F#",
+    "quality": "diminished",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "F#dim7#11"
+  },
+  {
+   "text": "F#dim13",
+   "chord": {
+    "root": "F#",
+    "quality": "diminished",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "F#dim13"
+  },
+  {
+   "text": "F#dim7b13",
+   "chord": {
+    "root": "F#",
+    "quality": "diminished",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "F#dim7b13"
+  },
+  {
+   "text": "F#dim7alt",
+   "chord": {
+    "root": "F#",
+    "quality": "diminished",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "F#dim7alt"
+  },
+  {
+   "text": "F#sus",
+   "chord": {
+    "root": "F#",
+    "quality": "suspended",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "F#sus"
+  },
+  {
+   "text": "F#susb5",
+   "chord": {
+    "root": "F#",
+    "quality": "suspended",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "F#susb5"
+  },
+  {
+   "text": "F#susaug",
+   "chord": {
+    "root": "F#",
+    "quality": "suspended",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "F#susaug"
+  },
+  {
+   "text": "F#susmaj7",
+   "chord": {
+    "root": "F#",
+    "quality": "suspended",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "F#susmaj7"
+  },
+  {
+   "text": "F#sus7",
+   "chord": {
+    "root": "F#",
+    "quality": "suspended",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "F#sus7"
+  },
+  {
+   "text": "F#susadd9",
+   "chord": {
+    "root": "F#",
+    "quality": "suspended",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "F#susadd9"
+  },
+  {
+   "text": "F#sus7b9",
+   "chord": {
+    "root": "F#",
+    "quality": "suspended",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "F#sus7b9"
+  },
+  {
+   "text": "F#sus9",
+   "chord": {
+    "root": "F#",
+    "quality": "suspended",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "F#sus9"
+  },
+  {
+   "text": "F#sus7#9",
+   "chord": {
+    "root": "F#",
+    "quality": "suspended",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "F#sus7#9"
+  },
+  {
+   "text": "F#sus11",
+   "chord": {
+    "root": "F#",
+    "quality": "suspended",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "F#sus11"
+  },
+  {
+   "text": "F#sus7#11",
+   "chord": {
+    "root": "F#",
+    "quality": "suspended",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "F#sus7#11"
+  },
+  {
+   "text": "F#sus13",
+   "chord": {
+    "root": "F#",
+    "quality": "suspended",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "F#sus13"
+  },
+  {
+   "text": "F#sus7b13",
+   "chord": {
+    "root": "F#",
+    "quality": "suspended",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "F#sus7b13"
+  },
+  {
+   "text": "F#sus7alt",
+   "chord": {
+    "root": "F#",
+    "quality": "suspended",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "F#sus7alt"
+  },
+  {
+   "text": "G",
+   "chord": {
+    "root": "G",
+    "quality": "major",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "G"
+  },
+  {
+   "text": "Gb5",
+   "chord": {
+    "root": "G",
+    "quality": "major",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "Gb5"
+  },
+  {
+   "text": "Gaug",
+   "chord": {
+    "root": "G",
+    "quality": "major",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "Gaug"
+  },
+  {
+   "text": "Gmaj7",
+   "chord": {
+    "root": "G",
+    "quality": "major",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "Gmaj7"
+  },
+  {
+   "text": "G7",
+   "chord": {
+    "root": "G",
+    "quality": "dominant",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "G7"
+  },
+  {
+   "text": "Gadd9",
+   "chord": {
+    "root": "G",
+    "quality": "major",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "Gadd9"
+  },
+  {
+   "text": "G7b9",
+   "chord": {
+    "root": "G",
+    "quality": "dominant",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "G7b9"
+  },
+  {
+   "text": "Gmaj9",
+   "chord": {
+    "root": "G",
+    "quality": "major",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "Gmaj9"
+  },
+  {
+   "text": "G7#9",
+   "chord": {
+    "root": "G",
+    "quality": "dominant",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "G7#9"
+  },
+  {
+   "text": "Gmaj11",
+   "chord": {
+    "root": "G",
+    "quality": "major",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "Gmaj11"
+  },
+  {
+   "text": "Gmaj7#11",
+   "chord": {
+    "root": "G",
+    "quality": "major",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "Gmaj7#11"
+  },
+  {
+   "text": "Gmaj13",
+   "chord": {
+    "root": "G",
+    "quality": "major",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "Gmaj13"
+  },
+  {
+   "text": "G7b13",
+   "chord": {
+    "root": "G",
+    "quality": "dominant",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "G7b13"
+  },
+  {
+   "text": "G7alt",
+   "chord": {
+    "root": "G",
+    "quality": "dominant",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "G7alt"
+  },
+  {
+   "text": "Gm",
+   "chord": {
+    "root": "G",
+    "quality": "minor",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "Gm"
+  },
+  {
+   "text": "Gmb5",
+   "chord": {
+    "root": "G",
+    "quality": "minor",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "Gmb5"
+  },
+  {
+   "text": "Gmaug",
+   "chord": {
+    "root": "G",
+    "quality": "minor",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "Gmaug"
+  },
+  {
+   "text": "Gmmaj7",
+   "chord": {
+    "root": "G",
+    "quality": "minor",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "Gmmaj7"
+  },
+  {
+   "text": "Gm7",
+   "chord": {
+    "root": "G",
+    "quality": "minor",
+    "extension": "min7",
+    "bass": null
+   },
+   "symbol": "Gm7"
+  },
+  {
+   "text": "Gmadd9",
+   "chord": {
+    "root": "G",
+    "quality": "minor",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "Gmadd9"
+  },
+  {
+   "text": "Gm7b9",
+   "chord": {
+    "root": "G",
+    "quality": "minor",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "Gm7b9"
+  },
+  {
+   "text": "Gm9",
+   "chord": {
+    "root": "G",
+    "quality": "minor",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "Gm9"
+  },
+  {
+   "text": "Gm7#9",
+   "chord": {
+    "root": "G",
+    "quality": "minor",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "Gm7#9"
+  },
+  {
+   "text": "Gm11",
+   "chord": {
+    "root": "G",
+    "quality": "minor",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "Gm11"
+  },
+  {
+   "text": "Gm7#11",
+   "chord": {
+    "root": "G",
+    "quality": "minor",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "Gm7#11"
+  },
+  {
+   "text": "Gm13",
+   "chord": {
+    "root": "G",
+    "quality": "minor",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "Gm13"
+  },
+  {
+   "text": "Gm7b13",
+   "chord": {
+    "root": "G",
+    "quality": "minor",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "Gm7b13"
+  },
+  {
+   "text": "Gm7alt",
+   "chord": {
+    "root": "G",
+    "quality": "minor",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "Gm7alt"
+  },
+  {
+   "text": "G9",
+   "chord": {
+    "root": "G",
+    "quality": "dominant",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "G9"
+  },
+  {
+   "text": "G11",
+   "chord": {
+    "root": "G",
+    "quality": "dominant",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "G11"
+  },
+  {
+   "text": "G7#11",
+   "chord": {
+    "root": "G",
+    "quality": "dominant",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "G7#11"
+  },
+  {
+   "text": "G13",
+   "chord": {
+    "root": "G",
+    "quality": "dominant",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "G13"
+  },
+  {
+   "text": "Gdim",
+   "chord": {
+    "root": "G",
+    "quality": "diminished",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "Gdim"
+  },
+  {
+   "text": "Gdimb5",
+   "chord": {
+    "root": "G",
+    "quality": "diminished",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "Gdimb5"
+  },
+  {
+   "text": "Gdimaug",
+   "chord": {
+    "root": "G",
+    "quality": "diminished",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "Gdimaug"
+  },
+  {
+   "text": "Gdimmaj7",
+   "chord": {
+    "root": "G",
+    "quality": "diminished",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "Gdimmaj7"
+  },
+  {
+   "text": "Gm7b5",
+   "chord": {
+    "root": "G",
+    "quality": "diminished",
+    "extension": "min7",
+    "bass": null
+   },
+   "symbol": "Gm7b5"
+  },
+  {
+   "text": "Gdim7",
+   "chord": {
+    "root": "G",
+    "quality": "diminished",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "Gdim7"
+  },
+  {
+   "text": "Gdimadd9",
+   "chord": {
+    "root": "G",
+    "quality": "diminished",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "Gdimadd9"
+  },
+  {
+   "text": "Gdim7b9",
+   "chord": {
+    "root": "G",
+    "quality": "diminished",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "Gdim7b9"
+  },
+  {
+   "text": "Gdim9",
+   "chord": {
+    "root": "G",
+    "quality": "diminished",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "Gdim9"
+  },
+  {
+   "text": "Gdim7#9",
+   "chord": {
+    "root": "G",
+    "quality": "diminished",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "Gdim7#9"
+  },
+  {
+   "text": "Gdim11",
+   "chord": {
+    "root": "G",
+    "quality": "diminished",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "Gdim11"
+  },
+  {
+   "text": "Gdim7#11",
+   "chord": {
+    "root": "G",
+    "quality": "diminished",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "Gdim7#11"
+  },
+  {
+   "text": "Gdim13",
+   "chord": {
+    "root": "G",
+    "quality": "diminished",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "Gdim13"
+  },
+  {
+   "text": "Gdim7b13",
+   "chord": {
+    "root": "G",
+    "quality": "diminished",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "Gdim7b13"
+  },
+  {
+   "text": "Gdim7alt",
+   "chord": {
+    "root": "G",
+    "quality": "diminished",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "Gdim7alt"
+  },
+  {
+   "text": "Gsus",
+   "chord": {
+    "root": "G",
+    "quality": "suspended",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "Gsus"
+  },
+  {
+   "text": "Gsusb5",
+   "chord": {
+    "root": "G",
+    "quality": "suspended",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "Gsusb5"
+  },
+  {
+   "text": "Gsusaug",
+   "chord": {
+    "root": "G",
+    "quality": "suspended",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "Gsusaug"
+  },
+  {
+   "text": "Gsusmaj7",
+   "chord": {
+    "root": "G",
+    "quality": "suspended",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "Gsusmaj7"
+  },
+  {
+   "text": "Gsus7",
+   "chord": {
+    "root": "G",
+    "quality": "suspended",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "Gsus7"
+  },
+  {
+   "text": "Gsusadd9",
+   "chord": {
+    "root": "G",
+    "quality": "suspended",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "Gsusadd9"
+  },
+  {
+   "text": "Gsus7b9",
+   "chord": {
+    "root": "G",
+    "quality": "suspended",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "Gsus7b9"
+  },
+  {
+   "text": "Gsus9",
+   "chord": {
+    "root": "G",
+    "quality": "suspended",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "Gsus9"
+  },
+  {
+   "text": "Gsus7#9",
+   "chord": {
+    "root": "G",
+    "quality": "suspended",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "Gsus7#9"
+  },
+  {
+   "text": "Gsus11",
+   "chord": {
+    "root": "G",
+    "quality": "suspended",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "Gsus11"
+  },
+  {
+   "text": "Gsus7#11",
+   "chord": {
+    "root": "G",
+    "quality": "suspended",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "Gsus7#11"
+  },
+  {
+   "text": "Gsus13",
+   "chord": {
+    "root": "G",
+    "quality": "suspended",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "Gsus13"
+  },
+  {
+   "text": "Gsus7b13",
+   "chord": {
+    "root": "G",
+    "quality": "suspended",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "Gsus7b13"
+  },
+  {
+   "text": "Gsus7alt",
+   "chord": {
+    "root": "G",
+    "quality": "suspended",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "Gsus7alt"
+  },
+  {
+   "text": "G#",
+   "chord": {
+    "root": "G#",
+    "quality": "major",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "G#"
+  },
+  {
+   "text": "G#b5",
+   "chord": {
+    "root": "G#",
+    "quality": "major",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "G#b5"
+  },
+  {
+   "text": "G#aug",
+   "chord": {
+    "root": "G#",
+    "quality": "major",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "G#aug"
+  },
+  {
+   "text": "G#maj7",
+   "chord": {
+    "root": "G#",
+    "quality": "major",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "G#maj7"
+  },
+  {
+   "text": "G#7",
+   "chord": {
+    "root": "G#",
+    "quality": "dominant",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "G#7"
+  },
+  {
+   "text": "G#add9",
+   "chord": {
+    "root": "G#",
+    "quality": "major",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "G#add9"
+  },
+  {
+   "text": "G#7b9",
+   "chord": {
+    "root": "G#",
+    "quality": "dominant",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "G#7b9"
+  },
+  {
+   "text": "G#maj9",
+   "chord": {
+    "root": "G#",
+    "quality": "major",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "G#maj9"
+  },
+  {
+   "text": "G#7#9",
+   "chord": {
+    "root": "G#",
+    "quality": "dominant",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "G#7#9"
+  },
+  {
+   "text": "G#maj11",
+   "chord": {
+    "root": "G#",
+    "quality": "major",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "G#maj11"
+  },
+  {
+   "text": "G#maj7#11",
+   "chord": {
+    "root": "G#",
+    "quality": "major",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "G#maj7#11"
+  },
+  {
+   "text": "G#maj13",
+   "chord": {
+    "root": "G#",
+    "quality": "major",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "G#maj13"
+  },
+  {
+   "text": "G#7b13",
+   "chord": {
+    "root": "G#",
+    "quality": "dominant",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "G#7b13"
+  },
+  {
+   "text": "G#7alt",
+   "chord": {
+    "root": "G#",
+    "quality": "dominant",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "G#7alt"
+  },
+  {
+   "text": "G#m",
+   "chord": {
+    "root": "G#",
+    "quality": "minor",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "G#m"
+  },
+  {
+   "text": "G#mb5",
+   "chord": {
+    "root": "G#",
+    "quality": "minor",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "G#mb5"
+  },
+  {
+   "text": "G#maug",
+   "chord": {
+    "root": "G#",
+    "quality": "minor",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "G#maug"
+  },
+  {
+   "text": "G#mmaj7",
+   "chord": {
+    "root": "G#",
+    "quality": "minor",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "G#mmaj7"
+  },
+  {
+   "text": "G#m7",
+   "chord": {
+    "root": "G#",
+    "quality": "minor",
+    "extension": "min7",
+    "bass": null
+   },
+   "symbol": "G#m7"
+  },
+  {
+   "text": "G#madd9",
+   "chord": {
+    "root": "G#",
+    "quality": "minor",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "G#madd9"
+  },
+  {
+   "text": "G#m7b9",
+   "chord": {
+    "root": "G#",
+    "quality": "minor",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "G#m7b9"
+  },
+  {
+   "text": "G#m9",
+   "chord": {
+    "root": "G#",
+    "quality": "minor",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "G#m9"
+  },
+  {
+   "text": "G#m7#9",
+   "chord": {
+    "root": "G#",
+    "quality": "minor",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "G#m7#9"
+  },
+  {
+   "text": "G#m11",
+   "chord": {
+    "root": "G#",
+    "quality": "minor",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "G#m11"
+  },
+  {
+   "text": "G#m7#11",
+   "chord": {
+    "root": "G#",
+    "quality": "minor",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "G#m7#11"
+  },
+  {
+   "text": "G#m13",
+   "chord": {
+    "root": "G#",
+    "quality": "minor",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "G#m13"
+  },
+  {
+   "text": "G#m7b13",
+   "chord": {
+    "root": "G#",
+    "quality": "minor",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "G#m7b13"
+  },
+  {
+   "text": "G#m7alt",
+   "chord": {
+    "root": "G#",
+    "quality": "minor",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "G#m7alt"
+  },
+  {
+   "text": "G#9",
+   "chord": {
+    "root": "G#",
+    "quality": "dominant",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "G#9"
+  },
+  {
+   "text": "G#11",
+   "chord": {
+    "root": "G#",
+    "quality": "dominant",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "G#11"
+  },
+  {
+   "text": "G#7#11",
+   "chord": {
+    "root": "G#",
+    "quality": "dominant",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "G#7#11"
+  },
+  {
+   "text": "G#13",
+   "chord": {
+    "root": "G#",
+    "quality": "dominant",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "G#13"
+  },
+  {
+   "text": "G#dim",
+   "chord": {
+    "root": "G#",
+    "quality": "diminished",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "G#dim"
+  },
+  {
+   "text": "G#dimb5",
+   "chord": {
+    "root": "G#",
+    "quality": "diminished",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "G#dimb5"
+  },
+  {
+   "text": "G#dimaug",
+   "chord": {
+    "root": "G#",
+    "quality": "diminished",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "G#dimaug"
+  },
+  {
+   "text": "G#dimmaj7",
+   "chord": {
+    "root": "G#",
+    "quality": "diminished",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "G#dimmaj7"
+  },
+  {
+   "text": "G#m7b5",
+   "chord": {
+    "root": "G#",
+    "quality": "diminished",
+    "extension": "min7",
+    "bass": null
+   },
+   "symbol": "G#m7b5"
+  },
+  {
+   "text": "G#dim7",
+   "chord": {
+    "root": "G#",
+    "quality": "diminished",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "G#dim7"
+  },
+  {
+   "text": "G#dimadd9",
+   "chord": {
+    "root": "G#",
+    "quality": "diminished",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "G#dimadd9"
+  },
+  {
+   "text": "G#dim7b9",
+   "chord": {
+    "root": "G#",
+    "quality": "diminished",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "G#dim7b9"
+  },
+  {
+   "text": "G#dim9",
+   "chord": {
+    "root": "G#",
+    "quality": "diminished",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "G#dim9"
+  },
+  {
+   "text": "G#dim7#9",
+   "chord": {
+    "root": "G#",
+    "quality": "diminished",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "G#dim7#9"
+  },
+  {
+   "text": "G#dim11",
+   "chord": {
+    "root": "G#",
+    "quality": "diminished",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "G#dim11"
+  },
+  {
+   "text": "G#dim7#11",
+   "chord": {
+    "root": "G#",
+    "quality": "diminished",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "G#dim7#11"
+  },
+  {
+   "text": "G#dim13",
+   "chord": {
+    "root": "G#",
+    "quality": "diminished",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "G#dim13"
+  },
+  {
+   "text": "G#dim7b13",
+   "chord": {
+    "root": "G#",
+    "quality": "diminished",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "G#dim7b13"
+  },
+  {
+   "text": "G#dim7alt",
+   "chord": {
+    "root": "G#",
+    "quality": "diminished",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "G#dim7alt"
+  },
+  {
+   "text": "G#sus",
+   "chord": {
+    "root": "G#",
+    "quality": "suspended",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "G#sus"
+  },
+  {
+   "text": "G#susb5",
+   "chord": {
+    "root": "G#",
+    "quality": "suspended",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "G#susb5"
+  },
+  {
+   "text": "G#susaug",
+   "chord": {
+    "root": "G#",
+    "quality": "suspended",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "G#susaug"
+  },
+  {
+   "text": "G#susmaj7",
+   "chord": {
+    "root": "G#",
+    "quality": "suspended",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "G#susmaj7"
+  },
+  {
+   "text": "G#sus7",
+   "chord": {
+    "root": "G#",
+    "quality": "suspended",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "G#sus7"
+  },
+  {
+   "text": "G#susadd9",
+   "chord": {
+    "root": "G#",
+    "quality": "suspended",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "G#susadd9"
+  },
+  {
+   "text": "G#sus7b9",
+   "chord": {
+    "root": "G#",
+    "quality": "suspended",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "G#sus7b9"
+  },
+  {
+   "text": "G#sus9",
+   "chord": {
+    "root": "G#",
+    "quality": "suspended",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "G#sus9"
+  },
+  {
+   "text": "G#sus7#9",
+   "chord": {
+    "root": "G#",
+    "quality": "suspended",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "G#sus7#9"
+  },
+  {
+   "text": "G#sus11",
+   "chord": {
+    "root": "G#",
+    "quality": "suspended",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "G#sus11"
+  },
+  {
+   "text": "G#sus7#11",
+   "chord": {
+    "root": "G#",
+    "quality": "suspended",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "G#sus7#11"
+  },
+  {
+   "text": "G#sus13",
+   "chord": {
+    "root": "G#",
+    "quality": "suspended",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "G#sus13"
+  },
+  {
+   "text": "G#sus7b13",
+   "chord": {
+    "root": "G#",
+    "quality": "suspended",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "G#sus7b13"
+  },
+  {
+   "text": "G#sus7alt",
+   "chord": {
+    "root": "G#",
+    "quality": "suspended",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "G#sus7alt"
+  },
+  {
+   "text": "A",
+   "chord": {
+    "root": "A",
+    "quality": "major",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "A"
+  },
+  {
+   "text": "Ab5",
+   "chord": {
+    "root": "A",
+    "quality": "major",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "Ab5"
+  },
+  {
+   "text": "Aaug",
+   "chord": {
+    "root": "A",
+    "quality": "major",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "Aaug"
+  },
+  {
+   "text": "Amaj7",
+   "chord": {
+    "root": "A",
+    "quality": "major",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "Amaj7"
+  },
+  {
+   "text": "A7",
+   "chord": {
+    "root": "A",
+    "quality": "dominant",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "A7"
+  },
+  {
+   "text": "Aadd9",
+   "chord": {
+    "root": "A",
+    "quality": "major",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "Aadd9"
+  },
+  {
+   "text": "A7b9",
+   "chord": {
+    "root": "A",
+    "quality": "dominant",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "A7b9"
+  },
+  {
+   "text": "Amaj9",
+   "chord": {
+    "root": "A",
+    "quality": "major",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "Amaj9"
+  },
+  {
+   "text": "A7#9",
+   "chord": {
+    "root": "A",
+    "quality": "dominant",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "A7#9"
+  },
+  {
+   "text": "Amaj11",
+   "chord": {
+    "root": "A",
+    "quality": "major",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "Amaj11"
+  },
+  {
+   "text": "Amaj7#11",
+   "chord": {
+    "root": "A",
+    "quality": "major",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "Amaj7#11"
+  },
+  {
+   "text": "Amaj13",
+   "chord": {
+    "root": "A",
+    "quality": "major",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "Amaj13"
+  },
+  {
+   "text": "A7b13",
+   "chord": {
+    "root": "A",
+    "quality": "dominant",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "A7b13"
+  },
+  {
+   "text": "A7alt",
+   "chord": {
+    "root": "A",
+    "quality": "dominant",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "A7alt"
+  },
+  {
+   "text": "Am",
+   "chord": {
+    "root": "A",
+    "quality": "minor",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "Am"
+  },
+  {
+   "text": "Amb5",
+   "chord": {
+    "root": "A",
+    "quality": "minor",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "Amb5"
+  },
+  {
+   "text": "Amaug",
+   "chord": {
+    "root": "A",
+    "quality": "minor",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "Amaug"
+  },
+  {
+   "text": "Ammaj7",
+   "chord": {
+    "root": "A",
+    "quality": "minor",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "Ammaj7"
+  },
+  {
+   "text": "Am7",
+   "chord": {
+    "root": "A",
+    "quality": "minor",
+    "extension": "min7",
+    "bass": null
+   },
+   "symbol": "Am7"
+  },
+  {
+   "text": "Amadd9",
+   "chord": {
+    "root": "A",
+    "quality": "minor",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "Amadd9"
+  },
+  {
+   "text": "Am7b9",
+   "chord": {
+    "root": "A",
+    "quality": "minor",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "Am7b9"
+  },
+  {
+   "text": "Am9",
+   "chord": {
+    "root": "A",
+    "quality": "minor",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "Am9"
+  },
+  {
+   "text": "Am7#9",
+   "chord": {
+    "root": "A",
+    "quality": "minor",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "Am7#9"
+  },
+  {
+   "text": "Am11",
+   "chord": {
+    "root": "A",
+    "quality": "minor",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "Am11"
+  },
+  {
+   "text": "Am7#11",
+   "chord": {
+    "root": "A",
+    "quality": "minor",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "Am7#11"
+  },
+  {
+   "text": "Am13",
+   "chord": {
+    "root": "A",
+    "quality": "minor",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "Am13"
+  },
+  {
+   "text": "Am7b13",
+   "chord": {
+    "root": "A",
+    "quality": "minor",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "Am7b13"
+  },
+  {
+   "text": "Am7alt",
+   "chord": {
+    "root": "A",
+    "quality": "minor",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "Am7alt"
+  },
+  {
+   "text": "A9",
+   "chord": {
+    "root": "A",
+    "quality": "dominant",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "A9"
+  },
+  {
+   "text": "A11",
+   "chord": {
+    "root": "A",
+    "quality": "dominant",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "A11"
+  },
+  {
+   "text": "A7#11",
+   "chord": {
+    "root": "A",
+    "quality": "dominant",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "A7#11"
+  },
+  {
+   "text": "A13",
+   "chord": {
+    "root": "A",
+    "quality": "dominant",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "A13"
+  },
+  {
+   "text": "Adim",
+   "chord": {
+    "root": "A",
+    "quality": "diminished",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "Adim"
+  },
+  {
+   "text": "Adimb5",
+   "chord": {
+    "root": "A",
+    "quality": "diminished",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "Adimb5"
+  },
+  {
+   "text": "Adimaug",
+   "chord": {
+    "root": "A",
+    "quality": "diminished",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "Adimaug"
+  },
+  {
+   "text": "Adimmaj7",
+   "chord": {
+    "root": "A",
+    "quality": "diminished",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "Adimmaj7"
+  },
+  {
+   "text": "Am7b5",
+   "chord": {
+    "root": "A",
+    "quality": "diminished",
+    "extension": "min7",
+    "bass": null
+   },
+   "symbol": "Am7b5"
+  },
+  {
+   "text": "Adim7",
+   "chord": {
+    "root": "A",
+    "quality": "diminished",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "Adim7"
+  },
+  {
+   "text": "Adimadd9",
+   "chord": {
+    "root": "A",
+    "quality": "diminished",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "Adimadd9"
+  },
+  {
+   "text": "Adim7b9",
+   "chord": {
+    "root": "A",
+    "quality": "diminished",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "Adim7b9"
+  },
+  {
+   "text": "Adim9",
+   "chord": {
+    "root": "A",
+    "quality": "diminished",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "Adim9"
+  },
+  {
+   "text": "Adim7#9",
+   "chord": {
+    "root": "A",
+    "quality": "diminished",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "Adim7#9"
+  },
+  {
+   "text": "Adim11",
+   "chord": {
+    "root": "A",
+    "quality": "diminished",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "Adim11"
+  },
+  {
+   "text": "Adim7#11",
+   "chord": {
+    "root": "A",
+    "quality": "diminished",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "Adim7#11"
+  },
+  {
+   "text": "Adim13",
+   "chord": {
+    "root": "A",
+    "quality": "diminished",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "Adim13"
+  },
+  {
+   "text": "Adim7b13",
+   "chord": {
+    "root": "A",
+    "quality": "diminished",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "Adim7b13"
+  },
+  {
+   "text": "Adim7alt",
+   "chord": {
+    "root": "A",
+    "quality": "diminished",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "Adim7alt"
+  },
+  {
+   "text": "Asus",
+   "chord": {
+    "root": "A",
+    "quality": "suspended",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "Asus"
+  },
+  {
+   "text": "Asusb5",
+   "chord": {
+    "root": "A",
+    "quality": "suspended",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "Asusb5"
+  },
+  {
+   "text": "Asusaug",
+   "chord": {
+    "root": "A",
+    "quality": "suspended",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "Asusaug"
+  },
+  {
+   "text": "Asusmaj7",
+   "chord": {
+    "root": "A",
+    "quality": "suspended",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "Asusmaj7"
+  },
+  {
+   "text": "Asus7",
+   "chord": {
+    "root": "A",
+    "quality": "suspended",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "Asus7"
+  },
+  {
+   "text": "Asusadd9",
+   "chord": {
+    "root": "A",
+    "quality": "suspended",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "Asusadd9"
+  },
+  {
+   "text": "Asus7b9",
+   "chord": {
+    "root": "A",
+    "quality": "suspended",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "Asus7b9"
+  },
+  {
+   "text": "Asus9",
+   "chord": {
+    "root": "A",
+    "quality": "suspended",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "Asus9"
+  },
+  {
+   "text": "Asus7#9",
+   "chord": {
+    "root": "A",
+    "quality": "suspended",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "Asus7#9"
+  },
+  {
+   "text": "Asus11",
+   "chord": {
+    "root": "A",
+    "quality": "suspended",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "Asus11"
+  },
+  {
+   "text": "Asus7#11",
+   "chord": {
+    "root": "A",
+    "quality": "suspended",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "Asus7#11"
+  },
+  {
+   "text": "Asus13",
+   "chord": {
+    "root": "A",
+    "quality": "suspended",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "Asus13"
+  },
+  {
+   "text": "Asus7b13",
+   "chord": {
+    "root": "A",
+    "quality": "suspended",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "Asus7b13"
+  },
+  {
+   "text": "Asus7alt",
+   "chord": {
+    "root": "A",
+    "quality": "suspended",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "Asus7alt"
+  },
+  {
+   "text": "A#",
+   "chord": {
+    "root": "A#",
+    "quality": "major",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "A#"
+  },
+  {
+   "text": "A#b5",
+   "chord": {
+    "root": "A#",
+    "quality": "major",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "A#b5"
+  },
+  {
+   "text": "A#aug",
+   "chord": {
+    "root": "A#",
+    "quality": "major",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "A#aug"
+  },
+  {
+   "text": "A#maj7",
+   "chord": {
+    "root": "A#",
+    "quality": "major",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "A#maj7"
+  },
+  {
+   "text": "A#7",
+   "chord": {
+    "root": "A#",
+    "quality": "dominant",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "A#7"
+  },
+  {
+   "text": "A#add9",
+   "chord": {
+    "root": "A#",
+    "quality": "major",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "A#add9"
+  },
+  {
+   "text": "A#7b9",
+   "chord": {
+    "root": "A#",
+    "quality": "dominant",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "A#7b9"
+  },
+  {
+   "text": "A#maj9",
+   "chord": {
+    "root": "A#",
+    "quality": "major",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "A#maj9"
+  },
+  {
+   "text": "A#7#9",
+   "chord": {
+    "root": "A#",
+    "quality": "dominant",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "A#7#9"
+  },
+  {
+   "text": "A#maj11",
+   "chord": {
+    "root": "A#",
+    "quality": "major",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "A#maj11"
+  },
+  {
+   "text": "A#maj7#11",
+   "chord": {
+    "root": "A#",
+    "quality": "major",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "A#maj7#11"
+  },
+  {
+   "text": "A#maj13",
+   "chord": {
+    "root": "A#",
+    "quality": "major",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "A#maj13"
+  },
+  {
+   "text": "A#7b13",
+   "chord": {
+    "root": "A#",
+    "quality": "dominant",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "A#7b13"
+  },
+  {
+   "text": "A#7alt",
+   "chord": {
+    "root": "A#",
+    "quality": "dominant",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "A#7alt"
+  },
+  {
+   "text": "A#m",
+   "chord": {
+    "root": "A#",
+    "quality": "minor",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "A#m"
+  },
+  {
+   "text": "A#mb5",
+   "chord": {
+    "root": "A#",
+    "quality": "minor",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "A#mb5"
+  },
+  {
+   "text": "A#maug",
+   "chord": {
+    "root": "A#",
+    "quality": "minor",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "A#maug"
+  },
+  {
+   "text": "A#mmaj7",
+   "chord": {
+    "root": "A#",
+    "quality": "minor",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "A#mmaj7"
+  },
+  {
+   "text": "A#m7",
+   "chord": {
+    "root": "A#",
+    "quality": "minor",
+    "extension": "min7",
+    "bass": null
+   },
+   "symbol": "A#m7"
+  },
+  {
+   "text": "A#madd9",
+   "chord": {
+    "root": "A#",
+    "quality": "minor",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "A#madd9"
+  },
+  {
+   "text": "A#m7b9",
+   "chord": {
+    "root": "A#",
+    "quality": "minor",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "A#m7b9"
+  },
+  {
+   "text": "A#m9",
+   "chord": {
+    "root": "A#",
+    "quality": "minor",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "A#m9"
+  },
+  {
+   "text": "A#m7#9",
+   "chord": {
+    "root": "A#",
+    "quality": "minor",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "A#m7#9"
+  },
+  {
+   "text": "A#m11",
+   "chord": {
+    "root": "A#",
+    "quality": "minor",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "A#m11"
+  },
+  {
+   "text": "A#m7#11",
+   "chord": {
+    "root": "A#",
+    "quality": "minor",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "A#m7#11"
+  },
+  {
+   "text": "A#m13",
+   "chord": {
+    "root": "A#",
+    "quality": "minor",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "A#m13"
+  },
+  {
+   "text": "A#m7b13",
+   "chord": {
+    "root": "A#",
+    "quality": "minor",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "A#m7b13"
+  },
+  {
+   "text": "A#m7alt",
+   "chord": {
+    "root": "A#",
+    "quality": "minor",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "A#m7alt"
+  },
+  {
+   "text": "A#9",
+   "chord": {
+    "root": "A#",
+    "quality": "dominant",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "A#9"
+  },
+  {
+   "text": "A#11",
+   "chord": {
+    "root": "A#",
+    "quality": "dominant",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "A#11"
+  },
+  {
+   "text": "A#7#11",
+   "chord": {
+    "root": "A#",
+    "quality": "dominant",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "A#7#11"
+  },
+  {
+   "text": "A#13",
+   "chord": {
+    "root": "A#",
+    "quality": "dominant",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "A#13"
+  },
+  {
+   "text": "A#dim",
+   "chord": {
+    "root": "A#",
+    "quality": "diminished",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "A#dim"
+  },
+  {
+   "text": "A#dimb5",
+   "chord": {
+    "root": "A#",
+    "quality": "diminished",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "A#dimb5"
+  },
+  {
+   "text": "A#dimaug",
+   "chord": {
+    "root": "A#",
+    "quality": "diminished",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "A#dimaug"
+  },
+  {
+   "text": "A#dimmaj7",
+   "chord": {
+    "root": "A#",
+    "quality": "diminished",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "A#dimmaj7"
+  },
+  {
+   "text": "A#m7b5",
+   "chord": {
+    "root": "A#",
+    "quality": "diminished",
+    "extension": "min7",
+    "bass": null
+   },
+   "symbol": "A#m7b5"
+  },
+  {
+   "text": "A#dim7",
+   "chord": {
+    "root": "A#",
+    "quality": "diminished",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "A#dim7"
+  },
+  {
+   "text": "A#dimadd9",
+   "chord": {
+    "root": "A#",
+    "quality": "diminished",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "A#dimadd9"
+  },
+  {
+   "text": "A#dim7b9",
+   "chord": {
+    "root": "A#",
+    "quality": "diminished",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "A#dim7b9"
+  },
+  {
+   "text": "A#dim9",
+   "chord": {
+    "root": "A#",
+    "quality": "diminished",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "A#dim9"
+  },
+  {
+   "text": "A#dim7#9",
+   "chord": {
+    "root": "A#",
+    "quality": "diminished",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "A#dim7#9"
+  },
+  {
+   "text": "A#dim11",
+   "chord": {
+    "root": "A#",
+    "quality": "diminished",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "A#dim11"
+  },
+  {
+   "text": "A#dim7#11",
+   "chord": {
+    "root": "A#",
+    "quality": "diminished",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "A#dim7#11"
+  },
+  {
+   "text": "A#dim13",
+   "chord": {
+    "root": "A#",
+    "quality": "diminished",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "A#dim13"
+  },
+  {
+   "text": "A#dim7b13",
+   "chord": {
+    "root": "A#",
+    "quality": "diminished",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "A#dim7b13"
+  },
+  {
+   "text": "A#dim7alt",
+   "chord": {
+    "root": "A#",
+    "quality": "diminished",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "A#dim7alt"
+  },
+  {
+   "text": "A#sus",
+   "chord": {
+    "root": "A#",
+    "quality": "suspended",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "A#sus"
+  },
+  {
+   "text": "A#susb5",
+   "chord": {
+    "root": "A#",
+    "quality": "suspended",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "A#susb5"
+  },
+  {
+   "text": "A#susaug",
+   "chord": {
+    "root": "A#",
+    "quality": "suspended",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "A#susaug"
+  },
+  {
+   "text": "A#susmaj7",
+   "chord": {
+    "root": "A#",
+    "quality": "suspended",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "A#susmaj7"
+  },
+  {
+   "text": "A#sus7",
+   "chord": {
+    "root": "A#",
+    "quality": "suspended",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "A#sus7"
+  },
+  {
+   "text": "A#susadd9",
+   "chord": {
+    "root": "A#",
+    "quality": "suspended",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "A#susadd9"
+  },
+  {
+   "text": "A#sus7b9",
+   "chord": {
+    "root": "A#",
+    "quality": "suspended",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "A#sus7b9"
+  },
+  {
+   "text": "A#sus9",
+   "chord": {
+    "root": "A#",
+    "quality": "suspended",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "A#sus9"
+  },
+  {
+   "text": "A#sus7#9",
+   "chord": {
+    "root": "A#",
+    "quality": "suspended",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "A#sus7#9"
+  },
+  {
+   "text": "A#sus11",
+   "chord": {
+    "root": "A#",
+    "quality": "suspended",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "A#sus11"
+  },
+  {
+   "text": "A#sus7#11",
+   "chord": {
+    "root": "A#",
+    "quality": "suspended",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "A#sus7#11"
+  },
+  {
+   "text": "A#sus13",
+   "chord": {
+    "root": "A#",
+    "quality": "suspended",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "A#sus13"
+  },
+  {
+   "text": "A#sus7b13",
+   "chord": {
+    "root": "A#",
+    "quality": "suspended",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "A#sus7b13"
+  },
+  {
+   "text": "A#sus7alt",
+   "chord": {
+    "root": "A#",
+    "quality": "suspended",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "A#sus7alt"
+  },
+  {
+   "text": "B",
+   "chord": {
+    "root": "B",
+    "quality": "major",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "B"
+  },
+  {
+   "text": "Bb5",
+   "chord": {
+    "root": "B",
+    "quality": "major",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "Bb5"
+  },
+  {
+   "text": "Baug",
+   "chord": {
+    "root": "B",
+    "quality": "major",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "Baug"
+  },
+  {
+   "text": "Bmaj7",
+   "chord": {
+    "root": "B",
+    "quality": "major",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "Bmaj7"
+  },
+  {
+   "text": "B7",
+   "chord": {
+    "root": "B",
+    "quality": "dominant",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "B7"
+  },
+  {
+   "text": "Badd9",
+   "chord": {
+    "root": "B",
+    "quality": "major",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "Badd9"
+  },
+  {
+   "text": "B7b9",
+   "chord": {
+    "root": "B",
+    "quality": "dominant",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "B7b9"
+  },
+  {
+   "text": "Bmaj9",
+   "chord": {
+    "root": "B",
+    "quality": "major",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "Bmaj9"
+  },
+  {
+   "text": "B7#9",
+   "chord": {
+    "root": "B",
+    "quality": "dominant",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "B7#9"
+  },
+  {
+   "text": "Bmaj11",
+   "chord": {
+    "root": "B",
+    "quality": "major",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "Bmaj11"
+  },
+  {
+   "text": "Bmaj7#11",
+   "chord": {
+    "root": "B",
+    "quality": "major",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "Bmaj7#11"
+  },
+  {
+   "text": "Bmaj13",
+   "chord": {
+    "root": "B",
+    "quality": "major",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "Bmaj13"
+  },
+  {
+   "text": "B7b13",
+   "chord": {
+    "root": "B",
+    "quality": "dominant",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "B7b13"
+  },
+  {
+   "text": "B7alt",
+   "chord": {
+    "root": "B",
+    "quality": "dominant",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "B7alt"
+  },
+  {
+   "text": "Bm",
+   "chord": {
+    "root": "B",
+    "quality": "minor",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "Bm"
+  },
+  {
+   "text": "Bmb5",
+   "chord": {
+    "root": "B",
+    "quality": "minor",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "Bmb5"
+  },
+  {
+   "text": "Bmaug",
+   "chord": {
+    "root": "B",
+    "quality": "minor",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "Bmaug"
+  },
+  {
+   "text": "Bmmaj7",
+   "chord": {
+    "root": "B",
+    "quality": "minor",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "Bmmaj7"
+  },
+  {
+   "text": "Bm7",
+   "chord": {
+    "root": "B",
+    "quality": "minor",
+    "extension": "min7",
+    "bass": null
+   },
+   "symbol": "Bm7"
+  },
+  {
+   "text": "Bmadd9",
+   "chord": {
+    "root": "B",
+    "quality": "minor",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "Bmadd9"
+  },
+  {
+   "text": "Bm7b9",
+   "chord": {
+    "root": "B",
+    "quality": "minor",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "Bm7b9"
+  },
+  {
+   "text": "Bm9",
+   "chord": {
+    "root": "B",
+    "quality": "minor",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "Bm9"
+  },
+  {
+   "text": "Bm7#9",
+   "chord": {
+    "root": "B",
+    "quality": "minor",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "Bm7#9"
+  },
+  {
+   "text": "Bm11",
+   "chord": {
+    "root": "B",
+    "quality": "minor",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "Bm11"
+  },
+  {
+   "text": "Bm7#11",
+   "chord": {
+    "root": "B",
+    "quality": "minor",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "Bm7#11"
+  },
+  {
+   "text": "Bm13",
+   "chord": {
+    "root": "B",
+    "quality": "minor",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "Bm13"
+  },
+  {
+   "text": "Bm7b13",
+   "chord": {
+    "root": "B",
+    "quality": "minor",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "Bm7b13"
+  },
+  {
+   "text": "Bm7alt",
+   "chord": {
+    "root": "B",
+    "quality": "minor",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "Bm7alt"
+  },
+  {
+   "text": "B9",
+   "chord": {
+    "root": "B",
+    "quality": "dominant",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "B9"
+  },
+  {
+   "text": "B11",
+   "chord": {
+    "root": "B",
+    "quality": "dominant",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "B11"
+  },
+  {
+   "text": "B7#11",
+   "chord": {
+    "root": "B",
+    "quality": "dominant",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "B7#11"
+  },
+  {
+   "text": "B13",
+   "chord": {
+    "root": "B",
+    "quality": "dominant",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "B13"
+  },
+  {
+   "text": "Bdim",
+   "chord": {
+    "root": "B",
+    "quality": "diminished",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "Bdim"
+  },
+  {
+   "text": "Bdimb5",
+   "chord": {
+    "root": "B",
+    "quality": "diminished",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "Bdimb5"
+  },
+  {
+   "text": "Bdimaug",
+   "chord": {
+    "root": "B",
+    "quality": "diminished",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "Bdimaug"
+  },
+  {
+   "text": "Bdimmaj7",
+   "chord": {
+    "root": "B",
+    "quality": "diminished",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "Bdimmaj7"
+  },
+  {
+   "text": "Bm7b5",
+   "chord": {
+    "root": "B",
+    "quality": "diminished",
+    "extension": "min7",
+    "bass": null
+   },
+   "symbol": "Bm7b5"
+  },
+  {
+   "text": "Bdim7",
+   "chord": {
+    "root": "B",
+    "quality": "diminished",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "Bdim7"
+  },
+  {
+   "text": "Bdimadd9",
+   "chord": {
+    "root": "B",
+    "quality": "diminished",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "Bdimadd9"
+  },
+  {
+   "text": "Bdim7b9",
+   "chord": {
+    "root": "B",
+    "quality": "diminished",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "Bdim7b9"
+  },
+  {
+   "text": "Bdim9",
+   "chord": {
+    "root": "B",
+    "quality": "diminished",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "Bdim9"
+  },
+  {
+   "text": "Bdim7#9",
+   "chord": {
+    "root": "B",
+    "quality": "diminished",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "Bdim7#9"
+  },
+  {
+   "text": "Bdim11",
+   "chord": {
+    "root": "B",
+    "quality": "diminished",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "Bdim11"
+  },
+  {
+   "text": "Bdim7#11",
+   "chord": {
+    "root": "B",
+    "quality": "diminished",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "Bdim7#11"
+  },
+  {
+   "text": "Bdim13",
+   "chord": {
+    "root": "B",
+    "quality": "diminished",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "Bdim13"
+  },
+  {
+   "text": "Bdim7b13",
+   "chord": {
+    "root": "B",
+    "quality": "diminished",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "Bdim7b13"
+  },
+  {
+   "text": "Bdim7alt",
+   "chord": {
+    "root": "B",
+    "quality": "diminished",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "Bdim7alt"
+  },
+  {
+   "text": "Bsus",
+   "chord": {
+    "root": "B",
+    "quality": "suspended",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "Bsus"
+  },
+  {
+   "text": "Bsusb5",
+   "chord": {
+    "root": "B",
+    "quality": "suspended",
+    "extension": "b5",
+    "bass": null
+   },
+   "symbol": "Bsusb5"
+  },
+  {
+   "text": "Bsusaug",
+   "chord": {
+    "root": "B",
+    "quality": "suspended",
+    "extension": "#5",
+    "bass": null
+   },
+   "symbol": "Bsusaug"
+  },
+  {
+   "text": "Bsusmaj7",
+   "chord": {
+    "root": "B",
+    "quality": "suspended",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "Bsusmaj7"
+  },
+  {
+   "text": "Bsus7",
+   "chord": {
+    "root": "B",
+    "quality": "suspended",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "Bsus7"
+  },
+  {
+   "text": "Bsusadd9",
+   "chord": {
+    "root": "B",
+    "quality": "suspended",
+    "extension": "add9",
+    "bass": null
+   },
+   "symbol": "Bsusadd9"
+  },
+  {
+   "text": "Bsus7b9",
+   "chord": {
+    "root": "B",
+    "quality": "suspended",
+    "extension": "b9",
+    "bass": null
+   },
+   "symbol": "Bsus7b9"
+  },
+  {
+   "text": "Bsus9",
+   "chord": {
+    "root": "B",
+    "quality": "suspended",
+    "extension": "nat9",
+    "bass": null
+   },
+   "symbol": "Bsus9"
+  },
+  {
+   "text": "Bsus7#9",
+   "chord": {
+    "root": "B",
+    "quality": "suspended",
+    "extension": "#9",
+    "bass": null
+   },
+   "symbol": "Bsus7#9"
+  },
+  {
+   "text": "Bsus11",
+   "chord": {
+    "root": "B",
+    "quality": "suspended",
+    "extension": "nat11",
+    "bass": null
+   },
+   "symbol": "Bsus11"
+  },
+  {
+   "text": "Bsus7#11",
+   "chord": {
+    "root": "B",
+    "quality": "suspended",
+    "extension": "#11",
+    "bass": null
+   },
+   "symbol": "Bsus7#11"
+  },
+  {
+   "text": "Bsus13",
+   "chord": {
+    "root": "B",
+    "quality": "suspended",
+    "extension": "nat13",
+    "bass": null
+   },
+   "symbol": "Bsus13"
+  },
+  {
+   "text": "Bsus7b13",
+   "chord": {
+    "root": "B",
+    "quality": "suspended",
+    "extension": "b13",
+    "bass": null
+   },
+   "symbol": "Bsus7b13"
+  },
+  {
+   "text": "Bsus7alt",
+   "chord": {
+    "root": "B",
+    "quality": "suspended",
+    "extension": "alt",
+    "bass": null
+   },
+   "symbol": "Bsus7alt"
+  },
+  {
+   "text": "Db",
+   "chord": {
+    "root": "C#",
+    "quality": "major",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "C#"
+  },
+  {
+   "text": "Dbm",
+   "chord": {
+    "root": "C#",
+    "quality": "minor",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "C#m"
+  },
+  {
+   "text": "Db7",
+   "chord": {
+    "root": "C#",
+    "quality": "dominant",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "C#7"
+  },
+  {
+   "text": "Dbmaj7",
+   "chord": {
+    "root": "C#",
+    "quality": "major",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "C#maj7"
+  },
+  {
+   "text": "Dbm7b5",
+   "chord": {
+    "root": "C#",
+    "quality": "diminished",
+    "extension": "min7",
+    "bass": null
+   },
+   "symbol": "C#m7b5"
+  },
+  {
+   "text": "Dbdim7",
+   "chord": {
+    "root": "C#",
+    "quality": "diminished",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "C#dim7"
+  },
+  {
+   "text": "Dbsus",
+   "chord": {
+    "root": "C#",
+    "quality": "suspended",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "C#sus"
+  },
+  {
+   "text": "Eb",
+   "chord": {
+    "root": "D#",
+    "quality": "major",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "D#"
+  },
+  {
+   "text": "Ebm",
+   "chord": {
+    "root": "D#",
+    "quality": "minor",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "D#m"
+  },
+  {
+   "text": "Eb7",
+   "chord": {
+    "root": "D#",
+    "quality": "dominant",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "D#7"
+  },
+  {
+   "text": "Ebmaj7",
+   "chord": {
+    "root": "D#",
+    "quality": "major",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "D#maj7"
+  },
+  {
+   "text": "Ebm7b5",
+   "chord": {
+    "root": "D#",
+    "quality": "diminished",
+    "extension": "min7",
+    "bass": null
+   },
+   "symbol": "D#m7b5"
+  },
+  {
+   "text": "Ebdim7",
+   "chord": {
+    "root": "D#",
+    "quality": "diminished",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "D#dim7"
+  },
+  {
+   "text": "Ebsus",
+   "chord": {
+    "root": "D#",
+    "quality": "suspended",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "D#sus"
+  },
+  {
+   "text": "Gb",
+   "chord": {
+    "root": "F#",
+    "quality": "major",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "F#"
+  },
+  {
+   "text": "Gbm",
+   "chord": {
+    "root": "F#",
+    "quality": "minor",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "F#m"
+  },
+  {
+   "text": "Gb7",
+   "chord": {
+    "root": "F#",
+    "quality": "dominant",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "F#7"
+  },
+  {
+   "text": "Gbmaj7",
+   "chord": {
+    "root": "F#",
+    "quality": "major",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "F#maj7"
+  },
+  {
+   "text": "Gbm7b5",
+   "chord": {
+    "root": "F#",
+    "quality": "diminished",
+    "extension": "min7",
+    "bass": null
+   },
+   "symbol": "F#m7b5"
+  },
+  {
+   "text": "Gbdim7",
+   "chord": {
+    "root": "F#",
+    "quality": "diminished",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "F#dim7"
+  },
+  {
+   "text": "Gbsus",
+   "chord": {
+    "root": "F#",
+    "quality": "suspended",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "F#sus"
+  },
+  {
+   "text": "Ab",
+   "chord": {
+    "root": "G#",
+    "quality": "major",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "G#"
+  },
+  {
+   "text": "Abm",
+   "chord": {
+    "root": "G#",
+    "quality": "minor",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "G#m"
+  },
+  {
+   "text": "Ab7",
+   "chord": {
+    "root": "G#",
+    "quality": "dominant",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "G#7"
+  },
+  {
+   "text": "Abmaj7",
+   "chord": {
+    "root": "G#",
+    "quality": "major",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "G#maj7"
+  },
+  {
+   "text": "Abm7b5",
+   "chord": {
+    "root": "G#",
+    "quality": "diminished",
+    "extension": "min7",
+    "bass": null
+   },
+   "symbol": "G#m7b5"
+  },
+  {
+   "text": "Abdim7",
+   "chord": {
+    "root": "G#",
+    "quality": "diminished",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "G#dim7"
+  },
+  {
+   "text": "Absus",
+   "chord": {
+    "root": "G#",
+    "quality": "suspended",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "G#sus"
+  },
+  {
+   "text": "Bb",
+   "chord": {
+    "root": "A#",
+    "quality": "major",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "A#"
+  },
+  {
+   "text": "Bbm",
+   "chord": {
+    "root": "A#",
+    "quality": "minor",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "A#m"
+  },
+  {
+   "text": "Bb7",
+   "chord": {
+    "root": "A#",
+    "quality": "dominant",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "A#7"
+  },
+  {
+   "text": "Bbmaj7",
+   "chord": {
+    "root": "A#",
+    "quality": "major",
+    "extension": "maj7",
+    "bass": null
+   },
+   "symbol": "A#maj7"
+  },
+  {
+   "text": "Bbm7b5",
+   "chord": {
+    "root": "A#",
+    "quality": "diminished",
+    "extension": "min7",
+    "bass": null
+   },
+   "symbol": "A#m7b5"
+  },
+  {
+   "text": "Bbdim7",
+   "chord": {
+    "root": "A#",
+    "quality": "diminished",
+    "extension": "dom7",
+    "bass": null
+   },
+   "symbol": "A#dim7"
+  },
+  {
+   "text": "Bbsus",
+   "chord": {
+    "root": "A#",
+    "quality": "suspended",
+    "extension": "none",
+    "bass": null
+   },
+   "symbol": "A#sus"
+  },
+  {
+   "text": "C/E",
+   "chord": {
+    "root": "C",
+    "quality": "major",
+    "extension": "none",
+    "bass": "E"
+   },
+   "symbol": "C/E"
+  },
+  {
+   "text": "G7/B",
+   "chord": {
+    "root": "G",
+    "quality": "dominant",
+    "extension": "dom7",
+    "bass": "B"
+   },
+   "symbol": "G7/B"
+  },
+  {
+   "text": "Am7/G",
+   "chord": {
+    "root": "A",
+    "quality": "minor",
+    "extension": "min7",
+    "bass": "G"
+   },
+   "symbol": "Am7/G"
+  },
+  {
+   "text": "Bbmaj7/D",
+   "chord": {
+    "root": "A#",
+    "quality": "major",
+    "extension": "maj7",
+    "bass": "D"
+   },
+   "symbol": "A#maj7/D"
+  },
+  {
+   "text": "F#m/C#",
+   "chord": {
+    "root": "F#",
+    "quality": "minor",
+    "extension": "none",
+    "bass": "C#"
+   },
+   "symbol": "F#m/C#"
+  },
+  {
+   "text": "Db/F",
+   "chord": {
+    "root": "C#",
+    "quality": "major",
+    "extension": "none",
+    "bass": "F"
+   },
+   "symbol": "C#/F"
+  }
+ ],
+ "invalid": [
+  "",
+  " ",
+  "H7",
+  "C/C",
+  "Cmaj7 ",
+  " C",
+  "C7 ",
+  "C#b",
+  "c",
+  "am7",
+  "Cfoo",
+  "C/",
+  "C/H",
+  "C//E",
+  "Cb",
+  "Fb",
+  "E#",
+  "B#",
+  "Cmaj7/C",
+  "CCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCCC",
+  "C7\n",
+  "C 7",
+  "Cmaj",
+  "C#m7b5/",
+  "A#/A#",
+  "Bb/Bb"
+ ]
+}
