@@ -1,0 +1,20 @@
+{
+  "spelling": [
+    { "key": "F major", "root": "A#", "spelled": "Bb" },
+    { "key": "A# major", "root": "A#", "spelled": "Bb" },
+    { "key": "G minor", "root": "A#", "spelled": "Bb" },
+    { "key": "D# major", "root": "A#", "spelled": "Bb" },
+    { "key": "D# major", "root": "D#", "spelled": "Eb" },
+    { "key": "B major", "root": "A#", "spelled": "A#" },
+    { "key": "G# minor", "root": "A#", "spelled": "A#" },
+    { "key": "E major", "root": "A#", "spelled": "A#" },
+    { "key": "D major", "root": "C#", "spelled": "C#" },
+    { "key": "G# major", "root": "C#", "spelled": "Db" },
+    { "key": "F minor", "root": "C#", "spelled": "Db" },
+    { "key": "C major", "root": "F#", "spelled": "F#" },
+    { "key": "C# major", "root": "F#", "spelled": "Gb" },
+    { "key": "C major", "root": "C", "spelled": "C" }
+  ],
+  "roman": [],
+  "scales": []
+}
