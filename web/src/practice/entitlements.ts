@@ -8,6 +8,8 @@ export interface Entitlements {
   countIn: boolean
   /** Looping a section at a reduced speed. */
   loopSpeed: boolean
+  /** Chord corrections saved to the account; everyone else keeps them on this device. */
+  editCloud: boolean
 }
 
 export type Feature = 'speed' | 'songSync' | 'countIn'
@@ -21,5 +23,5 @@ const PRO: ReadonlySet<Role> = new Set<Role>(['paid', 'teacher', 'student'])
  */
 export function entitlementsFor(role: Role): Entitlements {
   const pro = PRO.has(role)
-  return { speed: pro, songSyncMetronome: pro, countIn: pro, loopSpeed: pro }
+  return { speed: pro, songSyncMetronome: pro, countIn: pro, loopSpeed: pro, editCloud: pro }
 }
