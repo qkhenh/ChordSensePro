@@ -1,28 +1,46 @@
 import { memo, useCallback, useEffect, useRef, type PointerEvent, type Ref } from 'react'
-import { formatChord, type ChordMode } from '../format/chord'
+import { formatChord, type ChordMode, type ChordStyle } from '../format/chord'
 import type { Bar, Grid } from '../grid/grid'
+import { describeHarmony, type HarmonyInfo } from '../harmony/describe'
+import type { KeyRef } from '../harmony/pitch'
 import { useI18n } from '../i18n/context'
 
 interface CellProps {
   bar: Bar
   mode: ChordMode
+  style: ChordStyle
+  /** The song's key: chords are spelled for it and, with `showHarmony`, given a Roman numeral. */
+  keyRef: KeyRef | undefined
+  showHarmony: boolean
   inLoop: boolean
   label: (n: number, chords: string) => string
   onActivate: (index: number, shift: boolean) => void
 }
 
-/** Two renders of a cell look the same when nothing but the chord mode differs and both modes name its chords alike. */
+/** What a cell shows for its chords: the names and, when asked for, their harmony. */
+function cellText({ bar, mode, style, keyRef, showHarmony }: CellProps): { names: string[]; harmony: (HarmonyInfo | null)[] } {
+  return {
+    names: bar.chords.map((c) => formatChord(c.event, mode, style, keyRef)),
+    harmony: bar.chords.map((c) => (showHarmony && keyRef ? describeHarmony(c.event.chord, keyRef) : null)),
+  }
+}
+
+/** Two renders of a cell look the same when only settings differ and they leave its text alone. */
 function sameCell(prev: CellProps, next: CellProps): boolean {
   if (
     prev.bar !== next.bar ||
     prev.inLoop !== next.inLoop ||
     prev.label !== next.label ||
-    prev.onActivate !== next.onActivate
+    prev.onActivate !== next.onActivate ||
+    prev.keyRef !== next.keyRef
   ) {
     return false
   }
-  if (prev.mode === next.mode) return true
-  return prev.bar.chords.every((c) => formatChord(c.event, prev.mode) === formatChord(c.event, next.mode))
+  if (prev.mode === next.mode && prev.style === next.style && prev.showHarmony === next.showHarmony) return true
+  const a = cellText(prev)
+  const b = cellText(next)
+  const harmonyAlike = a.harmony.every((h, i) => h?.roman === b.harmony[i]?.roman && h?.scale === b.harmony[i]?.scale)
+  return a.names.join('|') === b.names.join('|') && harmonyAlike
 }
 
 /**
@@ -30,8 +48,9 @@ function sameCell(prev: CellProps, next: CellProps): boolean {
  * usePlayhead), so a cell never re-renders as the song plays: it only changes when its own
  * chords, the chord mode, the language or its membership of the loop do.
  */
-const BarCell = memo(function BarCell({ bar, mode, inLoop, label, onActivate }: CellProps) {
-  const names = bar.chords.map((c) => formatChord(c.event, mode))
+const BarCell = memo(function BarCell(props: CellProps) {
+  const { bar, inLoop, label, onActivate } = props
+  const { names, harmony } = cellText(props)
   return (
     <button
       type="button"
@@ -46,8 +65,19 @@ const BarCell = memo(function BarCell({ bar, mode, inLoop, label, onActivate }: 
       </span>
       <span aria-hidden="true" className="flex flex-wrap gap-x-3 gap-y-1 font-display text-lg font-semibold">
         {bar.chords.map((chord, i) => (
-          <span key={chord.event.event_id} data-carried={chord.startsHere ? undefined : 'true'} className="data-[carried=true]:opacity-50">
+          <span
+            key={chord.event.event_id}
+            data-carried={chord.startsHere ? undefined : 'true'}
+            title={harmony[i]?.notes}
+            className="flex flex-col data-[carried=true]:opacity-50"
+          >
             {names[i]}
+            {harmony[i] && (
+              <span className="font-sans text-xs font-normal text-slate-400">
+                <span className="mr-1 text-brand-purple-light">{harmony[i].roman}</span>
+                <span>{harmony[i].scale}</span>
+              </span>
+            )}
           </span>
         ))}
       </span>
@@ -58,6 +88,10 @@ const BarCell = memo(function BarCell({ bar, mode, inLoop, label, onActivate }: 
 interface Props {
   grid: Grid
   mode: ChordMode
+  style?: ChordStyle
+  /** The song's key; without it chords keep their sharp-canonical spelling and no harmony shows. */
+  keyRef?: KeyRef
+  showHarmony?: boolean
   onSeek: (ms: number) => void
   /** Two bar indexes in the order the person picked them (a drag, or two Shift+clicks). */
   onSelect?: (fromBar: number, toBar: number) => void
@@ -72,7 +106,7 @@ const barOf = (target: EventTarget): number | null => {
   return cell ? Number(cell.dataset.bar) : null
 }
 
-export function SmartGrid({ grid, mode, onSeek, onSelect, loop = null, rootRef }: Props) {
+export function SmartGrid({ grid, mode, style = 'pop', keyRef, showHarmony = false, onSeek, onSelect, loop = null, rootRef }: Props) {
   const { t } = useI18n()
   // Cells get one stable callback, so a new `onSeek` identity never re-renders all of them.
   const latest = useRef({ grid, onSeek, onSelect })
@@ -128,6 +162,9 @@ export function SmartGrid({ grid, mode, onSeek, onSelect, loop = null, rootRef }
           key={bar.index}
           bar={bar}
           mode={mode}
+          style={style}
+          keyRef={keyRef}
+          showHarmony={showHarmony}
           inLoop={loop !== null && bar.index >= loop.from && bar.index <= loop.to}
           label={t.practice.bar}
           onActivate={activate}

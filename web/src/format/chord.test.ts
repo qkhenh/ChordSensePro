@@ -68,3 +68,39 @@ describe('basic', () => {
     }
   })
 })
+
+describe('jazz style', () => {
+  const jazz = (symbol: string, root: ChordLabel['root'], quality: ChordLabel['quality'], extension: ChordLabel['extension'], mode: 'basic' | 'precise' = 'precise') =>
+    formatChord(event(symbol, root, quality, extension, null), mode, 'jazz')
+
+  it.each([
+    ['Am7', 'A', 'minor', 'min7', 'A-7'],
+    ['Cmaj7', 'C', 'major', 'maj7', 'CΔ7'],
+    ['Cmaj9', 'C', 'major', 'nat9', 'CΔ9'],
+    ['Bm7b5', 'B', 'diminished', 'min7', 'Bø'],
+    ['Bdim7', 'B', 'diminished', 'dom7', 'B°7'],
+    ['Bdim', 'B', 'diminished', 'none', 'B°'],
+    ['Cmmaj7', 'C', 'minor', 'maj7', 'C-Δ7'],
+    ['G7', 'G', 'dominant', 'dom7', 'G7'],
+  ] as const)('%s reads as %s', (symbol, root, quality, extension, expected) => {
+    expect(jazz(symbol, root, quality, extension)).toBe(expected)
+  })
+
+  it('writes a minor triad with a dash in Basic too', () => {
+    expect(jazz('Am7', 'A', 'minor', 'min7', 'basic')).toBe('A-')
+    expect(jazz('Bm7b5', 'B', 'diminished', 'min7', 'basic')).toBe('B°')
+  })
+
+  it('pop style is unchanged', () => {
+    expect(formatChord(event('Am7', 'A', 'minor', 'min7'), 'precise', 'pop')).toBe('Am7')
+  })
+})
+
+describe('spelled for the key', () => {
+  const key = { tonic: 'F', mode: 'major' } as const
+  it('writes Bb, not A#, in a flat key and keeps A# in a sharp one', () => {
+    expect(formatChord(event('A#7', 'A#', 'dominant', 'dom7'), 'precise', 'pop', key)).toBe('Bb7')
+    expect(formatChord(event('A#7', 'A#', 'dominant', 'dom7'), 'precise', 'pop', { tonic: 'B', mode: 'major' })).toBe('A#7')
+    expect(formatChord(event('A#', 'A#', 'major', 'none', 'D'), 'basic', 'pop', key)).toBe('Bb/D')
+  })
+})

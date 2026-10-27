@@ -103,6 +103,10 @@ const vi = {
     chordMode: 'Kiểu hợp âm',
     basic: 'Cơ bản',
     precise: 'Chi tiết',
+    chordStyle: 'Cách viết hợp âm',
+    pop: 'Pop',
+    jazz: 'Jazz',
+    harmony: 'Hòa âm',
     upgrade: {
       speed: 'Đổi tốc độ phát (0.5× và 0.75×) có trong gói Pro.',
       songSync: 'Metronome đồng bộ theo bài có trong gói Pro.',
@@ -246,6 +250,10 @@ const en: Messages = {
     chordMode: 'Chord style',
     basic: 'Basic',
     precise: 'Precise',
+    chordStyle: 'Chord notation',
+    pop: 'Pop',
+    jazz: 'Jazz',
+    harmony: 'Harmony',
     upgrade: {
       speed: 'Changing the playback speed (0.5× and 0.75×) is part of the Pro plan.',
       songSync: 'A metronome that follows the song is part of the Pro plan.',

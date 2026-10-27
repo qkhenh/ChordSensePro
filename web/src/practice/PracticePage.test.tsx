@@ -116,7 +116,7 @@ describe('practice page', () => {
     const override = edited.overrides.find((o) => o.op === 'set')!.event!
     const deleted = edited.overrides.find((o) => o.op === 'delete')!.event_id
     const text = within(grid).getAllByRole('button').map((b) => b.getAttribute('aria-label')).join('|')
-    expect(text).toContain(formatChord(override, 'precise'))
+    expect(text).toContain(formatChord(override, 'precise', 'pop', edited.metadata.key))
     const effective = applyOverrides(edited.ai_events, edited.overrides)
     expect(effective.some((e) => e.event_id === deleted)).toBe(false)
   })
@@ -285,14 +285,29 @@ describe('chord style and metronome', () => {
     const grid = await screen.findByRole('group', { name: 'Lưới hợp âm' })
     const override = edited.overrides.find((o) => o.op === 'set')!.event!
     const names = () => within(grid).getAllByRole('button').map((b) => b.getAttribute('aria-label')).join('|')
-    expect(names()).toContain(formatChord(override, 'precise'))
+    expect(names()).toContain(formatChord(override, 'precise', 'pop', edited.metadata.key))
     const requests: string[] = []
     const record = ({ request }: { request: Request }) => void requests.push(request.url)
     server.events.on('request:start', record)
     await userEvent.click(screen.getByRole('button', { name: 'Cơ bản' }))
     server.events.removeListener('request:start', record)
-    expect(names()).toContain(formatChord(override, 'basic'))
-    expect(names()).not.toContain(formatChord(override, 'precise'))
+    expect(names()).toContain(formatChord(override, 'basic', 'pop', edited.metadata.key))
+    expect(names()).not.toContain(formatChord(override, 'precise', 'pop', edited.metadata.key))
+    expect(requests).toEqual([])
+  })
+
+  it('shows the Roman numeral and scale of each chord when asked, and makes no request to do it', async () => {
+    serve(plain)
+    renderChart(plain.id)
+    const grid = await screen.findByRole('group', { name: 'Lưới hợp âm' })
+    expect(within(grid).queryByText('ii7')).not.toBeInTheDocument()
+    const requests: string[] = []
+    const record = ({ request }: { request: Request }) => void requests.push(request.url)
+    server.events.on('request:start', record)
+    await userEvent.click(screen.getByRole('button', { name: 'Hòa âm' }))
+    server.events.removeListener('request:start', record)
+    expect(within(grid).getAllByText('ii7').length).toBeGreaterThan(0)
+    expect(within(grid).getAllByText('D Dorian').length).toBeGreaterThan(0)
     expect(requests).toEqual([])
   })
 

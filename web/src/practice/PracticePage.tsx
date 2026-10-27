@@ -13,6 +13,7 @@ import { useTransport } from '../transport/useTransport'
 import { ensureAudioContext } from './audio'
 import { PracticeController } from './controller'
 import { ChordModeToggle } from './ChordModeToggle'
+import { HarmonyToggle } from './HarmonyToggle'
 import { entitlementsFor, type Feature } from './entitlements'
 import { LoopControls } from './LoopControls'
 import { MetronomePanel } from './MetronomePanel'
@@ -22,6 +23,7 @@ import { UnlockModal } from './UnlockModal'
 import { UpgradePrompt } from './UpgradePrompt'
 import { useAuth } from '../auth/context'
 import { useChordMode } from './useChordMode'
+import { useHarmonyView } from './useHarmonyView'
 import { useMetronome } from './useMetronome'
 import { usePlayhead } from './usePlayhead'
 import { useShortcuts } from './useShortcuts'
@@ -99,6 +101,7 @@ function Practice({ chart }: { chart: Chart }) {
   usePlayhead(transport, grid, gridRef, { onFrame: (ms) => controller?.frame(ms) })
   const [rate, setRate] = useState<Rate>(1)
   const [mode, setMode] = useChordMode()
+  const harmonyView = useHarmonyView()
   const { user } = useAuth()
   const entitlements = entitlementsFor(user?.role ?? 'guest')
   const [locked, setLocked] = useState<Feature | null>(null)
@@ -195,12 +198,16 @@ function Practice({ chart }: { chart: Chart }) {
         />
         <LoopControls range={loopBars} onClear={clearLoop} />
         <ChordModeToggle mode={mode} onChange={setMode} />
+        <HarmonyToggle view={harmonyView} />
       </div>
 
       <div className="mt-6">
         <SmartGrid
           grid={grid}
           mode={mode}
+          style={harmonyView.style}
+          keyRef={key}
+          showHarmony={harmonyView.showHarmony}
           rootRef={gridRef}
           loop={loopBars}
           onSeek={(ms) => controller?.seek(ms)}
