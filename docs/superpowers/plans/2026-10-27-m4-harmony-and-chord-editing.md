@@ -18,7 +18,7 @@
 - Event `symbol` must equal `chord_symbol(chord)` (existing `ChordEvent` validator); `PATCH` can therefore only store a symbol the contract itself would produce.
 - Recomputing Roman/scale after an edit: **≤ 50 ms at 400 events** (NFR-03), measured under 4× CPU throttle.
 - A Free user's edit never issues a write request to the API (checked with MSW "no request").
-- Roman rules: upper case for major and dominant, lower case for minor, `°` diminished triad, `ø` half-diminished, accidentals `♭`/`♯` before the numeral, measured from the **major scale** of the tonic in a major key and from the **natural minor scale** in a minor key (so `Cmaj7` in A minor is `IIImaj7`, `G7` is `♭VII7`, `E7` is `V7`).
+- Roman rules: upper case for major and dominant, lower case for minor, `°` diminished triad, `ø` half-diminished, accidentals `♭`/`♯` before the numeral, measured from the **major scale** of the tonic in both modes (parallel major), so `Cmaj7` in A minor is `♭IIImaj7`, `G7` is `♭VII7`, `E7` is `V7` (ruling in Task 4: the plan first said natural minor, which contradicted its own `♭VII7`).
 - `Role` Pro set is `paid|teacher|student` (`entitlements.ts`, `PRO_ROLES`); everyone else is Free.
 - No new runtime dependencies. Do not push or open a PR.
 
@@ -100,7 +100,7 @@
 - Consumes: `semitone`, `KeyRef` from Task 3.
 - Produces: `export function romanNumeral(chord: ChordLabel, key: KeyRef): string` — e.g. `Imaj7`, `ii7`, `V7`, `viiø`, `♭VII7`, `♯iv°`, `I/III` for slash chords (bass shown as its own numeral).
 
-- [ ] **Step 1: Fill the golden `roman` cases (from the spec):** C major `Cmaj7→Imaj7`, `Dm7→ii7`, `Em7→iii7`, `Fmaj7→IVmaj7`, `G7→V7`, `Am7→vi7`, `Bm7b5→viiø`; A minor `Am7→i7`, `Dm7→iv7`, `E7→V7`, `Cmaj7→IIImaj7`, `G7→♭VII7`; Eb major with `Bb7→V7` (stored `A#`); chromatic `Db7` in C → `♭II7`; `C/E` in C → `I/III`; `Bdim7` → `vii°7`; sus and add9 keep their suffix; **all 12 roots × 5 qualities in all 24 keys return a non-empty string without throwing**.
+- [ ] **Step 1: Fill the golden `roman` cases (from the spec):** C major `Cmaj7→Imaj7`, `Dm7→ii7`, `Em7→iii7`, `Fmaj7→IVmaj7`, `G7→V7`, `Am7→vi7`, `Bm7b5→viiø`; A minor `Am7→i7`, `Dm7→iv7`, `E7→V7`, `Cmaj7→♭IIImaj7`, `G7→♭VII7`; Eb major with `Bb7→V7` (stored `A#`); chromatic `Db7` in C → `♭II7`; `C/E` in C → `I/III`; `Bdim7` → `vii°7`; sus and add9 keep their suffix; **all 12 roots × 5 qualities in all 24 keys return a non-empty string without throwing**.
 - [ ] **Step 2: Write `roman.test.ts`** reading the file, plus `test_transposing_key_and_chord_by_the_same_interval_keeps_the_numeral` as a property test over every semitone shift.
 - [ ] **Step 3: Run:** `rtk npm test -- harmony/roman`. Expected: FAIL.
 - [ ] **Step 4: Implement `romanNumeral`.** Degree = `(semitone(root) − semitone(tonic)) mod 12` mapped on the major (or natural-minor) scale degrees table; accidental when the degree is not diatonic; case from quality; suffix = the chord's symbol suffix without the root and without the `m` that case already carries.

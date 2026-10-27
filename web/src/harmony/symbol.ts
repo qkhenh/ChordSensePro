@@ -99,3 +99,8 @@ export function parseSymbol(text: string): ChordLabel {
   }
   return reject('not a chord symbol')
 }
+
+/** The text after the root: `m7b5`, `maj7`, `7`… (what `chordSymbol` appends to the root). */
+export function chordSuffix(chord: Pick<ChordLabel, 'quality' | 'extension'>): string {
+  return suffixOf(chord.quality, chord.extension)
+}
