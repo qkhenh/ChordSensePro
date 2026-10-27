@@ -55,5 +55,27 @@
     { "key": "F major", "symbol": "Gm7", "roman": "ii7" },
     { "key": "F major", "symbol": "C7", "roman": "V7" }
   ],
-  "scales": []
+  "scales": [
+    { "key": "C major", "symbol": "Cmaj7", "primary": "C Ionian" },
+    { "key": "C major", "symbol": "Dm7", "primary": "D Dorian" },
+    { "key": "C major", "symbol": "Em7", "primary": "E Phrygian" },
+    { "key": "C major", "symbol": "Fmaj7", "primary": "F Lydian" },
+    { "key": "C major", "symbol": "G7", "primary": "G Mixolydian" },
+    { "key": "C major", "symbol": "Am7", "primary": "A Aeolian" },
+    { "key": "C major", "symbol": "Bm7b5", "primary": "B Locrian" },
+    { "key": "C major", "symbol": "G7alt", "primary": "G Altered", "alt": ["G Mixolydian ♭9 ♭13"] },
+    { "key": "C major", "symbol": "G7b9", "primary": "G Altered", "alt": ["G Mixolydian ♭9 ♭13"] },
+    { "key": "C major", "symbol": "G7#11", "primary": "G Lydian ♭7" },
+    { "key": "C major", "symbol": "Bdim7", "primary": "B Diminished (W-H)" },
+    { "key": "C major", "symbol": "Gsus7", "primary": "G Mixolydian" },
+    { "key": "A minor", "symbol": "Am7", "primary": "A Aeolian", "alt": ["A Dorian"] },
+    { "key": "A minor", "symbol": "E7", "primary": "E Mixolydian" },
+    { "key": "Eb major", "symbol": "Bb7", "primary": "Bb Mixolydian", "notes": ["Bb", "D", "F", "Ab"] },
+    { "key": "Eb major", "symbol": "Fm7", "primary": "F Dorian", "notes": ["F", "Ab", "C", "Eb"] },
+    { "key": "C major", "symbol": "Cmaj9", "primary": "C Ionian", "notes": ["C", "E", "G", "B", "D"] },
+    { "key": "C major", "symbol": "Dm7", "primary": "D Dorian", "notes": ["D", "F", "A", "C"] },
+    { "key": "C major", "symbol": "G7", "primary": "G Mixolydian", "notes": ["G", "B", "D", "F"] },
+    { "key": "C major", "symbol": "Bm7b5", "primary": "B Locrian", "notes": ["B", "D", "F", "A"] },
+    { "key": "C major", "symbol": "Bdim7", "primary": "B Diminished (W-H)", "notes": ["B", "D", "F", "Ab"] }
+  ]
 }
