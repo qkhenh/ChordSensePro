@@ -68,18 +68,12 @@ test('a free person’s correction stays on the device, survives a reload and ca
 
 // React's development build is several times slower than the shipped one, so the budget is only
 // checked against `npm run build && npx vite preview --port 5173 --strictPort` (E2E_PREVIEW=1).
-test('an edit recomputes quickly even with the CPU slowed down 4x (NFR-03)', async ({ page, browserName }) => {
-  test.skip(browserName !== 'chromium', 'CPU throttling is a Chromium DevTools feature')
-  await signUp(page)
-  await openAutumnLeaves(page)
-  await page.getByRole('button', { name: 'Hòa âm' }).click()
+/** Milliseconds from pressing Apply to the first bar showing the new name, CPU slowed down 4x. */
+async function timeEdits(page: Page, symbols: string[]): Promise<number[]> {
   const cdp = await page.context().newCDPSession(page)
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
-
-  // From pressing Apply to the new name being on screen. The first edit also runs code for the
-  // first time; the later ones are what a person editing a song keeps doing.
   const timings: number[] = []
-  for (const symbol of ['Dm7', 'Em7', 'Fm7', 'Gm7']) {
+  for (const symbol of symbols) {
     await bar(page, 0).focus()
     await page.keyboard.press('e')
     const dialog = page.getByRole('dialog', { name: 'Sửa hợp âm' })
@@ -105,6 +99,50 @@ test('an edit recomputes quickly even with the CPU slowed down 4x (NFR-03)', asy
     )
   }
   await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 })
-  console.log(`edit recompute at 4x CPU throttle (ms, first to last): ${timings.map((x) => x.toFixed(1)).join(', ')}`)
+  return timings
+}
+
+// From pressing Apply to the new name being on screen. The first edit also runs code for the
+// first time; the later ones are what a person editing a song keeps doing.
+const budget = (timings: number[]) => {
   if (process.env.E2E_PREVIEW) expect(Math.min(...timings.slice(1))).toBeLessThan(50)
+}
+
+test('an edit recomputes quickly even with the CPU slowed down 4x (NFR-03)', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'CPU throttling is a Chromium DevTools feature')
+  await signUp(page)
+  await openAutumnLeaves(page)
+  await page.getByRole('button', { name: 'Hòa âm' }).click()
+  const timings = await timeEdits(page, ['Dm7', 'Em7', 'Fm7', 'Gm7'])
+  console.log(`edit recompute, 36 bars, 4x CPU throttle (ms, first to last): ${timings.map((x) => x.toFixed(1)).join(', ')}`)
+  budget(timings)
+})
+
+test('the same holds for a chart of 400 chords', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'CPU throttling is a Chromium DevTools feature')
+  await signUp(page)
+  await openAutumnLeaves(page)
+  const url = page.url()
+  // A synthetic song of 400 two-second bars, served in place of the opened chart.
+  const id = url.split('/').pop()!
+  await page.route(`**/api/v1/charts/${id}`, async (route) => {
+    const real = await (await route.fetch()).json()
+    const roots = ['C', 'D', 'E', 'F', 'G', 'A', 'B']
+    real.metadata = { ...real.metadata, duration_ms: 400 * 2000, key: { tonic: 'C', mode: 'major', confidence: 0.9 }, beat_grid: { ...real.metadata.beat_grid, tempo_bpm: 120, first_beat_offset_ms: 0, beats_per_bar: 4, downbeats_ms: null } }
+    real.ai_events = Array.from({ length: 400 }, (_, i) => {
+      const root = roots[i % 7]
+      return {
+        event_id: `e${i}`, start_ms: i * 2000, end_ms: (i + 1) * 2000,
+        chord: { root, quality: 'major', extension: 'none', bass: null }, symbol: root, confidence: null, is_user_edited: false,
+      }
+    })
+    real.overrides = []
+    await route.fulfill({ json: real, headers: { etag: 'W/"synthetic-400"' } })
+  })
+  await page.reload()
+  await expect(page.locator('[data-bar]')).toHaveCount(400)
+  await page.getByRole('button', { name: 'Hòa âm' }).click()
+  const timings = await timeEdits(page, ['Dm7', 'Em7', 'Fm7', 'Gm7'])
+  console.log(`edit recompute, 400 bars, 4x CPU throttle (ms, first to last): ${timings.map((x) => x.toFixed(1)).join(', ')}`)
+  budget(timings)
 })

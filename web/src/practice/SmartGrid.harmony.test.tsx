@@ -83,3 +83,17 @@ describe('harmony on the grid', () => {
     label.mockRestore()
   })
 })
+
+describe('editing one chord', () => {
+  it('redraws only the bar that changed, although the grid is built again', () => {
+    const label = vi.spyOn(dictionaries.vi.practice, 'bar')
+    const events = [0, 1, 2, 3].map((i): ChordEvent => ({ ...dm7, event_id: `e${i}`, start_ms: i * 2000, end_ms: (i + 1) * 2000 }))
+    const first = buildGrid(meta, events)
+    const { rerender } = render(ui({ grid: first }))
+    label.mockClear()
+    const edited = events.map((e, i) => (i === 2 ? { ...e, chord: g7.chord, symbol: 'G7' } : e))
+    rerender(ui({ grid: buildGrid(meta, edited) }))
+    expect(new Set(label.mock.calls.map(([n]) => n))).toEqual(new Set([3]))
+    label.mockRestore()
+  })
+})

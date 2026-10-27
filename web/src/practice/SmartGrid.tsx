@@ -25,10 +25,22 @@ function cellText({ bar, mode, style, keyRef, showHarmony }: CellProps): { names
   }
 }
 
+/** A rebuilt grid has new bar objects; a cell is the same while its span and its chord events are. */
+function sameBar(a: Bar, b: Bar): boolean {
+  return (
+    a === b ||
+    (a.index === b.index &&
+      a.startMs === b.startMs &&
+      a.endMs === b.endMs &&
+      a.chords.length === b.chords.length &&
+      a.chords.every((c, i) => c.event === b.chords[i].event && c.startsHere === b.chords[i].startsHere))
+  )
+}
+
 /** Two renders of a cell look the same when only settings differ and they leave its text alone. */
 function sameCell(prev: CellProps, next: CellProps): boolean {
   if (
-    prev.bar !== next.bar ||
+    !sameBar(prev.bar, next.bar) ||
     prev.inLoop !== next.inLoop ||
     prev.label !== next.label ||
     prev.onActivate !== next.onActivate ||
