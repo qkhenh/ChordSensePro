@@ -129,17 +129,22 @@ class MockAnalysisEngine:
         detector = self._beat_detector
         if detector is None or stem.startswith("demo-"):
             return result
-        return self._measured(result, request.audio_path, detector)
+        return await self._measured(result, request.audio_path, detector)
 
-    def _measured(
+    async def _measured(
         self, result: AnalysisResult, audio_path: str, detector: Callable[[str], BeatGrid]
     ) -> AnalysisResult:
-        grid = detector(audio_path)
-        duration = (
-            self._duration_reader(audio_path)
-            if self._duration_reader
-            else result.metadata.duration_ms
-        )
+        """Decoding and beat tracking take seconds: off the event loop, and a file the tracker
+        cannot read keeps the fixture's grid rather than failing the job."""
+        try:
+            grid = await asyncio.to_thread(detector, audio_path)
+            duration = (
+                await asyncio.to_thread(self._duration_reader, audio_path)
+                if self._duration_reader
+                else result.metadata.duration_ms
+            )
+        except Exception:
+            return result
         metadata = result.metadata.model_copy(update={"beat_grid": grid, "duration_ms": duration})
         events = _relay(result.chord_events, result.metadata.beat_grid, grid, duration)
         return result.model_copy(update={"metadata": metadata, "chord_events": events})

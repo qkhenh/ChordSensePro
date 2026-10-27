@@ -160,3 +160,31 @@ async def test_chords_are_laid_on_the_measured_bars_and_fill_the_song():
 async def test_demo_stems_keep_their_own_beat_grid():
     result = await measuring_engine().analyze(request("demo-blues_f"), ignore)
     assert result.metadata.beat_grid.tempo_bpm == 100.0
+
+
+async def test_the_beat_detector_runs_off_the_event_loop():
+    import threading
+
+    seen = []
+
+    def detector(_path):
+        seen.append(threading.get_ident())
+        return measured_grid()
+
+    engine = MockAnalysisEngine(
+        FIXTURES_DIR, beat_detector=detector, duration_reader=lambda _path: 60_000
+    )
+    await engine.analyze(request("song"), ignore)
+    assert seen
+    assert seen[0] != threading.get_ident()
+
+
+async def test_a_detector_that_fails_leaves_the_fixture_grid_instead_of_failing_the_job():
+    def broken(_path):
+        raise RuntimeError("cannot decode")
+
+    engine = MockAnalysisEngine(FIXTURES_DIR, beat_detector=broken)
+    expected = await MockAnalysisEngine(FIXTURES_DIR).analyze(request("song"), ignore)
+    result = await engine.analyze(request("song"), ignore)
+    assert result.metadata == expected.metadata
+    assert result.chord_events == expected.chord_events
