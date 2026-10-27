@@ -15,16 +15,20 @@ export interface MetronomeOptions {
   grid: Grid
   controller: PracticeController | null
   rate: Rate
+  /** The person may use Song Sync, so it is where the metronome starts. */
+  songSync?: boolean
   /** Tempo and bar length of the analysed song: where Manual mode starts from. */
   tempoBpm: number
   beatsPerBar: number
 }
 
 const COUNT_IN_LEAD_S = 0.05 // so the first click is not scheduled in the past
+// Starting to play within this of where a jump landed keeps that landing as beat 1.
+const RESTART_TOLERANCE_MS = 100
 
-export function useMetronome({ transport, grid, controller, rate, tempoBpm, beatsPerBar: songBeatsPerBar }: MetronomeOptions) {
+export function useMetronome({ transport, grid, controller, rate, tempoBpm, beatsPerBar: songBeatsPerBar, songSync = false }: MetronomeOptions) {
   const [enabled, setEnabledState] = useState(false)
-  const [mode, setMode] = useState<MetronomeMode>('manual')
+  const [mode, setMode] = useState<MetronomeMode>(songSync ? 'song' : 'manual')
   const [bpm, setBpmState] = useState(() => Math.round(clampBpm(tempoBpm)))
   const [beatsPerBar, setBeatsPerBarState] = useState(songBeatsPerBar)
   const [timbre, setTimbre] = useState<Timbre>('woodblock')
@@ -35,6 +39,8 @@ export function useMetronome({ transport, grid, controller, rate, tempoBpm, beat
   const rateRef = useRef(rate)
   const tap = useRef(new TapTempo())
   const sound = useRef({ timbre, volume })
+  /** Where Manual mode's beat 1 is: the song position it last (re)started from. */
+  const origin = useRef<number | null>(null)
   const countIn = useRef<{ timer: ReturnType<typeof setTimeout>; done: (go: boolean) => void } | null>(null)
 
   useEffect(() => {
@@ -49,7 +55,14 @@ export function useMetronome({ transport, grid, controller, rate, tempoBpm, beat
   }, [timbre, volume])
 
   // Anything that moves the playhead other than playing makes the queued clicks wrong.
-  useEffect(() => controller?.onJump(() => schedulerRef.current?.reset()), [controller])
+  useEffect(
+    () =>
+      controller?.onJump((positionMs) => {
+        origin.current = positionMs // Manual mode counts "1" from wherever the person went
+        schedulerRef.current?.reset()
+      }),
+    [controller],
+  )
 
   useEffect(() => {
     if (!enabled) return
@@ -65,10 +78,26 @@ export function useMetronome({ transport, grid, controller, rate, tempoBpm, beat
           playing: transport.state === 'playing',
         }),
       }
-    } else {
-      const origin = ctx.currentTime
+    } else if (transport) {
+      // Manual tempo, but still the song's metronome: silent while it is not playing, and
+      // beat 1 is where the song starts (or restarts after a pause or a jump).
+      let wasPlaying = false
+      origin.current = null
       clock = {
-        sample: () => ({ songMs: (ctx.currentTime - origin) * 1000, ctxTime: ctx.currentTime, rate: 1, playing: true }),
+        sample: () => {
+          const playing = transport.state === 'playing'
+          const position = transport.currentTimeMs()
+          if (origin.current === null || (playing && !wasPlaying && Math.abs(position - origin.current) > RESTART_TOLERANCE_MS)) {
+            origin.current = position
+          }
+          wasPlaying = playing
+          return { songMs: position - origin.current, ctxTime: ctx.currentTime, rate: rateRef.current, playing }
+        },
+      }
+    } else {
+      const start = ctx.currentTime
+      clock = {
+        sample: () => ({ songMs: (ctx.currentTime - start) * 1000, ctxTime: ctx.currentTime, rate: 1, playing: true }),
       }
     }
     const source = mode === 'song' ? songBeats(grid) : manualBeats(bpm, beatsPerBar)

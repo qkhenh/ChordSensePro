@@ -6,6 +6,7 @@ export function createFakeYouTube() {
     time: 0,
     duration: 0,
     rate: 1,
+    volume: 100,
     rates: [0.25, 0.5, 0.75, 1, 1.25, 1.5, 2],
     blockAutoplay: false,
     destroyed: false,
@@ -42,6 +43,9 @@ export function createFakeYouTube() {
     setPlaybackRate(rate: number) {
       state.rate = rate
     }
+    setVolume(percent: number) {
+      state.volume = percent
+    }
     getAvailablePlaybackRates() {
       return state.rates
     }
@@ -61,6 +65,7 @@ export function createFakeYouTube() {
       },
       breakDown: () => events.onError({ data: 150 }),
       rate: () => state.rate,
+      volume: () => state.volume / 100,
       emitState: (data: number) => events.onStateChange({ data }),
       emitError: (data: number) => events.onError({ data }),
     },
@@ -69,7 +74,7 @@ export function createFakeYouTube() {
 
 /** A scriptable SoundCloud Widget API. */
 export function createFakeSoundCloud() {
-  const state = { position: 0, duration: 0, blockAutoplay: false, unbound: [] as string[] }
+  const state = { position: 0, duration: 0, volume: 100, blockAutoplay: false, unbound: [] as string[] }
   const bound = new Map<string, (data?: unknown) => void>()
   const Events = {
     READY: 'ready',
@@ -96,6 +101,9 @@ export function createFakeSoundCloud() {
     },
     getPosition: (cb: (ms: number) => void) => cb(state.position),
     getDuration: (cb: (ms: number) => void) => cb(state.duration),
+    setVolume: (percent: number) => {
+      state.volume = percent
+    },
   }
   const api = { Widget: Object.assign(() => widget, { Events }) } as unknown as SCNamespace
 
@@ -109,6 +117,7 @@ export function createFakeSoundCloud() {
       },
       breakDown: () => fire(Events.ERROR),
       rate: () => 1,
+      volume: () => state.volume / 100,
       progress(ms: number) {
         state.position = ms
         fire(Events.PLAY_PROGRESS, { currentPosition: ms })

@@ -101,6 +101,8 @@ function Practice({ chart }: { chart: Chart }) {
   const controller = useMemo(() => (transport ? new PracticeController(transport, grid) : null), [transport, grid])
   usePlayhead(transport, grid, gridRef, { onFrame: (ms) => controller?.frame(ms) })
   const [rate, setRate] = useState<Rate>(1)
+  const [songVolume, setSongVolume] = useState(1)
+  useEffect(() => transport?.setVolume(songVolume), [transport, songVolume]) // a retry builds a new transport
   const [mode, setMode] = useChordMode()
   const harmonyView = useHarmonyView()
   const { user } = useAuth()
@@ -111,6 +113,7 @@ function Practice({ chart }: { chart: Chart }) {
     grid,
     controller,
     rate,
+    songSync: entitlements.songSyncMetronome,
     tempoBpm: chart.metadata.beat_grid.tempo_bpm,
     beatsPerBar: chart.metadata.beat_grid.beats_per_bar,
   })
@@ -203,6 +206,8 @@ function Practice({ chart }: { chart: Chart }) {
           rate={rate}
           onToggle={toggle}
           onRate={changeRate}
+          volume={songVolume}
+          onVolume={setSongVolume}
           speedLocked={!entitlements.speed}
         />
         <LoopControls range={loopBars} onClear={clearLoop} />

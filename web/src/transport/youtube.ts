@@ -1,6 +1,6 @@
 import { EmbedTransport } from './base'
 import type { YTNamespace, YTPlayer } from './embeds'
-import { assertRate, TransportFailure, type Rate, type Transport } from './types'
+import { assertRate, clampVolume, TransportFailure, type Rate, type Transport } from './types'
 
 // YouTube's own error numbers (IFrame Player API).
 const NOT_EMBEDDABLE = new Set([101, 150])
@@ -26,6 +26,8 @@ export class YouTubeTransport extends EmbedTransport implements Transport {
   private length: number | null = null
   private rateOk = true
   private rate: Rate = 1
+  private volume = 1
+  private ready = false
   private sample: { raw: number; at: number } | null = null
 
   constructor(
@@ -87,6 +89,11 @@ export class YouTubeTransport extends EmbedTransport implements Transport {
     this.player.seekTo(target / 1000, true)
   }
 
+  setVolume(volume: number): void {
+    this.volume = clampVolume(volume)
+    if (this.ready && !this.destroyed) this.player?.setVolume(Math.round(this.volume * 100))
+  }
+
   setRate(rate: Rate): void {
     assertRate(rate)
     this.rate = rate
@@ -122,6 +129,8 @@ export class YouTubeTransport extends EmbedTransport implements Transport {
     this.length = Math.round(player.getDuration() * 1000)
     const rates = player.getAvailablePlaybackRates()
     this.rateOk = rates.includes(0.5) && rates.includes(0.75)
+    this.ready = true
+    if (this.volume !== 1) player.setVolume(Math.round(this.volume * 100)) // chosen before the player was ready
     this.setState('ready')
     this.waiter?.resolve()
     this.waiter = null

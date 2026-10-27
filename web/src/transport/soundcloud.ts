@@ -1,6 +1,6 @@
 import { EmbedTransport } from './base'
 import type { SCNamespace, SCWidget } from './embeds'
-import { assertRate, TransportFailure, type Rate, type Transport } from './types'
+import { assertRate, clampVolume, TransportFailure, type Rate, type Transport } from './types'
 
 const MAX_ESTIMATE_MS = 1000
 
@@ -17,6 +17,8 @@ export class SoundCloudTransport extends EmbedTransport implements Transport {
   private events: string[] = []
   private length: number | null = null
   private sample = { ms: 0, at: 0 }
+  private volume = 1
+  private ready = false
 
   constructor(
     frame: HTMLIFrameElement,
@@ -51,6 +53,8 @@ export class SoundCloudTransport extends EmbedTransport implements Transport {
       bind(Events.READY, () =>
         widget.getDuration((ms) => {
           this.length = ms
+          this.ready = true
+          if (this.volume !== 1) widget.setVolume(Math.round(this.volume * 100)) // chosen before the widget was ready
           this.setState('ready')
           this.waiter?.resolve()
           this.waiter = null
@@ -87,6 +91,11 @@ export class SoundCloudTransport extends EmbedTransport implements Transport {
     const target = Math.max(0, this.length === null ? ms : Math.min(ms, this.length))
     this.widget.seekTo(target)
     this.sample = { ms: target, at: this.now() }
+  }
+
+  setVolume(volume: number): void {
+    this.volume = clampVolume(volume)
+    if (this.ready && !this.destroyed) this.widget?.setVolume(Math.round(this.volume * 100))
   }
 
   setRate(rate: Rate): void {

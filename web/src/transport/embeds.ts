@@ -7,6 +7,8 @@ export interface YTPlayer {
   getCurrentTime(): number
   getDuration(): number
   setPlaybackRate(rate: number): void
+  /** 0 to 100. */
+  setVolume(percent: number): void
   getAvailablePlaybackRates(): number[]
   destroy(): void
 }
@@ -34,6 +36,8 @@ export interface SCWidget {
   seekTo(ms: number): void
   getPosition(callback: (ms: number) => void): void
   getDuration(callback: (ms: number) => void): void
+  /** 0 to 100. */
+  setVolume(percent: number): void
 }
 
 export interface SCNamespace {

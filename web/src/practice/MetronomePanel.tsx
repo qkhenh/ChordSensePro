@@ -106,6 +106,8 @@ export function MetronomePanel({ metronome: m, entitlements, onLocked }: PanelPr
         </div>
       )}
 
+      <p className="text-xs text-slate-500">{t.practice.metronome.hint}</p>
+
       <div className="flex flex-wrap items-center gap-4 text-sm text-slate-300">
         <label className="flex items-center gap-2">
           {t.practice.metronome.timbre}

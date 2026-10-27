@@ -75,8 +75,8 @@ const controller = new PracticeController(
   grid,
 )
 
-function Harness({ rate = 1 }: { rate?: 0.5 | 0.75 | 1 }) {
-  const metronome = useMetronome({ transport: transport as unknown as Transport, grid, controller, rate, tempoBpm: 120, beatsPerBar: 4 })
+function Harness({ rate = 1, songSync = false }: { rate?: 0.5 | 0.75 | 1; songSync?: boolean }) {
+  const metronome = useMetronome({ transport: transport as unknown as Transport, grid, controller, rate, tempoBpm: 120, beatsPerBar: 4, songSync })
   return (
     <I18nProvider>
       <MetronomePanel metronome={metronome} entitlements={{ speed: true, songSyncMetronome: true, countIn: true, loopSpeed: true, editCloud: true }} onLocked={() => {}} />
@@ -124,13 +124,49 @@ describe('switching on', () => {
     expect(screen.getByRole('switch', { name: 'Metronome' })).toBeChecked()
   })
 
-  it('manual mode runs on its own clock, whatever the song is doing', async () => {
+  it('is silent while the song is not playing, even when switched on', async () => {
     render(<Harness />)
     await enable()
-    const first = latest().clock.sample()
-    expect(first).toMatchObject({ songMs: 0, rate: 1, playing: true })
-    ctx.currentTime += 2
-    expect(latest().clock.sample().songMs).toBeCloseTo(2000, 0)
+    expect(latest().clock.sample().playing).toBe(false)
+    transport.state = 'playing'
+    expect(latest().clock.sample().playing).toBe(true)
+  })
+
+  it('manual mode counts from where the song starts playing, so beat 1 is the start', async () => {
+    render(<Harness />)
+    await enable()
+    transport.state = 'playing'
+    transport.pos = 4321
+    expect(latest().clock.sample()).toMatchObject({ songMs: 0, rate: 1, playing: true })
+    transport.pos = 4921
+    expect(latest().clock.sample().songMs).toBe(600)
+  })
+
+  it('manual mode starts counting again from wherever the person jumps to', async () => {
+    render(<Harness />)
+    await enable()
+    transport.state = 'playing'
+    transport.pos = 4321
+    latest().clock.sample()
+    act(() => controller.seek(20_000))
+    transport.pos = 20_000
+    expect(latest().clock.sample().songMs).toBe(0)
+    transport.pos = 20_750
+    expect(latest().clock.sample().songMs).toBe(750)
+    expect(latest().reset).toHaveBeenCalled()
+  })
+
+  it('manual mode counts again after a pause, from where the song resumes', async () => {
+    render(<Harness />)
+    await enable()
+    transport.state = 'playing'
+    transport.pos = 1000
+    latest().clock.sample()
+    transport.state = 'paused'
+    latest().clock.sample()
+    transport.pos = 7000
+    transport.state = 'playing'
+    expect(latest().clock.sample().songMs).toBe(0)
   })
 
   it('manual mode clicks at the song tempo to begin with', async () => {
@@ -144,6 +180,14 @@ describe('switching on', () => {
 })
 
 describe('song sync', () => {
+  it('is the starting mode for a person who has it, Manual for one who has not', () => {
+    const first = render(<Harness songSync />)
+    expect(screen.getByRole('radio', { name: /Đồng bộ bài/ })).toBeChecked()
+    first.unmount()
+    render(<Harness />)
+    expect(screen.getByRole('radio', { name: 'Thủ công' })).toBeChecked()
+  })
+
   it('follows the beats of the grid, with the first beat of each bar accented', async () => {
     render(<Harness />)
     await enable()

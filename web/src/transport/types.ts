@@ -33,6 +33,8 @@ export interface Transport {
   pause(): void
   /** Position in song milliseconds; clamped to the song. */
   seek(ms: number): void
+  /** How loud the song plays, 0 (silent) to 1 (full); anything outside is brought back into range. */
+  setVolume(volume: number): void
   /** Speed with pitch preserved. Anything but 0.5, 0.75 and 1 throws a RangeError. */
   setRate(rate: Rate): void
   currentTimeMs(): number
@@ -40,6 +42,10 @@ export interface Transport {
   on(event: 'state', fn: () => void): () => void
   on(event: 'error', fn: (error: TransportError) => void): () => void
   destroy(): void
+}
+
+export function clampVolume(volume: number): number {
+  return Number.isFinite(volume) ? Math.min(Math.max(volume, 0), 1) : 0
 }
 
 export function assertRate(rate: number): asserts rate is Rate {

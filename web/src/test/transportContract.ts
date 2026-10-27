@@ -9,6 +9,8 @@ export interface Driver {
   breakDown(): void
   /** The playback speed the backend was actually told to use. */
   rate(): number
+  /** The loudness (0 to 1) the backend was actually told to use. */
+  volume(): number
 }
 
 export type Factory = () => { transport: Transport; driver: Driver }
@@ -75,6 +77,28 @@ export function runTransportContract(name: string, factory: Factory, opts: { rat
       for (const bad of [0.8, 2, 0, -1, Number.NaN]) {
         expect(() => transport.setRate(bad as 0.5)).toThrow(RangeError)
       }
+    })
+
+    it('sets the volume of the song, kept between silence and full', async () => {
+      const { transport, driver } = await ready(factory)
+      transport.setVolume(0.3)
+      expect(driver.volume()).toBeCloseTo(0.3)
+      transport.setVolume(5)
+      expect(driver.volume()).toBe(1)
+      transport.setVolume(-1)
+      expect(driver.volume()).toBe(0)
+      transport.setVolume(Number.NaN)
+      expect(driver.volume()).toBe(0)
+    })
+
+    it('applies a volume chosen before the media has loaded', async () => {
+      const { transport, driver } = factory()
+      transport.setVolume(0.4)
+      const loading = transport.load()
+      await settle()
+      driver.finishLoading(60_000)
+      await loading
+      expect(driver.volume()).toBeCloseTo(0.4)
     })
 
     it('tells listeners about every state change, until they unsubscribe', async () => {

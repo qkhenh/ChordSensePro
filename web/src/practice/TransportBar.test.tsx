@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Profiler } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -111,5 +111,21 @@ describe('speed', () => {
     show({ transport: fakeTransport(false).transport })
     for (const name of ['0.5×', '0.75×', '1×']) expect(screen.getByRole('button', { name })).toBeDisabled()
     expect(screen.getByText(/không hỗ trợ đổi tốc độ/i)).toBeInTheDocument()
+  })
+})
+
+describe('song volume', () => {
+  it('has a slider for how loud the song is, and reports the new level', () => {
+    const onVolume = vi.fn()
+    show({ volume: 0.8, onVolume })
+    const slider = screen.getByRole('slider', { name: 'Âm lượng bài hát' })
+    expect(slider).toHaveValue('0.8')
+    fireEvent.change(slider, { target: { value: '0.3' } })
+    expect(onVolume).toHaveBeenCalledWith(0.3)
+  })
+
+  it('shows no slider when nothing handles it', () => {
+    show()
+    expect(screen.queryByRole('slider', { name: 'Âm lượng bài hát' })).not.toBeInTheDocument()
   })
 })

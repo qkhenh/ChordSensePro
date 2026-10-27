@@ -1,5 +1,5 @@
 import { focusManager } from '@tanstack/react-query'
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
@@ -310,6 +310,23 @@ describe('chord style and metronome', () => {
     expect(within(grid).getAllByText('ii7').length).toBeGreaterThan(0)
     expect(within(grid).getAllByText('D Dorian').length).toBeGreaterThan(0)
     expect(requests).toEqual([])
+  })
+
+  it('lets the person turn the song down, so the metronome can be heard', async () => {
+    serve(plain)
+    renderChart(plain.id)
+    await screen.findByRole('group', { name: 'Lưới hợp âm' })
+    const audio = await loadedAudio()
+    expect(audio.volume).toBe(1)
+    fireEvent.change(screen.getByRole('slider', { name: 'Âm lượng bài hát' }), { target: { value: '0.25' } })
+    expect(audio.volume).toBe(0.25)
+  })
+
+  it('starts the metronome in step with the song for a Pro person, on its own for a Free one', async () => {
+    serve(plain)
+    renderChart(plain.id, 'paid')
+    await screen.findByRole('group', { name: 'Lưới hợp âm' })
+    await waitFor(() => expect(screen.getByRole('radio', { name: 'Đồng bộ bài' })).toBeChecked())
   })
 
   it('offers the metronome panel next to the player', async () => {

@@ -1,4 +1,4 @@
-import { assertRate, TransportFailure, type Rate, type Transport, type TransportError, type TransportState } from './types'
+import { assertRate, clampVolume, TransportFailure, type Rate, type Transport, type TransportError, type TransportState } from './types'
 
 const HAVE_METADATA = 1
 
@@ -111,6 +111,10 @@ export class HtmlAudioTransport implements Transport {
     }
     this.audio.currentTime = target / 1000
     if (this.current === 'ended') this.setState('paused')
+  }
+
+  setVolume(volume: number): void {
+    this.audio.volume = clampVolume(volume)
   }
 
   setRate(rate: Rate): void {

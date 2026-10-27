@@ -4,6 +4,7 @@ export class FakeAudio extends EventTarget {
   currentTime = 0
   duration = Number.NaN
   playbackRate = 1
+  volume = 1
   preservesPitch = false
   preload = ''
   paused = true

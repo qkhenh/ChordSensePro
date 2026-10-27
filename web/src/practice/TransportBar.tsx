@@ -13,6 +13,9 @@ interface Props {
   rate: Rate
   onToggle: () => void
   onRate: (rate: Rate) => void
+  /** How loud the song plays (0 to 1); the slider shows only when something handles `onVolume`. */
+  volume?: number
+  onVolume?: (volume: number) => void
   /** Free plan: 0.5× and 0.75× are marked as Pro (choosing one is up to the page to refuse). */
   speedLocked?: boolean
 }
@@ -35,7 +38,7 @@ function useClock(transport: Transport | null, durationMs: number) {
   return ref
 }
 
-export function TransportBar({ transport, playing, canPlay, durationMs, rate, onToggle, onRate, speedLocked = false }: Props) {
+export function TransportBar({ transport, playing, canPlay, durationMs, rate, onToggle, onRate, volume = 1, onVolume, speedLocked = false }: Props) {
   const { t } = useI18n()
   const clock = useClock(transport, durationMs)
   const canChangeRate = transport?.capabilities.rate ?? false
@@ -70,6 +73,12 @@ export function TransportBar({ transport, playing, canPlay, durationMs, rate, on
           </button>
         ))}
       </div>
+      {onVolume && (
+        <label className="flex items-center gap-2 text-sm text-slate-300">
+          {t.practice.songVolume}
+          <input type="range" min={0} max={1} step={0.05} value={volume} onChange={(event) => onVolume(Number(event.target.value))} />
+        </label>
+      )}
       {transport && !canChangeRate && <p className="text-sm text-slate-500">{t.practice.rateUnsupported}</p>}
     </div>
   )

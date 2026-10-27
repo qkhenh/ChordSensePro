@@ -17,7 +17,7 @@ export class PracticeController {
   private readonly transport: Seekable
   private readonly grid: Grid
   private readonly wrapListeners = new Set<() => void>()
-  private readonly jumpListeners = new Set<() => void>()
+  private readonly jumpListeners = new Set<(positionMs: number) => void>()
 
   constructor(transport: Seekable, grid: Grid) {
     this.transport = transport
@@ -28,7 +28,7 @@ export class PracticeController {
   seek(ms: number): void {
     this.transport.seek(ms)
     this.loop.noteSeek(ms)
-    this.announce(this.jumpListeners)
+    this.announce(this.jumpListeners, ms)
   }
 
   seekToBar(index: number): void {
@@ -66,7 +66,7 @@ export class PracticeController {
     this.transport.seek(back)
     if (ended) void this.transport.play?.().catch(() => {}) // an ended element does not play on by itself
     this.announce(this.wrapListeners)
-    this.announce(this.jumpListeners)
+    this.announce(this.jumpListeners, back)
     return true
   }
 
@@ -78,15 +78,15 @@ export class PracticeController {
     }
   }
 
-  /** The playhead moved by something other than playing: a seek, a step, a skip or a loop wrap. */
-  onJump(listener: () => void): () => void {
+  /** The playhead moved by something other than playing (a seek, a step, a skip, a loop wrap): told where to. */
+  onJump(listener: (positionMs: number) => void): () => void {
     this.jumpListeners.add(listener)
     return () => {
       this.jumpListeners.delete(listener)
     }
   }
 
-  private announce(listeners: Set<() => void>): void {
-    for (const listener of [...listeners]) listener()
+  private announce<T extends unknown[]>(listeners: Set<(...args: T) => void>, ...args: T): void {
+    for (const listener of [...listeners]) listener(...args)
   }
 }

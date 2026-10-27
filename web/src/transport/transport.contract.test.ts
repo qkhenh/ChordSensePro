@@ -18,6 +18,7 @@ runTransportContract(
           audio.fail(2)
         },
         rate: () => audio.playbackRate,
+        volume: () => audio.volume,
       },
     }
   },
