@@ -69,9 +69,14 @@ dev = [
     "ruff>=0.8.0",
 ]
 
+# CPU torch only for the `rhythm` extra; `ai` keeps PyPI torch (CUDA wheels on Linux).
+# The two extras pin torch from different indexes, so they cannot be installed together.
+[tool.uv]
+conflicts = [[{ extra = "ai" }, { extra = "rhythm" }]]
+
 [tool.uv.sources]
-torch = [{ index = "pytorch-cpu" }]
-torchaudio = [{ index = "pytorch-cpu" }]
+torch = [{ index = "pytorch-cpu", extra = "rhythm" }]
+torchaudio = [{ index = "pytorch-cpu", extra = "rhythm" }]
 
 [[tool.uv.index]]
 name = "pytorch-cpu"
