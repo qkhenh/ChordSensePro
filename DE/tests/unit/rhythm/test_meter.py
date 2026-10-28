@@ -151,7 +151,11 @@ def test_downbeat_with_no_beat_nearby_is_dropped():
     assert len(out.downbeats_ms) == 8
 
 
-librosa = pytest.importorskip("librosa")
+try:
+    import librosa
+except ImportError:  # only the synthetic-song tests need it
+    librosa = None
+needs_librosa = pytest.mark.skipif(librosa is None, reason="librosa not installed")
 
 ANSWERS = ["4_4", "3_4", "6_8", "12_8", "7_8", "meter_change", "tempo_change", "drumless_intro_4_4"]
 
@@ -164,6 +168,7 @@ def _from_answer(name: str) -> tuple[RhythmAnalysis, object]:
     return build_rhythm(_raw(beats, downs, "answer"), env, song.sr / 512), song
 
 
+@needs_librosa
 @pytest.mark.parametrize("name", ANSWERS)
 def test_synthetic_song_meters_match_the_answer(name):
     out, song = _from_answer(name)
@@ -175,6 +180,7 @@ def test_synthetic_song_meters_match_the_answer(name):
     assert got == song.meters
 
 
+@needs_librosa
 def test_synthetic_tempo_within_two_percent():
     expected = {"4_4": 100, "3_4": 120, "6_8": 70, "12_8": 60, "7_8": 240}
     for name, bpm in expected.items():
@@ -186,8 +192,63 @@ def test_synthetic_tempo_within_two_percent():
     assert out.segments[1].tempo_bpm == pytest.approx(120, rel=0.02)
 
 
+@needs_librosa
 def test_silent_song_is_unknown():
     song = synth("silence")
     env = librosa.onset.onset_strength(y=song.samples, sr=song.sr)
     raw = RawRhythm(np.array([]), np.array([]), np.array([]), "answer")
     assert build_rhythm(raw, env, song.sr / 512).status == "unknown"
+
+
+def _with_downbeats(n_beats: int, down_idx: list[int], interval_s: float = 0.6) -> RhythmAnalysis:
+    beats = 0.5 + np.arange(n_beats) * interval_s
+    return build_rhythm(_raw(beats, beats[down_idx]), _env(beats, interval_s, 2), FPS)
+
+
+def test_partial_final_bar_keeps_every_downbeat():
+    out = _with_downbeats(10, [0, 4, 8])
+    assert len(out.downbeats_ms) == 3
+    assert out.segments[0].beats_per_bar == 4 and out.meter_confidence >= 0.75
+
+
+def test_two_downbeats_with_a_mismatched_tail_is_still_detected():
+    out = _with_downbeats(10, [0, 4])
+    assert out.status == "detected" and len(out.downbeats_ms) == 2
+    assert out.segments[0].beats_per_bar == 4
+
+
+def test_meter_the_contract_rejects_is_unknown():
+    beats, downs = _grid([11] * 6, 0.6)  # 11 beats in three = 33/8
+    assert build_rhythm(_raw(beats, downs), _env(beats, 0.6, 3), FPS).status == "unknown"
+
+
+def test_tempo_above_400_bpm_is_unknown():
+    assert _build([4] * 8, 0.1).status == "unknown"
+
+
+def test_activation_length_mismatch_is_unknown():
+    beats, downs = _grid([4] * 8, 0.6)
+    bad = RawRhythm(beats, downs, np.ones(len(beats) - 1), "t")
+    assert build_rhythm(bad, _env(beats, 0.6, 2), FPS).status == "unknown"
+
+
+def test_tripled_bar_is_split():
+    beats, downs = _grid([4] * 8, 0.6)
+    downs = np.delete(downs, [4, 5])  # bar 4 swallows two missed downbeats
+    out = build_rhythm(_raw(beats, downs), _env(beats, 0.6, 2), FPS)
+    assert len(out.downbeats_ms) == 8 and len(out.segments) == 1
+
+
+def test_one_bar_tempo_blip_does_not_split():
+    assert len(_build([4] * 8, [0.6] * 4 + [0.5] + [0.6] * 3).segments) == 1
+
+
+def test_five_eight_and_nine_eight_accents():
+    assert _build([5] * 8, 0.25).segments[0].accents == (0, 2)
+    assert _build([3] * 6, 0.8, division=3).segments[0].accents == (0, 3, 6)
+
+
+def test_unsure_four_four_offers_twelve_eight():
+    beats, downs = _grid([4] * 8, 0.6)
+    out = build_rhythm(_raw(beats, downs), np.zeros(2000), FPS)
+    assert out.segments[0].time_signature == _ts(4, 4) and out.alternative == _ts(12, 8)

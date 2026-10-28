@@ -73,11 +73,14 @@ def beat_division(
     return (3 if third > half * THIRDS_OVER_HALF else 2), confidence
 
 
-def _bar_starts(beat_idx: list[int], n_beats: int) -> list[int]:
-    """Beat index of each bar start, splitting bars that hold 2x or 3x their neighbours'."""
+def _bar_starts(beat_idx: list[int], n_beats: int) -> tuple[list[int], int]:
+    """Every downbeat's beat index (plus splits of bars holding 2x or 3x their neighbours')
+    and how many leading bars are complete. A trailing partial bar still starts at its
+    downbeat but is not counted."""
     counts = [b - a for a, b in pairwise(beat_idx)]
     tail = n_beats - beat_idx[-1]
-    if tail == counts[-1]:  # the last downbeat opens a complete bar
+    tail_complete = tail == counts[-1]
+    if tail_complete:
         counts.append(tail)
     starts: list[int] = []
     for i, c in enumerate(counts):
@@ -87,7 +90,9 @@ def _bar_starts(beat_idx: list[int], n_beats: int) -> list[int]:
             if m >= 2 and c in (2 * m, 3 * m):  # a missed downbeat
                 starts.extend(beat_idx[i] + m * k for k in range(1, c // m))
                 break
-    return starts
+    if not tail_complete:
+        starts.append(beat_idx[-1])
+    return starts, len(starts) - (0 if tail_complete else 1)
 
 
 def _runs(counts: list[int]) -> list[list[int]]:
@@ -138,6 +143,8 @@ def _snap(beats_ms: np.ndarray, downbeats_ms: np.ndarray) -> list[int]:
 def build_rhythm(raw: RawRhythm, onset_env: np.ndarray, fps: float) -> RhythmAnalysis:
     if len(raw.beats_s) < MIN_BEATS or len(raw.downbeats_s) < MIN_DOWNBEATS:
         return unknown_rhythm(raw.detector)
+    if len(raw.downbeat_activation) != len(raw.beats_s):
+        return unknown_rhythm(raw.detector)
     beats_ms = np.round(np.asarray(raw.beats_s, dtype=float) * 1000).astype(int)
     keep = np.concatenate(([True], np.diff(beats_ms) > 0))
     beats_ms = beats_ms[keep]
@@ -146,9 +153,9 @@ def build_rhythm(raw: RawRhythm, onset_env: np.ndarray, fps: float) -> RhythmAna
     if len(beats_ms) < MIN_BEATS or len(down_idx) < MIN_DOWNBEATS:
         return unknown_rhythm(raw.detector)
 
-    starts = _bar_starts(down_idx, len(beats_ms))
+    starts, n_bars = _bar_starts(down_idx, len(beats_ms))
     ends = [*starts[1:], len(beats_ms)]
-    counts = [e - s for s, e in zip(starts, ends, strict=True)]
+    counts = [e - s for s, e in zip(starts[:n_bars], ends, strict=False)]
     beats_s = beats_ms / 1000
     global_division, global_conf = beat_division(onset_env, fps, beats_s)
 
@@ -157,7 +164,7 @@ def build_rhythm(raw: RawRhythm, onset_env: np.ndarray, fps: float) -> RhythmAna
         return 60000 / float(np.median(gaps))
 
     pieces: list[list[int]] = []  # the bars of each segment, tempo splits applied
-    for run in _runs(counts):
+    for run in _runs(counts):  # complete bars only
         cuts = [0, *_tempo_cuts([bar_tempo(i) for i in run]), len(run)]
         pieces += [run[a:b] for a, b in pairwise(cuts)]
 
@@ -175,31 +182,36 @@ def build_rhythm(raw: RawRhythm, onset_env: np.ndarray, fps: float) -> RhythmAna
         else:  # one bar is too little evidence for its own division
             division, conf = global_division, global_conf
         weighted_conf += conf * len(bars)
-        meter = _meter(bpb, division, interval)
-        segments.append(
-            MeterSegment(
-                start_bar=bars[0],
-                time_signature=meter,
-                beats_per_bar=bpb,
-                tempo_bpm=60000 / interval,
-                accents=_ACCENTS.get((meter.numerator, meter.denominator), (0,)),
+        try:
+            meter = _meter(bpb, division, interval)
+            segments.append(
+                MeterSegment(
+                    start_bar=bars[0],
+                    time_signature=meter,
+                    beats_per_bar=bpb,
+                    tempo_bpm=60000 / interval,
+                    accents=_ACCENTS.get((meter.numerator, meter.denominator), (0,)),
+                )
             )
-        )
+        except ValueError:  # a meter or tempo the contract rejects: say so, do not invent one
+            return unknown_rhythm(raw.detector)
 
-    n_bars = len(starts)
     confidence = float(np.clip(agree / n_bars * weighted_conf / n_bars, 0.0, 1.0))
     alternative = None
     if confidence < UNSURE:
         main = segments[int(np.argmax([len(b) for b in pieces]))].time_signature
         other = _OTHER_READING.get((main.numerator, main.denominator))
         alternative = TimeSignature(numerator=other[0], denominator=other[1]) if other else None
-    return RhythmAnalysis(
-        status="detected",
-        beats_ms=tuple(int(x) for x in beats_ms),
-        downbeat_activation=tuple(float(x) for x in activation),
-        downbeats_ms=tuple(int(beats_ms[s]) for s in starts),
-        segments=tuple(segments),
-        meter_confidence=confidence,
-        alternative=alternative,
-        detector=raw.detector,
-    )
+    try:
+        return RhythmAnalysis(
+            status="detected",
+            beats_ms=tuple(int(x) for x in beats_ms),
+            downbeat_activation=tuple(float(x) for x in activation),
+            downbeats_ms=tuple(int(beats_ms[s]) for s in starts),
+            segments=tuple(segments),
+            meter_confidence=confidence,
+            alternative=alternative,
+            detector=raw.detector,
+        )
+    except ValueError:
+        return unknown_rhythm(raw.detector)
