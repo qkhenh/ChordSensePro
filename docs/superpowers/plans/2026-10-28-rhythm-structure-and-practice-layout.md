@@ -19,7 +19,7 @@
 - Correcting rhythm never moves or drops a chord: chords stay on their `start_ms/end_ms`.
 - Free edits never issue a write request (MSW "no request" check, as in M4); Pro edits go through `PATCH` with `base_version`, replay = 200 no-op, stale = 409 `version_conflict`.
 - New Python dependencies only in a new optional group `rhythm`; nothing new in `web/` dependencies.
-- Reference song "Đại lộ mặt trời": 4/4, 114 ± 1 BPM (57 and 228 are failures), a downbeat within 70 ms of 17.000 s; nothing before 17 s may be laid out as guessed bars. The audio file is supplied by the owner at run time via `RHYTHM_REFERENCE_AUDIO`; it is never committed.
+- Reference song "Đại lộ mặt trời": 4/4, 114 ± 1 BPM (57 and 228 are failures), a downbeat within 70 ms of **16.840 s** (owner-approved 2026-10-28, replacing 17.000 s: both models and the snare onsets put beat 1 there); bars before the main part only where the model is confident (see Amendment A). The audio is the owner's normalized upload `DE/data/audio/332429c36b5a92f6cd36b8bfdcda4ca62da2f13a53125943ac2cb8fe29735ac8.wav` (gitignored), or `RHYTHM_REFERENCE_AUDIO`; it is never committed.
 - NFR-01 (playhead never re-renders React per frame) and NFR-03 (one chord or one rhythm edit on a 400-bar chart ≤ 50 ms, production build, 4× CPU throttle) still hold.
 - Note names spelled for the key as in M4; every new string in both `vi` and `en` of `web/src/i18n/messages.ts`.
 - Do not push or open a PR.
@@ -219,28 +219,78 @@ This task decides; it ships no product code.
 - [ ] **Step 4: Choose** (a) the beat model, (b) the structure model, or none if neither labels sections usefully. Hard requirements: the reference song passes; every synthetic song gets the right meter; `silence` is unknown; whole analysis < 240 s CPU for a 4-minute song (job deadline 300 s). Write the ADR in `memory.md` (choice, numbers, install notes, limits) and set the `rhythm` group in `pyproject.toml` to exactly the chosen packages.
 - [ ] **Step 5: Commit** `docs(rhythm): measure the beat and structure models and pick them`.
 
-### Task 7: Model adapters and the analyzer
+## Amendment A (2026-10-28, after the Task 6 spike — owner-approved)
+
+Spike result (`.superpowers/sdd/…/task-6-report.md`, ADR in `memory.md`): **Beat This!** (`final0`, 13 s for a 4.5-min song) tracks beats; its raw downbeats get only 2/9 synthetic meters right. **All-In-One** (`all-in-one-infer`) labels sections plausibly but needs ~322 s CPU (Demucs), over the 300 s job deadline, and its decoder only allows 3 or 4 beats per bar. Owner decisions: (1) reference downbeat is **16.840 s**; (2) write our own **meter decoder** on Beat This! activations (Task 20); (3) sections run as a **background stage after the chart opens** (Task 21); (4) bars before the main part only where the model is confident. Execution order: 6 → 20 → 7 → 8 → 21 → 9 → 10 → 11…
+
+### Task 20: Meter decoder on beat-model activations
 
 **Files:**
-- Create: `DE/src/rhythm/infrastructure/__init__.py`, `DE/src/rhythm/infrastructure/beat_this_model.py` and/or `allin1_model.py` (only the ones Task 6 chose), `DE/src/rhythm/analyzer.py`
-- Test: `DE/tests/unit/rhythm/test_analyzer.py` (fakes), `DE/tests/integration/rhythm/test_models_on_synthetic.py` (`pytest.importorskip` on the chosen packages)
+- Create: `DE/src/rhythm/decoder.py`, `DE/tests/unit/rhythm/test_decoder.py`
+- Modify: `DE/src/rhythm/domain.py` (`RawRhythm.beat_activation: np.ndarray | None = None`, per beat 0..1), `DE/src/rhythm/meter.py` (division confidence floor; drop bars before the confident start), `DE/scripts/eval_rhythm.py` (decode before `build_rhythm`; gates below)
 
 **Interfaces (Produces):**
 ```python
-class RhythmAnalyzer:
-    def __init__(self, beats: BeatModel, structure: StructureModel | None,
-                 onset: Callable[[str], tuple[np.ndarray, float]]) -> None
-    @property
-    def version(self) -> str          # f"{beats.name}+{structure.name if structure else 'none'}"
-    def analyze(self, audio_path: str, duration_ms: int) -> tuple[RhythmAnalysis, tuple[SongSection, ...]]
+@dataclass(frozen=True)
+class DecodedBars:
+    downbeats_s: np.ndarray          # bar starts on the winning path, from confident_from_s on
+    confident_from_s: float | None   # None: no confident stretch -> the caller returns unknown_rhythm
+    contrast: float                  # 0..1, mean downbeat activation on bar starts minus elsewhere
+    alternative_beats_per_bar: int | None   # runner-up bar length when its score is within the margin
 
-def legacy_beat_grid(rhythm: RhythmAnalysis) -> BeatGrid | None   # None when unknown
-def build_analyzer() -> RhythmAnalyzer | None                     # None when the `rhythm` extra is missing
-def warm_up(analyzer: RhythmAnalyzer) -> None
+def decode_bars(beats_s: np.ndarray, downbeat_activation: np.ndarray, beat_activation: np.ndarray | None,
+                *, candidates: Sequence[int] = (2, 3, 4, 5, 6, 7), switch_cost: float = 8.0) -> DecodedBars
+def regroup_compound(raw: RawRhythm, onset_env: np.ndarray, fps: float) -> RawRhythm
 ```
-`analyze` never raises for bad audio: any model exception → `(unknown_rhythm(...), ())`; sections are `()` when `structure` is None or the rhythm is unknown. `legacy_beat_grid`: first segment's tempo/meter/beats_per_bar, `first_beat_offset_ms = downbeats_ms[0]`, `downbeats_ms` = all downbeats, `tempo_confidence = meter_confidence`.
+- `decode_bars` is a Viterbi over states `(B, k)` (bar length B ∈ candidates, position k): emission at beat i is `log a_i` for k = 0 and `log(1 − a_i)` otherwise (`a` clipped to 0.02..0.98); position advances by one each beat; a new bar may change B only at k = B−1 → 0 at cost `switch_cost` (nats). Over-firing activations (3/4 with 0.8–0.99 everywhere) must still decode as 3 because the *contrast* between positions, not the level, wins.
+- Confident start: the first bar from which a rolling 4-bar window has `contrast ≥ 0.25` and (when given) mean `beat_activation ≥ 0.5`; bars and beats before it are dropped (owner: "bars before the main part only where the model is confident"). `contrast < 0.15` over the whole song → `confident_from_s = None`.
+- `regroup_compound`: when the tracked beat is < 300 ms and onsets group the beats in threes (the Task 4 division test on pairs of beats) with confidence ≥ 0.5, merge every three beats into one dotted-quarter beat (activation = max of the three); otherwise return `raw` unchanged.
+- `meter.py`: when `beat_division` confidence < 0.25 the division is 2, `meter_confidence ≤ 0.5`, and `alternative` = the compound reading (never a confident x/8 from jitter).
 
-- [ ] Steps: failing tests (`test_model_crash_is_unknown_not_an_error`, `test_no_structure_model_means_no_sections`, `test_unknown_rhythm_has_no_sections_and_no_legacy_grid`, `test_legacy_grid_from_first_segment`; integration: every synthetic song gets its meter and downbeats within 70 ms on ≥ 90 % of bars, `silence` is unknown) → run (FAIL) → implement → run (PASS; integration with `uv sync --extra rhythm`) → commit `feat(rhythm): model adapters and the rhythm analyzer`.
+Gates, run through `eval_rhythm.py --model beat_this` and recorded in the report and `memory.md`:
+- `4_4`, `3_4`, `meter_change` (the single 3/4 bar), `tempo_change`: right meter per segment, downbeat F ≥ 0.9.
+- `6_8`, `12_8`, `7_8`: right, **or** `meter_confidence < 0.75` with the right meter as `alternative`, or `unknown` — never a wrong meter with confidence ≥ 0.75.
+- `drumless_intro_4_4`: no bars before 7.93 s; `silence`: unknown.
+- Reference: 4/4, 114 ± 1 BPM, a downbeat within 70 ms of 16.840 s, one segment; report where bars start.
+
+- [ ] **Step 1: Failing unit tests** on hand-built activations: `test_waltz_with_over_firing_downbeats_decodes_three`, `test_single_three_beat_bar_inside_four_four`, `test_switch_cost_prevents_flicker`, `test_low_activation_intro_has_no_bars`, `test_flat_activation_is_not_confident`, `test_alternative_when_two_bar_lengths_score_alike`, `test_regroup_eighths_into_dotted_quarters`, `test_regroup_leaves_simple_meter_alone`, `test_jittery_division_is_simple_with_compound_alternative`.
+- [ ] **Step 2: Run** `cd DE && rtk uv run pytest tests/unit/rhythm -v` → FAIL.
+- [ ] **Step 3: Implement** `decoder.py`, the `meter.py` changes, wire them into `eval_rhythm.py`.
+- [ ] **Step 4: Run** the unit tests (PASS), then `rtk uv run python scripts/eval_rhythm.py --model beat_this --audio-dir <synthetic dir> --reference <reference wav>`; every gate above passes. If one cannot pass, report BLOCKED with the numbers — do not loosen a gate.
+- [ ] **Step 5: Commit** `feat(rhythm): decode bar lengths and meter changes from downbeat activations`.
+
+### Task 7: Model adapters and the analyzers
+
+**Files:**
+- Create: `DE/src/rhythm/infrastructure/__init__.py`, `DE/src/rhythm/infrastructure/beat_this_model.py`, `DE/src/rhythm/infrastructure/allinone_structure.py`, `DE/src/rhythm/analyzer.py`
+- Test: `DE/tests/unit/rhythm/test_analyzer.py` (fakes), `DE/tests/integration/rhythm/test_models_on_synthetic.py` (skips when the `rhythm` extra is missing)
+
+**Interfaces (Produces):**
+```python
+class BeatThisModel:            # BeatModel; adapter notes in task-6-report.md
+    name = "beat_this-final0"
+    def __init__(self, checkpoint: str | None = None) -> None   # env RHYTHM_BEAT_THIS_CKPT, else "final0" (torch hub cache)
+    def track(self, audio_path: str) -> RawRhythm               # sub-frame refined beats; per-beat downbeat and beat activation
+class AllInOneStructure:        # StructureModel
+    name = "allinone-harmonix"
+    def segment(self, audio_path: str, beats_s: np.ndarray, downbeats_s: np.ndarray) -> list[RawSection]
+
+class RhythmAnalyzer:
+    def __init__(self, beats: BeatModel, onset: Callable[[str], tuple[np.ndarray, float]]) -> None
+    version: str                                                 # beats.name + "+decoder-1"
+    def analyze(self, audio_path: str) -> RhythmAnalysis         # track -> regroup_compound -> decode_bars -> build_rhythm
+class StructureAnalyzer:
+    def __init__(self, model: StructureModel) -> None
+    version: str
+    def analyze(self, audio_path: str, rhythm: RhythmAnalysis, duration_ms: int) -> tuple[SongSection, ...]
+
+def legacy_beat_grid(rhythm: RhythmAnalysis) -> BeatGrid | None     # None when unknown
+def build_analyzers() -> tuple[RhythmAnalyzer | None, StructureAnalyzer | None]   # None per missing package/weights
+def warm_up(analyzer: RhythmAnalyzer) -> None                       # one short clip
+```
+Neither `analyze` raises for bad audio: any model exception → `unknown_rhythm(...)` / `()`; `StructureAnalyzer.analyze` returns `()` for an unknown rhythm. `legacy_beat_grid`: first segment's tempo/meter/beats_per_bar, `first_beat_offset_ms = downbeats_ms[0]`, `downbeats_ms` = all downbeats, `tempo_confidence = meter_confidence`.
+
+- [ ] Steps: failing tests (`test_model_crash_is_unknown_not_an_error`, `test_structure_crash_is_no_sections`, `test_unknown_rhythm_has_no_sections_and_no_legacy_grid`, `test_legacy_grid_from_first_segment`, `test_missing_checkpoint_means_no_rhythm_analyzer`; integration with the real Beat This!: the Task 20 gates on the synthetic songs; All-In-One integration marked slow and skipped unless `RHYTHM_SLOW=1`) → run (FAIL) → implement → run (PASS) → commit `feat(rhythm): Beat This! and All-In-One adapters and the analyzers`.
 
 ### Task 8: Use the analyzer in the engine; library tempo for unknown rhythm
 
@@ -250,12 +300,27 @@ def warm_up(analyzer: RhythmAnalyzer) -> None
 - Test: `DE/tests/unit/ingestion/test_mock_engine.py`, `DE/tests/contract/test_analysis_engine_contract.py`, `DE/tests/unit/api/test_charts_list.py`
 
 **Interfaces:**
-- Consumes: `RhythmAnalyzer` (Task 7), `legacy_beat_grid`.
+- Consumes: `RhythmAnalyzer`, `build_analyzers`, `legacy_beat_grid`, `warm_up` (Task 7).
 - Produces: `MockAnalysisEngine(..., rhythm_analyzer: RhythmAnalyzer | None = None, duration_reader=...)`; `model_version = f"fixture-rhythm-{analyzer.version}"` when given (a new version invalidates cached analyses, `ebcb627`).
 
-Behaviour: for non-demo uploads with an analyzer, `metadata.rhythm`/`sections` come from `analyze` (off the event loop, `asyncio.to_thread`). Detected → `beat_grid = legacy_beat_grid(...)` and fixture chords re-laid one-chord-pattern-per-bar onto the **detected downbeats** (`_relay` takes `target_downbeats_ms: Sequence[int]` instead of a `BeatGrid`). Unknown → `beat_grid` stays the fixture's (contract needs one; the UI ignores it because `rhythm.status == "unknown"`), chords re-laid proportionally on time, library `tempo_bpm` is `None`. Without an analyzer (extra not installed) → `metadata.rhythm` stays `None` (legacy path, never "detected").
+Behaviour: for non-demo uploads with an analyzer, `metadata.rhythm` comes from `analyze` (off the event loop, `asyncio.to_thread`); `metadata.sections` stays `()` (sections arrive later from Task 21's background stage). Detected → `beat_grid = legacy_beat_grid(...)` and fixture chords re-laid one-chord-pattern-per-bar onto the **detected downbeats** (`_relay` takes `target_downbeats_ms: Sequence[int]` instead of a `BeatGrid`); chords before the first bar keep their proportional time. Unknown → `beat_grid` stays the fixture's (contract needs one; the UI ignores it because `rhythm.status == "unknown"`), chords re-laid proportionally on time, library `tempo_bpm` is `None`. Without an analyzer (extra or weights missing) → `metadata.rhythm` stays `None` (legacy path, never "detected").
 
-- [ ] Steps: failing tests (`test_upload_gets_detected_rhythm_and_sections`, `test_unknown_rhythm_keeps_chords_and_no_tempo_in_library`, `test_chords_relaid_on_detected_downbeats`, `test_demo_keeps_fixture_rhythm`, `test_no_analyzer_leaves_rhythm_none`, contract suite still green for every engine) → run (FAIL) → implement → run full `rtk uv run pytest -q` (PASS) → commit `feat(ingestion): analyse rhythm and sections for every upload; drop the 4/4 tracker`.
+- [ ] Steps: failing tests (`test_upload_gets_detected_rhythm`, `test_unknown_rhythm_keeps_chords_and_no_tempo_in_library`, `test_chords_relaid_on_detected_downbeats`, `test_demo_keeps_fixture_rhythm`, `test_no_analyzer_leaves_rhythm_none`, contract suite still green for every engine) → run (FAIL) → implement → run full `rtk uv run pytest -q` (PASS) → commit `feat(ingestion): analyse rhythm for every upload; drop the 4/4 tracker`.
+
+### Task 21: Sections in a background stage after the chart opens
+
+**Files:**
+- Modify: `DE/src/analysis_contract/models.py` (+ fixtures, `openapi.json`, web types per R1), `DE/src/ingestion/domain/ports.py`, `memory.py`, `postgres.py` (charts + analysis cache), `DE/src/ingestion/application/executor.py`, `DE/src/ingestion/infrastructure/runner.py` (+ Celery task in `celery_app.py`), `DE/src/api/wiring.py`
+- Create: `DE/src/ingestion/application/structure_stage.py`, `DE/tests/unit/ingestion/test_structure_stage.py`
+
+**Interfaces (Produces):**
+- Contract: `AnalysisMetadata.structure: Literal["pending", "done", "unavailable"] = "unavailable"`; fixtures that carry sections are `"done"`.
+- `ChartRepository.replace_analysis_sections(chart_id, owner_id, *, sections: tuple[SongSection, ...], status: Literal["done", "unavailable"]) -> Chart | None` — does **not** bump `version` or `updated_at` (an AI-layer fill-in must not 409 a person's in-flight edit); `AnalysisCache.replace_sections(content_hash, model_version, sections, status)` updates the cached result the same way.
+- `class StructureStage: __init__(analyzer: StructureAnalyzer, charts, cache, data_dir, timeout_s: float = 600); async def run(chart_id, owner_id) -> None` — never raises; one stage at a time per process (`asyncio.Semaphore(1)`), work in `asyncio.to_thread`; success → `done` + sections; exception, timeout, missing WAV or unknown rhythm → `unavailable` + `()`.
+
+Behaviour: when a chart is stored with a detected rhythm and a `StructureAnalyzer` exists, it is stored with `structure="pending"` and the runner schedules the stage (in-process: a background task; Celery: a separate task on the same queue). A cache hit whose cached result is `done` copies sections and schedules nothing; `pending` in the cache (an earlier stage died) schedules the stage. Start-up recovery (`recover_orphans`) reschedules charts left `pending`, or marks them `unavailable` when their WAV is gone. No structure analyzer → `unavailable`.
+
+- [ ] Steps: failing tests (`test_pending_chart_gets_sections_and_done`, `test_stage_failure_marks_unavailable`, `test_stage_timeout_marks_unavailable`, `test_sections_fill_in_does_not_bump_version`, `test_cache_hit_with_done_copies_sections`, `test_cache_hit_with_pending_schedules_stage`, `test_orphaned_pending_rescheduled_or_unavailable`, `test_only_one_stage_runs_at_a_time`, PG integration for both repository methods) → run (FAIL) → implement → run full `rtk uv run pytest -q` (PASS); `alembic` not needed (JSON fields) → commit `feat(ingestion): detect song sections in the background after the chart opens`.
 
 ### Task 9: Waveform peaks endpoint
 
@@ -278,7 +343,7 @@ Cached as `data_dir/peaks/<content_hash>.json`; 404 when the chart has no stored
 
 **Interfaces (Produces):**
 - `ChartRepository.replace_analysis_rhythm(chart_id, owner_id, *, rhythm: RhythmAnalysis, sections: tuple[SongSection, ...], model_version: str, now: datetime) -> Chart | None` (bumps `version`; keeps both edit layers).
-- `POST /api/v1/charts/{chart_id}/rhythm/redetect -> Chart`: any role (owner only); 404 no stored WAV; 503 `rhythm_unavailable` when `build_analyzer()` is None; runs `analyze` in a thread with a 240 s timeout (timeout → 503). Chords are **not** re-laid (the person may have edited them).
+- `POST /api/v1/charts/{chart_id}/rhythm/redetect -> Chart`: any role (owner only); 404 no stored WAV; 503 `rhythm_unavailable` when there is no `RhythmAnalyzer` (`build_analyzers()`); runs the rhythm `analyze` in a thread with a 240 s timeout (timeout → 503); stores `sections=()`, `structure="pending"` and schedules Task 21's stage when a `StructureAnalyzer` exists (else `"unavailable"`). Chords are **not** re-laid (the person may have edited them).
 
 - [ ] Steps: failing tests (`test_redetect_replaces_rhythm_and_sections_and_bumps_version`, `test_redetect_keeps_chords_and_edit_layers`, `test_no_wav_is_404`, `test_no_analyzer_is_503`, `test_free_may_redetect`) → FAIL → implement → PASS → commit `feat(api): re-detect rhythm for a chart whose audio is still stored`.
 
@@ -417,9 +482,9 @@ Menu items: **Sửa hợp âm…** (opens the existing `EditChordModal`; the old
 **Files:** Create `web/src/practice/MeterChip.tsx`, `web/src/practice/RhythmNotice.tsx`, tests.
 
 - `MeterChip` (next to the key, always the song's rhythm, every role): shows the meter of the bar being played and `· hoặc 6/8?` when `rhythm.alternative` is set and no `edits.meter`; clicking the alternative saves `meter`; a menu offers every meter, ×2/÷2 and "Về bản của AI".
-- `RhythmNotice`: `map.status === 'unknown'` → "Chưa nhận diện được nhịp của bài" + meter select + Tap (≥ 4 taps aligned to the playhead → `manual_grid`); `map.source === 'legacy'` → "Nhịp của bài này chưa được nhận diện" + **Nhận diện lại nhịp** when `source.playback.kind === 'file'` (calls `redetectRhythm`, spinner, 503 → "Máy chủ chưa cài bộ nhận diện nhịp").
+- `RhythmNotice`: `map.status === 'unknown'` → "Chưa nhận diện được nhịp của bài" + meter select + Tap (≥ 4 taps aligned to the playhead → `manual_grid`); `map.source === 'legacy'` → "Nhịp của bài này chưa được nhận diện" + **Nhận diện lại nhịp** when `source.playback.kind === 'file'` (calls `redetectRhythm`, spinner, 503 → "Máy chủ chưa cài bộ nhận diện nhịp"); `metadata.structure === 'pending'` → a small "Đang nhận diện phần bài…" note, and the chart query refetches every 15 s until it is `done` or `unavailable` (sections then appear in the grid without a reload).
 
-- [ ] Steps: failing tests — `alternative is offered and one click saves it`, `no alternative after the person chose`, `unknown shows the prompt and four taps create a manual grid`, `legacy chart with stored audio offers re-detect`, `embedded legacy chart has no re-detect button`, `503 shows the not-installed message` → FAIL → implement → PASS → commit `feat(web): meter chip, unknown-rhythm prompt and re-detect for old charts`.
+- [ ] Steps: failing tests — `alternative is offered and one click saves it`, `no alternative after the person chose`, `pending structure shows the note and refetches until done`, `unknown shows the prompt and four taps create a manual grid`, `legacy chart with stored audio offers re-detect`, `embedded legacy chart has no re-detect button`, `503 shows the not-installed message` → FAIL → implement → PASS → commit `feat(web): meter chip, unknown-rhythm prompt and re-detect for old charts`.
 
 ### Task 19: Assemble the page, i18n, end-to-end and measurements
 
