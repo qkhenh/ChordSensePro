@@ -1,10 +1,14 @@
 # context.md — Trạng thái hiện tại của dự án
 
-> Cập nhật cuối mỗi task. Cập nhật lần cuối: **2026-10-27**. Branch: `tienkee`.
+> Cập nhật cuối mỗi task. Cập nhật lần cuối: **2026-10-28**. Branch: `tienkee`.
 > Kế hoạch đầy đủ: [implementation-plan.md](implementation-plan.md). Quyết định/quy tắc: [../memory/memory.md](../memory/memory.md).
 
 ## Giai đoạn
-(M3 chi tiết đã hoàn tất, xem dòng đầu mục này.)
+**M1–M4 hoàn tất; M5 (AI thật) chưa bắt đầu.** Kiểm chứng 2026-10-28 tại `fb8c670`: `DE` pytest 2365 passed / 1 skipped, ruff sạch; `web` vitest 1554 test / 60 file, lint sạch.
+
+**Sau M4 (2026-10-27)** — sửa và bổ sung: đo tempo ngoài event loop, giữ lưới fixture khi không đọc được audio (`619eab9`); hợp âm chromatic viết theo bậc (`Bb7` ở C, không `A#7`) (`8611b3d`); chỉnh sửa trên máy gắn với version chart, lưu từng lần một, nhãn chuẩn (`931d005`); chỉ vẽ lại ô bị sửa, đo 400 ô trên Chromium 16–25 ms (`e16dce0`); cache phân tích gắn với model version của engine, kết quả cũ bị thay (`ebcb627`); metronome chỉ kêu khi bài phát và đếm phách 1 theo vị trí bài, Song Sync mặc định cho Pro, thanh âm lượng bài (`020304d`); chỉnh lệch metronome bằng tai −250..+250 ms (`fb8c670`).
+
+**M4 hoàn tất (2026-10-27)** — 4.1–4.4: parser ký hiệu hợp âm Py/TS chung golden, speller theo khoá, Roman numeral, chord-scale, hợp âm tương đương Exact/Partial, hiển thị pop/jazz, sửa hợp âm (picker/gõ tay/Reset to AI), `PATCH /charts/{id}/events` cho Pro, IndexedDB cho Free. 4.5–4.7 (P2) và `fork` hoãn. Kế hoạch: [docs/superpowers/plans/2026-10-27-m4-harmony-and-chord-editing.md](../../docs/superpowers/plans/2026-10-27-m4-harmony-and-chord-editing.md).
 
 **M3 hoàn tất (2026-10-27)** — Practice Workspace: thư viện, lưới nhịp đồng bộ, loop A/B, tốc độ 0.5/0.75/1, metronome + count-in, Basic/Precise, gate Free/Pro. Số đo và giới hạn: memory.md (mục "Số đo M3"). Chưa kiểm tay: YouTube/SoundCloud thật, nghe 0.75×. Tiếp theo: **M4**.
 
@@ -63,6 +67,6 @@ _(không)_
 - `ChordLabel.display_name` hiển thị `Cmaj9` và `C9` giống nhau ("C9"); từ vựng chưa có `sus4` + extension kiểu `G9sus4`; chưa có `bass` (slash chord). Xem memory.md.
 
 ## Việc kế tiếp
-1. **M4** (Harmony / Jazz Theory) theo implementation-plan.md §3. Còn nợ M3: chạy tay YouTube/SoundCloud thật, nghe thử 0.75×, loop chọn được trên cảm ứng (không có Shift), lưu loop lên cloud.
+1. **M5** (Tích hợp AI thật, implementation-plan.md §3) — cần team DE/AI chốt contract (5.1) trước khi viết adapter; 5.3 (yt-dlp thật) làm độc lập được. Hoặc làm các task P2 của M4 (4.5 hoà âm nâng cao, 4.6 dictionary, 4.7 export). Còn nợ M3: chạy tay YouTube/SoundCloud thật, nghe thử 0.75×, loop chọn được trên cảm ứng (không có Shift), lưu loop lên cloud. Còn nợ tempo: chưa thử beat tracker trên nhạc thật; chưa có nút chỉnh tay BPM/beat đầu.
 2. Thay `InMemoryRevocationStore` (Redis hoặc bảng PG) trước khi chạy thật; dịch nốt Login/Register và `toastFor` sang từ điển i18n chung.
 3. Khi có team AI: thêm adapter thật vào `ENGINES` của `DE/tests/contract/test_analysis_engine_contract.py` (tiêu chí nghiệm thu).
