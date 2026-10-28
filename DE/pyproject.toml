@@ -43,6 +43,15 @@ jobs = [
     "celery>=5.4.0",
     "redis>=5.2.0,<8",
 ]
+# Beat/downbeat tracking (Beat This!) and background song sections (All-In-One), CPU torch.
+# Chosen by the Task 6 spike (2026-10-28); see .agents/memory/memory.md.
+rhythm = [
+    "beat-this>=1.1.0",
+    "all-in-one-infer>=3.1.0",
+    "torch>=2.5.0",
+    "torchaudio>=2.5.0",
+    "soundfile>=0.12.1",
+]
 ai = [
     "torch>=2.5.0",
     "torchaudio>=2.5.0",
@@ -59,6 +68,15 @@ dev = [
     "pytest-cov>=6.0.0",
     "ruff>=0.8.0",
 ]
+
+[tool.uv.sources]
+torch = [{ index = "pytorch-cpu" }]
+torchaudio = [{ index = "pytorch-cpu" }]
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [build-system]
 requires = ["hatchling"]
