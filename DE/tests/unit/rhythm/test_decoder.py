@@ -3,7 +3,13 @@
 import numpy as np
 import pytest
 
-from src.rhythm.decoder import decode_bars, decode_rhythm, fill_gaps, regroup_compound
+from src.rhythm.decoder import (
+    decode_bars,
+    decode_rhythm,
+    fill_gaps,
+    regroup_compound,
+    switches_are_clear,
+)
 from src.rhythm.domain import RawRhythm
 
 FPS = 100.0
@@ -175,3 +181,41 @@ def test_no_confident_stretch_is_unknown():
     assert decode_rhythm(raw, _accent_env(beats, 4), FPS).status == "unknown"
     empty = RawRhythm(np.array([]), np.array([]), np.array([]), "t")
     assert decode_rhythm(empty, np.zeros(100), FPS).status == "unknown"
+
+
+def _even_env(beats: np.ndarray) -> np.ndarray:
+    """Every beat accented alike, eighths in between: no accent period, division 2."""
+    return _accent_env(beats, 1)
+
+
+def test_clear_meter_switch_keeps_full_confidence():
+    counts = [4] * 8 + [3] + [4] * 8
+    beats, pos = _grid(counts, 0.6)
+    raw = RawRhythm(beats, beats[pos == 0], _clean(pos), "t", beat_activation=np.ones(len(beats)))
+    out = decode_rhythm(raw, _even_env(beats), FPS)
+    assert [s.beats_per_bar for s in out.segments] == [4, 3, 4]
+    assert out.meter_confidence >= 0.75
+
+
+def test_meter_switch_without_clear_bar_lines_on_both_sides_is_unsure():
+    counts = [4] * 24 + [3] * 24  # the 3/4 side barely marks its bar lines (contrast 0.2) ...
+    beats, pos = _grid(counts, 0.5)
+    act = np.where(np.arange(len(beats)) < 96, _clean(pos), np.array([0.6, 0.4, 0.4])[pos % 3])
+    raw = RawRhythm(beats, beats[pos == 0], act, "t", beat_activation=np.ones(len(beats)))
+    out = decode_rhythm(raw, _even_env(beats), FPS)
+    assert [s.beats_per_bar for s in out.segments] == [4, 3]
+    assert out.meter_confidence < 0.75  # ... though the whole song's contrast is 0.59
+
+
+def test_switches_are_clear_checks_both_sides():
+    _, pos = _grid([4] * 6 + [3] * 6, 0.5)
+    starts = np.flatnonzero(pos == 0)
+    act = _clean(pos)
+    assert switches_are_clear(act, starts)
+    blurred = act.copy()
+    blurred[24:] = np.array([0.6, 0.4, 0.4])[pos[24:] % 3]  # after the switch: contrast 0.2
+    assert not switches_are_clear(blurred, starts)
+    blurred = act.copy()
+    blurred[8:24] = 0.5  # before the switch: no bar lines at all
+    assert not switches_are_clear(blurred, starts)
+    assert switches_are_clear(np.full(48, 0.5), np.arange(0, 48, 4))  # no switch, nothing to judge

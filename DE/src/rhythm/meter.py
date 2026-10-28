@@ -154,12 +154,14 @@ def build_rhythm(
     confident_from_s: float | None = None,
     contrast: float | None = None,
     alternative_beats_per_bar: int | None = None,
+    max_confidence: float = 1.0,
 ) -> RhythmAnalysis:
     """Meter segments from beats and downbeats.
 
     The keyword arguments come from the bar decoder (``src.rhythm.decoder``): beats and bars
-    before ``confident_from_s`` are dropped, a weak bar ``contrast`` lowers the confidence and a
-    runner-up bar length becomes the ``alternative``.
+    before ``confident_from_s`` are dropped, a weak bar ``contrast`` lowers the confidence, a
+    runner-up bar length becomes the ``alternative`` and ``max_confidence`` caps the confidence
+    (an unclear meter switch).
     """
     if len(raw.beats_s) < MIN_BEATS or len(raw.downbeats_s) < MIN_DOWNBEATS:
         return unknown_rhythm(raw.detector)
@@ -230,7 +232,7 @@ def build_rhythm(
     confidence = agree / n_bars * weighted_conf / n_bars
     if contrast is not None:
         confidence *= min(1.0, contrast / CONTRAST_SURE)
-    confidence = float(np.clip(confidence, 0.0, 1.0))
+    confidence = float(np.clip(min(confidence, max_confidence), 0.0, 1.0))
     main_k = int(np.argmax([len(b) for b in pieces]))
     main = segments[main_k].time_signature
     division, interval, floored = readings[main_k]

@@ -28,6 +28,10 @@ MIN_CONTRAST = 0.15  # below this over the whole song nothing is confident
 # A runner-up bar length whose own best path is within this many nats per beat of the decoded
 # path: a third beat at 0.4-0.6 between clear 0.95 downbeats makes 2 and 4 this close.
 ALT_MARGIN_PER_BEAT = 0.1
+# A change of bar length is only stated with full confidence when the bar lines are clear
+# (CONFIDENT_CONTRAST) over WINDOW_BARS bars on both sides of it; otherwise the meter is capped
+# below "sure" (owner: never confidently wrong).
+UNCLEAR_SWITCH_CONFIDENCE = 0.5
 
 EIGHTH_MAX_S = 0.3  # a tracked beat shorter than this may be the eighth of a compound meter
 REGROUP_CONFIDENCE = 0.5
@@ -158,6 +162,26 @@ def decode_bars(
         contrast=_contrast(a, kept, s0, len(a)),
         alternative_beats_per_bar=_alternative(a[s0:], kept - s0, candidates, switch_cost),
     )
+
+
+def switches_are_clear(downbeat_activation: np.ndarray, bar_starts: np.ndarray) -> bool:
+    """Whether every change of bar length has clear bar lines on both sides of it.
+
+    ``bar_starts`` are beat indices of the decoded bar starts; the last one may start a
+    partial bar and is never a switch.
+    """
+    a = np.clip(np.asarray(downbeat_activation, dtype=float), 0.0, 1.0)
+    starts = np.asarray(bar_starts, dtype=int)
+    lengths = np.diff(starts)
+    for j in range(1, len(lengths)):
+        if lengths[j] == lengths[j - 1]:
+            continue
+        before = _contrast(a, starts, int(starts[max(j - WINDOW_BARS, 0)]), int(starts[j]))
+        after_end = int(starts[min(j + WINDOW_BARS, len(starts) - 1)])
+        after = _contrast(a, starts, int(starts[j]), after_end)
+        if min(before, after) < CONFIDENT_CONTRAST:
+            return False
+    return True
 
 
 def _peaks(onset_env: np.ndarray, fps: float, times_s: np.ndarray) -> np.ndarray:
@@ -301,4 +325,7 @@ def decode_rhythm(raw: RawRhythm, onset_env: np.ndarray, fps: float) -> RhythmAn
         confident_from_s=bars.confident_from_s,
         contrast=bars.contrast,
         alternative_beats_per_bar=bars.alternative_beats_per_bar,
+        max_confidence=(
+            1.0 if switches_are_clear(raw.downbeat_activation, idx) else UNCLEAR_SWITCH_CONFIDENCE
+        ),
     )
