@@ -88,7 +88,7 @@ _SHORT_PLAN = [
     (SectionLabel.OUTRO, None),
 ]
 _PREROLL_MS = 8000
-_CHORDS = [(220.0, 277.18, 329.63), (196.0, 246.94, 293.66), (174.61, 220.0, 261.63)]
+CHORDS = [(220.0, 277.18, 329.63), (196.0, 246.94, 293.66), (174.61, 220.0, 261.63)]
 
 
 def _plan(name: str) -> tuple[list[_Bar], list[tuple[SectionLabel, int | None]], int]:
@@ -119,11 +119,14 @@ def _env(n: int, decay_s: float) -> np.ndarray:
     return np.exp(-np.arange(n) / (decay_s * SR))
 
 
-def _kick() -> np.ndarray:
+def _kick(rng: np.random.Generator) -> np.ndarray:
     n = int(0.25 * SR)
     t = np.arange(n) / SR
     phase = 2 * np.pi * (50 * t + 100 * 0.04 * (1 - np.exp(-t / 0.04)))
-    return 0.9 * np.cos(phase) * _env(n, 0.07)
+    click = np.zeros(n)
+    m = int(0.004 * SR)
+    click[:m] = rng.uniform(-1, 1, m) * 3.0 * _env(m, 0.003)  # the beater's attack
+    return 0.9 * np.cos(phase) * _env(n, 0.07) + click
 
 
 def _snare(rng: np.random.Generator) -> np.ndarray:
@@ -152,7 +155,7 @@ def _pad(total: int, boundaries_ms: list[int]) -> np.ndarray:
     pad = np.zeros(total)
     edges = [0, *boundaries_ms, total * 1000 // SR + 1]
     for k, (a, b) in enumerate(pairwise(edges)):
-        tone = sum(np.sin(2 * np.pi * f * t) for f in _CHORDS[k % len(_CHORDS)]) / 3
+        tone = sum(np.sin(2 * np.pi * f * t) for f in CHORDS[k % len(CHORDS)]) / 3
         gate = np.clip((t * 1000 - a) / 100 + 0.5, 0, 1) * np.clip((b - t * 1000) / 100 + 0.5, 0, 1)
         pad += 0.08 * tone * gate
     return pad * np.clip(t / 0.5, 0, 1)
@@ -166,7 +169,7 @@ def synth(name: SongName, seed: int = 0) -> SyntheticSong:
 
     rng = np.random.default_rng(seed)
     bars, plan, preroll = _plan(name)
-    kick, snare = _kick(), _snare(rng)
+    kick, snare = _kick(rng), _snare(rng)
 
     beats: list[int] = []
     downbeats: list[int] = []
@@ -207,4 +210,5 @@ def synth(name: SongName, seed: int = 0) -> SyntheticSong:
     out = _pad(total, [s[1] for s in sections[:-1]])
     for at_ms, clip in drums:
         _mix(out, clip, at_ms / 1000)
+    out /= max(1.0, float(np.abs(out).max()))  # never clip when written as PCM
     return SyntheticSong(name, out.astype(np.float32), SR, beats, downbeats, meters, sections)
