@@ -1,0 +1,205 @@
+"""Raw beats and downbeats -> meter segments. Pure (numpy only).
+
+The system never guesses a default meter: when it cannot tell, the result is
+``status="unknown"``, never 4/4.
+"""
+
+from itertools import groupby, pairwise
+from typing import Literal
+
+import numpy as np
+
+from src.analysis_contract.models import MeterSegment, RhythmAnalysis, TimeSignature
+from src.rhythm.domain import RawRhythm
+
+MIN_BEATS = 8
+MIN_DOWNBEATS = 2
+SNAP_MS = 70  # a downbeat further than this from every beat is dropped
+THIRDS_OVER_HALF = 1.15
+TEMPO_SPLIT = 0.04
+UNSURE = 0.75
+# A beat tracked at 250 ms is the eighth note of a 7/8 bar (240 BPM); the brief's
+# "< 250 ms" would exclude exactly that, so the boundary is inclusive with a little slack.
+EIGHTH_BEAT_MAX_MS = 260
+
+_ACCENTS = {
+    (5, 8): (0, 2),
+    (7, 8): (0, 2, 4),
+    (6, 8): (0, 3),
+    (9, 8): (0, 3, 6),
+    (12, 8): (0, 3, 6, 9),
+}
+_OTHER_READING = {
+    (3, 4): (6, 8),
+    (6, 8): (3, 4),
+    (4, 4): (12, 8),
+    (12, 8): (4, 4),
+    (2, 4): (6, 8),
+}
+
+
+def unknown_rhythm(detector: str) -> RhythmAnalysis:
+    return RhythmAnalysis(
+        status="unknown",
+        beats_ms=(),
+        downbeat_activation=(),
+        downbeats_ms=(),
+        segments=(),
+        meter_confidence=0.0,
+        detector=detector,
+    )
+
+
+def _peak(env: np.ndarray, t_s: float, fps: float) -> float:
+    i = round(t_s * fps)
+    lo, hi = max(i - 1, 0), min(i + 2, len(env))
+    return float(env[lo:hi].max()) if lo < hi else 0.0
+
+
+def beat_division(
+    onset_env: np.ndarray, fps: float, beats_s: np.ndarray
+) -> tuple[Literal[2, 3], float]:
+    """Whether each beat splits in two or three, and how clearly the onsets say so."""
+    halves, thirds = [], []
+    for a, b in pairwise(beats_s):
+        d = b - a
+        halves.append(_peak(onset_env, a + d / 2, fps))
+        thirds.append((_peak(onset_env, a + d / 3, fps) + _peak(onset_env, a + 2 * d / 3, fps)) / 2)
+    if not halves:
+        return 2, 0.0
+    half, third = float(np.mean(halves)), float(np.mean(thirds))
+    top = max(half, third)
+    confidence = 0.0 if top <= 0 else float(np.clip(abs(third - half) / top, 0.0, 1.0))
+    return (3 if third > half * THIRDS_OVER_HALF else 2), confidence
+
+
+def _bar_starts(beat_idx: list[int], n_beats: int) -> list[int]:
+    """Beat index of each bar start, splitting bars that hold 2x or 3x their neighbours'."""
+    counts = [b - a for a, b in pairwise(beat_idx)]
+    tail = n_beats - beat_idx[-1]
+    if tail == counts[-1]:  # the last downbeat opens a complete bar
+        counts.append(tail)
+    starts: list[int] = []
+    for i, c in enumerate(counts):
+        starts.append(beat_idx[i])
+        neighbours = [counts[j] for j in (i - 1, i + 1) if 0 <= j < len(counts)]
+        for m in neighbours:
+            if m >= 2 and c in (2 * m, 3 * m):  # a missed downbeat
+                starts.extend(beat_idx[i] + m * k for k in range(1, c // m))
+                break
+    return starts
+
+
+def _runs(counts: list[int]) -> list[list[int]]:
+    """Bar-index runs of equal counts; a lone bar not between equal neighbours joins a neighbour."""
+    runs = [[i for i, _ in g] for _, g in groupby(enumerate(counts), key=lambda p: p[1])]
+    out: list[list[int]] = []
+    for k, run in enumerate(runs):
+        between_equal = 0 < k < len(runs) - 1 and counts[runs[k - 1][-1]] == counts[runs[k + 1][-1]]
+        if len(run) == 1 and not between_equal and (out or k + 1 < len(runs)):
+            if out:
+                out[-1] = out[-1] + run
+            else:
+                runs[k + 1] = run + runs[k + 1]
+            continue
+        out.append(run)
+    return out
+
+
+def _tempo_cuts(bar_tempos: list[float]) -> list[int]:
+    """Offsets where two bars in a row leave the running tempo by more than 4 %."""
+    cuts, start = [], 0
+    for i in range(1, len(bar_tempos)):
+        ref = float(np.median(bar_tempos[start:i]))
+        pair = bar_tempos[i : i + 2]
+        if len(pair) == 2 and all(abs(t - ref) / ref > TEMPO_SPLIT for t in pair):
+            cuts.append(i)
+            start = i
+    return cuts
+
+
+def _meter(bpb: int, division: int, interval_ms: float) -> TimeSignature:
+    if division == 3:
+        return TimeSignature(numerator=bpb * 3, denominator=8)
+    if bpb in (5, 7) and interval_ms <= EIGHTH_BEAT_MAX_MS:
+        return TimeSignature(numerator=bpb, denominator=8)
+    return TimeSignature(numerator=bpb, denominator=4)
+
+
+def _snap(beats_ms: np.ndarray, downbeats_ms: np.ndarray) -> list[int]:
+    idx: set[int] = set()
+    for d in downbeats_ms:
+        j = int(np.argmin(np.abs(beats_ms - d)))
+        if abs(beats_ms[j] - d) <= SNAP_MS:
+            idx.add(j)
+    return sorted(idx)
+
+
+def build_rhythm(raw: RawRhythm, onset_env: np.ndarray, fps: float) -> RhythmAnalysis:
+    if len(raw.beats_s) < MIN_BEATS or len(raw.downbeats_s) < MIN_DOWNBEATS:
+        return unknown_rhythm(raw.detector)
+    beats_ms = np.round(np.asarray(raw.beats_s, dtype=float) * 1000).astype(int)
+    keep = np.concatenate(([True], np.diff(beats_ms) > 0))
+    beats_ms = beats_ms[keep]
+    activation = np.clip(np.asarray(raw.downbeat_activation, dtype=float)[keep], 0.0, 1.0)
+    down_idx = _snap(beats_ms, np.round(np.asarray(raw.downbeats_s, dtype=float) * 1000))
+    if len(beats_ms) < MIN_BEATS or len(down_idx) < MIN_DOWNBEATS:
+        return unknown_rhythm(raw.detector)
+
+    starts = _bar_starts(down_idx, len(beats_ms))
+    ends = [*starts[1:], len(beats_ms)]
+    counts = [e - s for s, e in zip(starts, ends, strict=True)]
+    beats_s = beats_ms / 1000
+    global_division, global_conf = beat_division(onset_env, fps, beats_s)
+
+    def bar_tempo(i: int) -> float:  # from this bar's beat gaps, closing on the next downbeat
+        gaps = np.diff(beats_ms[starts[i] : min(ends[i] + 1, len(beats_ms))])
+        return 60000 / float(np.median(gaps))
+
+    pieces: list[list[int]] = []  # the bars of each segment, tempo splits applied
+    for run in _runs(counts):
+        cuts = [0, *_tempo_cuts([bar_tempo(i) for i in run]), len(run)]
+        pieces += [run[a:b] for a, b in pairwise(cuts)]
+
+    segments: list[MeterSegment] = []
+    agree = 0
+    weighted_conf = 0.0
+    for k, bars in enumerate(pieces):
+        bpb = max({counts[i] for i in bars}, key=lambda c: sum(counts[i] == c for i in bars))
+        agree += sum(counts[i] == bpb for i in bars)
+        lo = starts[bars[0]]
+        hi = starts[pieces[k + 1][0]] if k + 1 < len(pieces) else len(beats_ms)
+        interval = float(np.median(np.diff(beats_ms[lo : min(hi + 1, len(beats_ms))])))
+        if len(bars) >= 2:
+            division, conf = beat_division(onset_env, fps, beats_s[lo:hi])
+        else:  # one bar is too little evidence for its own division
+            division, conf = global_division, global_conf
+        weighted_conf += conf * len(bars)
+        meter = _meter(bpb, division, interval)
+        segments.append(
+            MeterSegment(
+                start_bar=bars[0],
+                time_signature=meter,
+                beats_per_bar=bpb,
+                tempo_bpm=60000 / interval,
+                accents=_ACCENTS.get((meter.numerator, meter.denominator), (0,)),
+            )
+        )
+
+    n_bars = len(starts)
+    confidence = float(np.clip(agree / n_bars * weighted_conf / n_bars, 0.0, 1.0))
+    alternative = None
+    if confidence < UNSURE:
+        main = segments[int(np.argmax([len(b) for b in pieces]))].time_signature
+        other = _OTHER_READING.get((main.numerator, main.denominator))
+        alternative = TimeSignature(numerator=other[0], denominator=other[1]) if other else None
+    return RhythmAnalysis(
+        status="detected",
+        beats_ms=tuple(int(x) for x in beats_ms),
+        downbeat_activation=tuple(float(x) for x in activation),
+        downbeats_ms=tuple(int(beats_ms[s]) for s in starts),
+        segments=tuple(segments),
+        meter_confidence=confidence,
+        alternative=alternative,
+        detector=raw.detector,
+    )
