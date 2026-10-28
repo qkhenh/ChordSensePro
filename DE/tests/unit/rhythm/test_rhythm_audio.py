@@ -8,7 +8,13 @@ import numpy as np
 import pytest
 
 from src.analysis_contract.models import SectionLabel, TimeSignature
-from tests.support.rhythm_audio import CHORDS, SyntheticSong, synth
+from tests.support.rhythm_audio import (
+    CHORDS,
+    PREROLL_CHORD,
+    PROGRESSIONS,
+    SyntheticSong,
+    synth,
+)
 
 NAMES = [
     "4_4",
@@ -177,15 +183,56 @@ def _chord_at(song: SyntheticSong, start_ms: float, end_ms: float) -> int:
     return int(np.argmax(power))
 
 
+def expected_chords(song: SyntheticSong) -> list[int]:
+    """Per bar, the chord its section's progression gives it (from the answers alone)."""
+    out: list[int] = []
+    for start, end, label in song.sections:
+        bars = [d for d in song.downbeats_ms if start <= d < end]
+        progression = PROGRESSIONS[label]
+        out += [progression[i % len(progression)] for i in range(len(bars))]
+    return out
+
+
 @pytest.mark.parametrize("name", SOUNDING)
-def test_sections_are_contiguous_and_the_pad_changes_at_each_boundary(name: str) -> None:
+def test_sections_are_contiguous(name: str) -> None:
     song = cached(name)  # type: ignore[arg-type]
     secs = song.sections
     assert secs[0][0] == 0
     assert all(a[1] == b[0] for a, b in pairwise(secs))
     assert abs(secs[-1][1] - len(song.samples) * 1000 / song.sr) < 2
     assert all(isinstance(s[2], SectionLabel) for s in secs)
-    for k, (start, end, _) in enumerate(secs):
-        assert _chord_at(song, start + 300, min(end - 300, start + 1500)) == k % len(CHORDS)
-    for a, b in pairwise(secs):
-        assert _chord_at(song, a[1] - 1200, a[1] - 300) != _chord_at(song, b[0] + 300, b[0] + 1200)
+
+
+def check_chords(song: SyntheticSong) -> None:
+    """Raise AssertionError unless each bar's two halves sound its progression chord and the
+    chord changes on every downbeat."""
+    expected = expected_chords(song)
+    assert len(expected) == len(song.downbeats_ms)
+    ends = [*song.downbeats_ms[1:], song.sections[-1][1]]
+    for bar, (a, b) in enumerate(zip(song.downbeats_ms, ends, strict=True)):
+        mid = (a + b) / 2
+        assert _chord_at(song, a + 150, mid - 100) == expected[bar], (bar, "first half")
+        assert _chord_at(song, mid + 100, b - 150) == expected[bar], (bar, "second half")
+        if bar:
+            assert expected[bar] != expected[bar - 1], (bar, "no change on the downbeat")
+
+
+@pytest.mark.parametrize("name", SOUNDING)
+def test_the_pad_changes_chord_on_every_downbeat_and_never_mid_bar(name: str) -> None:
+    check_chords(cached(name))  # type: ignore[arg-type]
+
+
+def test_drumless_pre_roll_holds_one_chord() -> None:
+    song = cached("drumless_intro_4_4")
+    for a in range(500, 7000, 1500):
+        assert _chord_at(song, a, a + 1000) == PREROLL_CHORD
+    assert expected_chords(song)[0] != PREROLL_CHORD
+
+
+@pytest.mark.parametrize("name", ["4_4", "3_4", "meter_change"])
+def test_wrong_bar_lines_are_caught_by_the_chords(name: str) -> None:
+    song = cached(name)  # type: ignore[arg-type]
+    beats = song.beats_ms  # every bar line moved two beats late
+    late = [beats[beats.index(d) + 2] for d in song.downbeats_ms[:-1]]
+    with pytest.raises(AssertionError):
+        check_chords(replace(song, downbeats_ms=late))

@@ -1,8 +1,13 @@
 """Synthetic songs whose beats, downbeats, meters and sections are known exactly.
 
 Each song is drums (kick on every downbeat, snare on secondary accents, hi-hat on
-every subdivision) over a sustained chord pad that changes at section boundaries,
-so an onset-based analysis can hear the meter.
+every subdivision) over a sustained chord pad, so an onset-based analysis can hear the
+meter. The pad changes chord on every downbeat, as harmony does in real music (the main
+downbeat cue a music-trained model learns): each section label cycles its own 2-4 chord
+progression (``PROGRESSIONS``, indices into ``CHORDS``) from its first bar, and a progression's
+first chord appears in no other progression, so the chord also changes at every section
+boundary. The pad-only pre-roll of ``drumless_intro_4_4`` has no beats, so it holds one chord
+(``PREROLL_CHORD``).
 
 ``beats_ms`` is the tracked beat: the quarter note for x/4, the dotted quarter for
 6/8 and 12/8 (2 and 4 beats per bar, 3 hi-hats per beat) and the eighth note for
@@ -88,7 +93,22 @@ _SHORT_PLAN = [
     (SectionLabel.OUTRO, None),
 ]
 _PREROLL_MS = 8000
-CHORDS = [(220.0, 277.18, 329.63), (196.0, 246.94, 293.66), (174.61, 220.0, 261.63)]
+CHORDS = [
+    (220.0, 277.18, 329.63),  # 0 A
+    (196.0, 246.94, 293.66),  # 1 G
+    (174.61, 220.0, 261.63),  # 2 F
+    (261.63, 329.63, 392.0),  # 3 C
+    (293.66, 349.23, 440.0),  # 4 Dm
+    (164.81, 196.0, 246.94),  # 5 Em
+    (233.08, 293.66, 349.23),  # 6 Bb
+]
+PROGRESSIONS: dict[SectionLabel, tuple[int, ...]] = {
+    SectionLabel.INTRO: (5, 1),
+    SectionLabel.VERSE: (0, 1, 2, 1),
+    SectionLabel.CHORUS: (3, 2, 4, 1),
+    SectionLabel.OUTRO: (6, 2),
+}
+PREROLL_CHORD = 4
 
 
 def _plan(name: str) -> tuple[list[_Bar], list[tuple[SectionLabel, int | None]], int]:
@@ -149,15 +169,19 @@ def _mix(out: np.ndarray, clip: np.ndarray, at_s: float) -> None:
         out[i:j] += clip[: j - i]
 
 
-def _pad(total: int, boundaries_ms: list[int]) -> np.ndarray:
-    """Sustained triads, crossfaded over 100 ms at each boundary, faded in at the start."""
+def _pad(total: int, changes: list[tuple[float, int]]) -> np.ndarray:
+    """Sustained triads (``(start_ms, chord index)`` each, the first from 0), crossfaded over
+    100 ms at each change, faded in at the start."""
     t = np.arange(total) / SR
     pad = np.zeros(total)
-    edges = [0, *boundaries_ms, total * 1000 // SR + 1]
-    for k, (a, b) in enumerate(pairwise(edges)):
-        tone = sum(np.sin(2 * np.pi * f * t) for f in CHORDS[k % len(CHORDS)]) / 3
-        gate = np.clip((t * 1000 - a) / 100 + 0.5, 0, 1) * np.clip((b - t * 1000) / 100 + 0.5, 0, 1)
-        pad += 0.08 * tone * gate
+    edges = [0.0, *(c[0] for c in changes[1:]), total * 1000 / SR + 1]
+    for (a, b), (_, chord) in zip(pairwise(edges), changes, strict=True):
+        lo, hi = max(int((a - 60) * SR / 1000), 0), min(int((b + 60) * SR / 1000) + 1, total)
+        ts = t[lo:hi]
+        tone = sum(np.sin(2 * np.pi * f * ts) for f in CHORDS[chord]) / 3
+        ms = ts * 1000
+        gate = np.clip((ms - a) / 100 + 0.5, 0, 1) * np.clip((b - ms) / 100 + 0.5, 0, 1)
+        pad[lo:hi] += 0.08 * tone * gate
     return pad * np.clip(t / 0.5, 0, 1)
 
 
@@ -198,16 +222,24 @@ def synth(name: SongName, seed: int = 0) -> SyntheticSong:
     end_ms = round(total * 1000 / SR)
 
     sections: list[tuple[int, int, SectionLabel]] = []
+    chords: list[tuple[float, int]] = []  # (start_ms, chord): one per bar, plus the pre-roll's
     bar_i = 0
     if preroll:
         sections.append((0, preroll, SectionLabel.INTRO))
+        chords.append((0.0, PREROLL_CHORD))
     for label, count in plan:
         start = round(bar_starts_ms[bar_i]) if bar_i or preroll else 0
+        first = bar_i
         bar_i = len(bars) if count is None else bar_i + count
         stop = end_ms if bar_i >= len(bars) else round(bar_starts_ms[bar_i])
         sections.append((0 if not sections else start, stop, label))
+        progression = PROGRESSIONS[label]
+        chords += [
+            (bar_starts_ms[b], progression[(b - first) % len(progression)])
+            for b in range(first, min(bar_i, len(bars)))
+        ]
 
-    out = _pad(total, [s[1] for s in sections[:-1]])
+    out = _pad(total, chords)
     for at_ms, clip in drums:
         _mix(out, clip, at_ms / 1000)
     out /= max(1.0, float(np.abs(out).max()))  # never clip when written as PCM
