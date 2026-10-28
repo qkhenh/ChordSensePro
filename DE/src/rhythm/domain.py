@@ -20,3 +20,21 @@ class BeatModel(Protocol):
     name: str
 
     def track(self, audio_path: str) -> RawRhythm: ...
+
+
+@dataclass(frozen=True)
+class RawSection:
+    """One labelled stretch as a structure model reports it, in seconds."""
+
+    start_s: float
+    end_s: float
+    label: str
+    confidence: float | None
+
+
+class StructureModel(Protocol):
+    name: str
+
+    def segment(
+        self, audio_path: str, beats_s: np.ndarray, downbeats_s: np.ndarray
+    ) -> list[RawSection]: ...
