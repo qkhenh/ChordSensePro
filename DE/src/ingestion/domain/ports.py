@@ -14,6 +14,7 @@ from src.analysis_contract.models import (
     EventOverride,
     JobProgress,
     PlaybackSource,
+    RhythmEdits,
     SourceKind,
 )
 from src.ingestion.domain.job import Job
@@ -78,6 +79,21 @@ class ChartRepository(Protocol):
 
         Bumps ``version`` and ``updated_at``. None when the version moved on, the chart is
         someone else's or it does not exist (the caller reads the chart first to tell them apart).
+        """
+        ...
+
+    async def replace_rhythm_edits(
+        self,
+        chart_id: UUID,
+        owner_id: UUID,
+        *,
+        expected_version: int,
+        edits: RhythmEdits | None,
+        now: datetime,
+    ) -> Chart | None:
+        """Swap the person's rhythm edits (None = back to the AI) under the same version lock.
+
+        Chord and rhythm saves share ``version``. Same None contract as ``replace_overrides``.
         """
         ...
 

@@ -120,6 +120,7 @@ charts = Table(
     Column("metadata", JSONB, nullable=False),
     Column("ai_events", JSONB, nullable=False),
     Column("overrides", JSONB, nullable=False, server_default=text("'[]'::jsonb")),
+    Column("rhythm_edits", JSONB),
     Column("is_customized", Boolean, nullable=False, server_default=text("false")),
     Column(
         "forked_from",

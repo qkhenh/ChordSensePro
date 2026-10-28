@@ -541,6 +541,15 @@ export interface components {
             tempo_scale: 0.5 | 1 | 2;
         };
         /**
+         * RhythmPatch
+         * @description A person's rhythm corrections (None = back to the AI), applied on ``base_version``.
+         */
+        RhythmPatch: {
+            /** Base Version */
+            base_version: number;
+            edits: components["schemas"]["RhythmEdits"] | null;
+        };
+        /**
          * Role
          * @description The eight roles of NFR-10. ``GUEST`` is anonymous and never stored.
          * @enum {string}

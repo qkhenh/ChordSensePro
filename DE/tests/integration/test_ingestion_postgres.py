@@ -17,6 +17,7 @@ from src.analysis_contract.models import (
     JobError,
     JobStage,
     JobState,
+    RhythmEdits,
     SourceKind,
 )
 from src.identity.infrastructure.postgres import PgUserRepository
@@ -167,6 +168,31 @@ class TestPgChartRepository:
         assert await repo.get(chart.id, owner.id) == chart
         assert await repo.get(chart.id, uuid4()) is None
         assert await repo.get(uuid4(), owner.id) is None
+
+    async def test_rhythm_edits_round_trip_and_refuse_a_stale_version(self, engine, owner):
+        repo = PgChartRepository(engine)
+        chart = build_chart(queued_job(owner), RESULT, now=NOW)
+        await repo.add(chart)
+        edits = RhythmEdits(shift_beats=2, tempo_scale=2)
+
+        saved = await repo.replace_rhythm_edits(
+            chart.id, owner.id, expected_version=1, edits=edits, now=NOW
+        )
+        assert saved is not None
+        assert (saved.version, saved.is_customized) == (2, True)
+        assert (await repo.get(chart.id, owner.id)).rhythm_edits == edits
+        stale = await repo.replace_rhythm_edits(
+            chart.id, owner.id, expected_version=1, edits=None, now=NOW
+        )
+        assert stale is None
+        stranger = await repo.replace_rhythm_edits(
+            chart.id, uuid4(), expected_version=2, edits=None, now=NOW
+        )
+        assert stranger is None
+        reset = await repo.replace_rhythm_edits(
+            chart.id, owner.id, expected_version=2, edits=None, now=NOW
+        )
+        assert (reset.rhythm_edits, reset.is_customized) == (None, False)
 
     async def test_deleting_the_owner_removes_the_chart(self, engine, owner):
         repo = PgChartRepository(engine)

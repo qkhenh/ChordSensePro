@@ -4,7 +4,7 @@ from dataclasses import replace
 from datetime import datetime
 from uuid import UUID
 
-from src.analysis_contract.models import AnalysisResult, Chart, EventOverride, JobState
+from src.analysis_contract.models import AnalysisResult, Chart, EventOverride, JobState, RhythmEdits
 from src.ingestion.domain.job import Job
 from src.ingestion.domain.ports import ChartSummary
 
@@ -82,7 +82,30 @@ class InMemoryChartRepository:
         updated = chart.model_copy(
             update={
                 "overrides": overrides,
-                "is_customized": bool(overrides),
+                "is_customized": bool(overrides) or chart.rhythm_edits is not None,
+                "version": chart.version + 1,
+                "updated_at": now,
+            }
+        )
+        self._charts[chart_id] = updated
+        return updated
+
+    async def replace_rhythm_edits(
+        self,
+        chart_id: UUID,
+        owner_id: UUID,
+        *,
+        expected_version: int,
+        edits: RhythmEdits | None,
+        now: datetime,
+    ) -> Chart | None:
+        chart = await self.get(chart_id, owner_id)
+        if chart is None or chart.version != expected_version:
+            return None
+        updated = chart.model_copy(
+            update={
+                "rhythm_edits": edits,
+                "is_customized": bool(chart.overrides) or edits is not None,
                 "version": chart.version + 1,
                 "updated_at": now,
             }

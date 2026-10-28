@@ -13,10 +13,17 @@ from fastapi.responses import StreamingResponse
 
 from src.analysis_contract.models import Chart, EventOverride
 from src.analysis_contract.overrides import OverlapError, apply_overrides
+from src.analysis_contract.rhythm_edit_checks import check_rhythm_edits
 from src.api.deps import ContainerDep, CurrentUser, IngestionDep, MediaUser
 from src.api.errors import error_response
 from src.api.ranges import UNSATISFIABLE, parse_range
-from src.api.schemas import AudioTicketOut, ChartPage, ChartSummaryOut, EventsPatch
+from src.api.schemas import (
+    AudioTicketOut,
+    ChartPage,
+    ChartSummaryOut,
+    EventsPatch,
+    RhythmPatch,
+)
 from src.identity.domain.errors import Forbidden
 from src.identity.domain.models import PRO_ROLES
 
@@ -122,6 +129,44 @@ async def patch_events(
         user.id,
         expected_version=body.base_version,
         overrides=tuple(body.overrides),
+        now=datetime.now(UTC),
+    )
+    if saved is None:  # lost a race with another save between the read and the swap
+        latest = await c.charts.get(chart_id, user.id)
+        return error_response(
+            409,
+            "version_conflict",
+            "The chart was changed elsewhere",
+            version=latest.version if latest else chart.version,
+        )
+    return saved
+
+
+@router.patch("/{chart_id}/rhythm", response_model=Chart)
+async def patch_rhythm(
+    chart_id: UUID, body: RhythmPatch, user: CurrentUser, c: IngestionDep
+) -> Chart | Response:
+    if user.role not in PRO_ROLES:  # a Free person keeps the edit on this device
+        raise Forbidden
+    chart = await c.charts.get(chart_id, user.id)
+    if chart is None:
+        raise HTTPException(404, "Chart not found")
+    if chart.rhythm_edits == body.edits:
+        return chart  # a replay of what is already stored
+    if body.base_version != chart.version:
+        return error_response(
+            409, "version_conflict", "The chart was changed elsewhere", version=chart.version
+        )
+    try:
+        Chart.model_validate(chart.model_dump() | {"rhythm_edits": body.edits})
+        check_rhythm_edits(chart.metadata, body.edits)
+    except ValueError as exc:
+        raise _as_unprocessable("edits", str(exc)) from None
+    saved = await c.charts.replace_rhythm_edits(
+        chart_id,
+        user.id,
+        expected_version=body.base_version,
+        edits=body.edits,
         now=datetime.now(UTC),
     )
     if saved is None:  # lost a race with another save between the read and the swap

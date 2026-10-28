@@ -1377,6 +1377,33 @@
         "title": "RhythmEdits",
         "type": "object"
       },
+      "RhythmPatch": {
+        "additionalProperties": false,
+        "description": "A person's rhythm corrections (None = back to the AI), applied on ``base_version``.",
+        "properties": {
+          "base_version": {
+            "minimum": 1,
+            "title": "Base Version",
+            "type": "integer"
+          },
+          "edits": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RhythmEdits"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "base_version",
+          "edits"
+        ],
+        "title": "RhythmPatch",
+        "type": "object"
+      },
       "Role": {
         "description": "The eight roles of NFR-10. ``GUEST`` is anonymous and never stored.",
         "enum": [

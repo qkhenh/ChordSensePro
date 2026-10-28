@@ -3,7 +3,7 @@
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import Float, Integer, cast, null, select, tuple_, update
+from sqlalchemy import Float, Integer, cast, func, null, or_, select, tuple_, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncEngine
 
@@ -14,6 +14,7 @@ from src.analysis_contract.models import (
     JobError,
     JobStage,
     JobState,
+    RhythmEdits,
     SourceKind,
 )
 from src.ingestion.domain.job import Job
@@ -116,6 +117,11 @@ class PgJobRepository:
             return (await conn.execute(stmt)).first() is not None
 
 
+def _rhythm_json(edits: RhythmEdits | None):
+    """JSON for the column; SQL NULL (not JSON null) when the person has no edits."""
+    return null() if edits is None else edits.model_dump(mode="json")
+
+
 class PgChartRepository:
     def __init__(self, engine: AsyncEngine) -> None:
         self._engine = engine
@@ -130,6 +136,7 @@ class PgChartRepository:
             metadata=chart.metadata.model_dump(mode="json"),
             ai_events=[e.model_dump(mode="json") for e in chart.ai_events],
             overrides=[o.model_dump(mode="json") for o in chart.overrides],
+            rhythm_edits=_rhythm_json(chart.rhythm_edits),
             is_customized=chart.is_customized,
             forked_from=chart.forked_from,
             content_hash=chart.source.content_hash,
@@ -200,7 +207,32 @@ class PgChartRepository:
             .where(c.id == chart_id, c.owner_id == owner_id, c.version == expected_version)
             .values(
                 overrides=[o.model_dump(mode="json") for o in overrides],
-                is_customized=bool(overrides),
+                is_customized=or_(bool(overrides), c.rhythm_edits.isnot(None)),
+                version=expected_version + 1,
+                updated_at=now,
+            )
+            .returning(c.id)
+        )
+        async with self._engine.begin() as conn:
+            swapped = (await conn.execute(stmt)).first()
+        return await self.get(chart_id, owner_id) if swapped else None
+
+    async def replace_rhythm_edits(
+        self,
+        chart_id: UUID,
+        owner_id: UUID,
+        *,
+        expected_version: int,
+        edits: RhythmEdits | None,
+        now: datetime,
+    ) -> Chart | None:
+        c = charts.c
+        stmt = (
+            update(charts)
+            .where(c.id == chart_id, c.owner_id == owner_id, c.version == expected_version)
+            .values(
+                rhythm_edits=_rhythm_json(edits),
+                is_customized=or_(func.jsonb_array_length(c.overrides) > 0, edits is not None),
                 version=expected_version + 1,
                 updated_at=now,
             )
@@ -227,6 +259,7 @@ class PgChartRepository:
                 "metadata": data["metadata"],
                 "ai_events": data["ai_events"],
                 "overrides": data["overrides"],
+                "rhythm_edits": data["rhythm_edits"],
                 "is_customized": data["is_customized"],
                 "forked_from": data["forked_from"],
                 "version": data["version"],

@@ -5,7 +5,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
-from src.analysis_contract.models import EventOverride
+from src.analysis_contract.models import EventOverride, RhythmEdits
 from src.identity.application.quota import QuotaStatus, Tier
 from src.identity.application.tokens import TokenPair
 from src.identity.domain.models import Role, User
@@ -130,3 +130,10 @@ class EventsPatch(_Strict):
 
     base_version: int = Field(ge=1)
     overrides: list[EventOverride] = Field(max_length=2000)
+
+
+class RhythmPatch(_Strict):
+    """A person's rhythm corrections (None = back to the AI), applied on ``base_version``."""
+
+    base_version: int = Field(ge=1)
+    edits: RhythmEdits | None
