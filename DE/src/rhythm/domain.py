@@ -14,6 +14,7 @@ class RawRhythm:
     downbeats_s: np.ndarray
     downbeat_activation: np.ndarray  # per beat, 0..1
     detector: str
+    beat_activation: np.ndarray | None = None  # per beat, 0..1: how sure the model is of the beat
 
 
 class BeatModel(Protocol):

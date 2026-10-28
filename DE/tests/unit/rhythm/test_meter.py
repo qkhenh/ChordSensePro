@@ -252,3 +252,40 @@ def test_unsure_four_four_offers_twelve_eight():
     beats, downs = _grid([4] * 8, 0.6)
     out = build_rhythm(_raw(beats, downs), np.zeros(2000), FPS)
     assert out.segments[0].time_signature == _ts(4, 4) and out.alternative == _ts(12, 8)
+
+
+def test_jittery_division_is_simple_with_compound_alternative():
+    beats, downs = _grid([4] * 8, 0.6)
+    env = np.zeros(int((beats[-1] + 2) * FPS))
+    for b in beats:  # thirds only a little above halves: confidence 0.17
+        env[round(b * FPS)] = 1.0
+        env[round((b + 0.3) * FPS)] = 0.5
+        env[round((b + 0.2) * FPS)] = env[round((b + 0.4) * FPS)] = 0.6
+    division, confidence = beat_division(env, FPS, beats)
+    assert division == 3 and confidence < 0.25
+    out = build_rhythm(_raw(beats, downs), env, FPS)
+    assert out.segments[0].time_signature == _ts(4, 4)
+    assert out.meter_confidence <= 0.5
+    assert out.alternative == _ts(12, 8)
+
+
+def test_bars_before_the_confident_start_are_dropped():
+    beats, downs = _grid([4] * 8, 0.6)
+    out = build_rhythm(_raw(beats, downs), _env(beats, 0.6, 2), FPS, confident_from_s=downs[2])
+    assert out.downbeats_ms[0] == round(downs[2] * 1000) == out.beats_ms[0]
+    assert len(out.downbeats_ms) == 6 and len(out.beats_ms) == 24
+    assert len(out.downbeat_activation) == 24
+
+
+def test_bar_length_alternative_lowers_confidence():
+    beats, downs = _grid([4] * 8, 0.6)
+    out = build_rhythm(_raw(beats, downs), _env(beats, 0.6, 2), FPS, alternative_beats_per_bar=2)
+    assert out.segments[0].time_signature == _ts(4, 4)
+    assert out.meter_confidence <= 0.5 and out.alternative == _ts(2, 4)
+
+
+def test_weak_bar_contrast_lowers_confidence():
+    beats, downs = _grid([4] * 8, 0.6)
+    sure = build_rhythm(_raw(beats, downs), _env(beats, 0.6, 2), FPS, contrast=0.9)
+    weak = build_rhythm(_raw(beats, downs), _env(beats, 0.6, 2), FPS, contrast=0.3)
+    assert sure.meter_confidence >= 0.75 > weak.meter_confidence

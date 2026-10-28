@@ -5,14 +5,15 @@
     rtk uv run python scripts/eval_rhythm.py --model beat_this --structure allin1 --audio-dir <dir>
 
 Every ``<name>.wav`` in ``--audio-dir`` that has a ``<name>.answers.json`` beside it (see
-``scripts/gen_rhythm_audio.py``) is run through ``BeatModel.track`` + ``build_rhythm`` (and
+``scripts/gen_rhythm_audio.py``) is run through ``BeatModel.track`` + ``decode_rhythm`` (and
 ``StructureModel.segment`` + ``to_sections``). Per song it prints: meter right/wrong,
-downbeat F-measure (70 ms), tempo error %, section boundary hit rate (3 s) and seconds.
+downbeat F-measure (70 ms), tempo error %, section boundary hit rate (3 s) and seconds, then
+a PASS/FAIL table for the Task 20 gates (``song_gate``).
 
 ``--reference`` (or ``RHYTHM_REFERENCE_AUDIO``) also checks the owner's reference song
 "Đại lộ mặt trời": 4/4, 114 ± 1 BPM, a downbeat within 70 ms of 16.840 s (owner-approved
-2026-10-28, replacing 17.000 s), and what the rhythm looks like before the main part (a
-drumless intro and a pickup: bars there only where the model is confident).
+2026-10-28, replacing 17.000 s), one meter segment, and what the rhythm looks like before the
+main part (a drumless intro and a pickup: bars there only where the model is confident).
 
 The model wrappers below are throwaway spike code; the production adapters live in
 ``src/rhythm/infrastructure`` (Task 7). Product code never imports this script.
@@ -33,8 +34,8 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).parents[1]))
 
 from src.analysis_contract.models import RhythmAnalysis, SongSection
+from src.rhythm.decoder import decode_rhythm
 from src.rhythm.domain import BeatModel, RawRhythm, RawSection, StructureModel
-from src.rhythm.meter import build_rhythm
 from src.rhythm.sections import to_sections
 
 DOWNBEAT_WINDOW_MS = 70
@@ -45,6 +46,16 @@ REFERENCE_METER = (4, 4)
 REFERENCE_BPM = 114.0
 REFERENCE_BPM_TOLERANCE = 1.0
 REFERENCE_DOWNBEAT_MS = 16840  # first downbeat of the main part
+REFERENCE_SEGMENTS = 1
+
+# Task 20 gates on the synthetic songs.
+GATE_DOWNBEAT_F = 0.9
+SIMPLE_GATE_SONGS = ("4_4", "3_4", "meter_change", "tempo_change")  # right meter per segment
+COMPOUND_GATE_SONGS = ("6_8", "12_8", "7_8")  # right, unsure with the right alternative, unknown
+UNSURE_CONFIDENCE = 0.75  # a wrong meter at or above this confidence is "confidently wrong"
+DRUMLESS_SONG = "drumless_intro_4_4"
+DRUMLESS_FIRST_BAR_MS = 7930  # no bars in the 8 s pad-only intro
+SILENT_SONG = "silence"
 
 
 def _sigmoid(x: np.ndarray) -> np.ndarray:
@@ -105,6 +116,7 @@ class BeatThisModel:
             downbeats_s=_refine(np.asarray(downbeats, dtype=float), down_l, self.fps),
             downbeat_activation=_activation_at(_sigmoid(down_l), self.fps, beats),
             detector=self.name,
+            beat_activation=_activation_at(_sigmoid(beat_l), self.fps, beats),
         )
 
 
@@ -140,11 +152,13 @@ class AllInOneModel:
         r = self._result(audio_path)
         beats = np.asarray(r.beats, dtype=float)
         prob = np.asarray(r.activations["downbeat"], dtype=float)
+        beat_prob = np.asarray(r.activations["beat"], dtype=float)
         return RawRhythm(
             beats_s=beats,
             downbeats_s=np.asarray(r.downbeats, dtype=float),
             downbeat_activation=_activation_at(prob, float(r.activation_fps), beats),
             detector=self.name,
+            beat_activation=_activation_at(beat_prob, float(r.activation_fps), beats),
         )
 
     def segment(
@@ -179,8 +193,8 @@ def duration_ms(audio_path: str) -> int:
 
 
 def to_rhythm(raw: RawRhythm, onset_env: np.ndarray, fps: float) -> RhythmAnalysis:
-    """Model output -> contract rhythm; any decoding step goes here, for every model alike."""
-    return build_rhythm(raw, onset_env, fps)
+    """Model output -> contract rhythm; the same bar decoder for every model."""
+    return decode_rhythm(raw, onset_env, fps)
 
 
 @dataclass
@@ -313,6 +327,50 @@ def describe_meters(rhythm: RhythmAnalysis) -> str:
     )
 
 
+def _meter_name(ts) -> str:
+    return "-" if ts is None else f"{ts.numerator}/{ts.denominator}"
+
+
+def song_gate(
+    name: str, answers: dict, rhythm: RhythmAnalysis, ok: bool, down_f: float
+) -> tuple[str, bool] | None:
+    """(rule, passed) for a song the Task 20 gates name, else None."""
+    if name in SIMPLE_GATE_SONGS:
+        rule = f"right meter per segment, downbeat F >= {GATE_DOWNBEAT_F}"
+        return rule, ok and down_f >= GATE_DOWNBEAT_F
+    if name in COMPOUND_GATE_SONGS:
+        truth = answers["meters"][0]
+        alt = rhythm.alternative
+        unsure_right = (
+            rhythm.status == "detected"
+            and rhythm.meter_confidence < UNSURE_CONFIDENCE
+            and alt is not None
+            and (alt.numerator, alt.denominator) == (truth["numerator"], truth["denominator"])
+        )
+        rule = f"right, or confidence < {UNSURE_CONFIDENCE} with the right alternative, or unknown"
+        return rule, ok or unsure_right or rhythm.status == "unknown"
+    if name == DRUMLESS_SONG:
+        first = min(rhythm.downbeats_ms, default=None)
+        rule = f"detected, no bars before {DRUMLESS_FIRST_BAR_MS / 1000:.2f} s"
+        return rule, first is not None and first >= DRUMLESS_FIRST_BAR_MS
+    if name == SILENT_SONG:
+        return "unknown", rhythm.status == "unknown"
+    return None
+
+
+def print_gates(rows: list[dict]) -> None:
+    print(f"\n{'song':<20} {'meter':<24} {'conf':>5} {'alt':>5} {'downF':>6} {'bars at':>8}  gate")
+    for r in rows:
+        if r["gate"] is None:
+            continue
+        first = "-" if r["first_bar_ms"] is None else f"{r['first_bar_ms'] / 1000:.2f}s"
+        verdict = "PASS" if r["gate_pass"] else "FAIL"
+        print(
+            f"{r['song']:<20} {r['meters'][:24]:<24} {r['meter_confidence']:>5.2f} "
+            f"{r['alternative']:>5} {r['downbeat_f']:>6.3f} {first:>8}  {verdict} ({r['gate']})"
+        )
+
+
 def evaluate_dir(audio_dir: Path, beats: BeatModel, structure: StructureModel | None) -> list:
     rows = []
     header = (
@@ -336,6 +394,7 @@ def evaluate_dir(audio_dir: Path, beats: BeatModel, structure: StructureModel | 
         hits, total = section_hits(answers, run.sections) if structure else (0, 0)
         sect = f"{hits}/{total}" if structure else "-"
         tempo_s = "-" if tempo is None else f"{tempo:.2f}"
+        gate = song_gate(name, answers, run.rhythm, ok, down_f)
         print(
             f"{name:<20} {'right' if ok else 'WRONG':<6} {down_f:>6.3f} {tempo_s:>7} "
             f"{sect:>6} {run.wall_s:>7.1f}  {describe_meters(run.rhythm)}"
@@ -350,9 +409,15 @@ def evaluate_dir(audio_dir: Path, beats: BeatModel, structure: StructureModel | 
                 "wall_s": round(run.wall_s, 2),
                 "cpu_s": round(run.cpu_s, 2),
                 "meters": describe_meters(run.rhythm),
+                "meter_confidence": round(run.rhythm.meter_confidence, 3),
+                "alternative": _meter_name(run.rhythm.alternative),
+                "first_bar_ms": min(run.rhythm.downbeats_ms, default=None),
+                "gate": None if gate is None else gate[0],
+                "gate_pass": None if gate is None else bool(gate[1]),
                 "sections": [(s.start_ms, s.label) for s in run.sections],
             }
         )
+    print_gates(rows)
     return rows
 
 
@@ -367,7 +432,10 @@ def check_reference(path: str, beats: BeatModel, structure: StructureModel | Non
     r = run.rhythm
     print(f"\nreference {Path(path).name}: {run.wall_s:.1f} s wall, {run.cpu_s:.1f} s CPU")
     print(f"  beat model {run.beat_s:.1f} s, structure {run.structure_s:.1f} s")
-    print(f"  status {r.status}; meters {describe_meters(r)}; confidence {r.meter_confidence:.2f}")
+    print(
+        f"  status {r.status}; meters {describe_meters(r)}; confidence {r.meter_confidence:.2f}; "
+        f"alternative {_meter_name(r.alternative)}"
+    )
     out: dict = {"wall_s": round(run.wall_s, 1), "cpu_s": round(run.cpu_s, 1), "status": r.status}
     if r.status != "detected":
         print("  FAIL: rhythm unknown")
@@ -379,6 +447,7 @@ def check_reference(path: str, beats: BeatModel, structure: StructureModel | Non
     downbeats = np.asarray(r.downbeats_ms)
     nearest = int(downbeats[np.argmin(np.abs(downbeats - REFERENCE_DOWNBEAT_MS))])
     downbeat_ok = abs(nearest - REFERENCE_DOWNBEAT_MS) <= DOWNBEAT_WINDOW_MS
+    segments_ok = len(r.segments) == REFERENCE_SEGMENTS
     before = REFERENCE_DOWNBEAT_MS - DOWNBEAT_WINDOW_MS
     raw_beats_before = int(np.sum(np.asarray(r.beats_ms) < before))
     model_downbeats_before = int(np.sum(run.raw.downbeats_s * 1000 < before))
@@ -394,6 +463,10 @@ def check_reference(path: str, beats: BeatModel, structure: StructureModel | Non
     print(f"  meter {meter[0]}/{meter[1]}: {'PASS' if meter_ok else 'FAIL'}")
     print(f"  tempo {main.tempo_bpm:.2f} BPM: {'PASS' if tempo_ok else 'FAIL'}")
     print(f"  nearest downbeat {nearest} ms: {'PASS' if downbeat_ok else 'FAIL'}")
+    print(f"  segments {len(r.segments)}: {'PASS' if segments_ok else 'FAIL'}")
+    print(
+        f"  bars start at {r.downbeats_ms[0] / 1000:.3f} s, beats at {r.beats_ms[0] / 1000:.3f} s"
+    )
     print(
         f"  before {REFERENCE_DOWNBEAT_MS / 1000:.2f} s: {raw_beats_before} tracked beats, "
         f"{model_downbeats_before} model downbeats, {len(bars_before)} bars laid out "
@@ -415,8 +488,12 @@ def check_reference(path: str, beats: BeatModel, structure: StructureModel | Non
         "bars_before_main": bars_before,
         "bars_before_main_off_grid": off_grid,
         "meters": describe_meters(r),
+        "meter_confidence": round(r.meter_confidence, 3),
+        "alternative": _meter_name(r.alternative),
+        "segments": len(r.segments),
+        "first_bar_ms": int(r.downbeats_ms[0]),
         "sections": [(s.start_ms, s.label) for s in run.sections],
-        "pass": meter_ok and tempo_ok and downbeat_ok,
+        "pass": meter_ok and tempo_ok and downbeat_ok and segments_ok,
     }
 
 
@@ -440,9 +517,13 @@ def main(argv: list[str]) -> None:
     report: dict = {"model": beats.name, "structure": structure_name, "load_s": round(load_s, 1)}
     report["songs"] = rows
     report["all_meters_right"] = all(r["meter_right"] for r in rows)
+    gated = [r for r in rows if r["gate"] is not None]
+    report["all_gates_pass"] = bool(gated) and all(r["gate_pass"] for r in gated)
     print(f"all meters right: {report['all_meters_right']}")
+    print(f"all synthetic gates pass: {report['all_gates_pass']} ({len(gated)} songs gated)")
     if args.reference:
         report["reference"] = check_reference(args.reference, beats, structure)
+        print(f"reference gates pass: {report['reference']['pass']}")
     if args.json_out:
         args.json_out.write_text(json.dumps(report, indent=2))
 
