@@ -32,7 +32,135 @@
       "downbeats_ms": null
     },
     "model_version": "fixture-model-0.1",
-    "pipeline_version": "fixture-pipeline-0.1"
+    "pipeline_version": "fixture-pipeline-0.1",
+    "rhythm": {
+      "status": "detected",
+      "beats_ms": [
+        480,
+        1026,
+        1571,
+        2116,
+        2662,
+        3208,
+        3753,
+        4298,
+        4844,
+        5389,
+        5934,
+        6480,
+        7025,
+        7571,
+        8116,
+        8661,
+        9207,
+        9753,
+        10298,
+        10843,
+        11389,
+        11935,
+        12480,
+        13025,
+        13571,
+        14117,
+        14662,
+        15207,
+        15753,
+        16299,
+        16844,
+        17389
+      ],
+      "downbeat_activation": [
+        0.9,
+        0.1,
+        0.1,
+        0.1,
+        0.9,
+        0.1,
+        0.1,
+        0.1,
+        0.9,
+        0.1,
+        0.1,
+        0.1,
+        0.9,
+        0.1,
+        0.1,
+        0.1,
+        0.9,
+        0.1,
+        0.1,
+        0.1,
+        0.9,
+        0.1,
+        0.1,
+        0.1,
+        0.9,
+        0.1,
+        0.1,
+        0.1,
+        0.9,
+        0.1,
+        0.1,
+        0.1
+      ],
+      "downbeats_ms": [
+        480,
+        2662,
+        4844,
+        7025,
+        9207,
+        11389,
+        13571,
+        15753
+      ],
+      "segments": [
+        {
+          "start_bar": 0,
+          "time_signature": {
+            "numerator": 4,
+            "denominator": 4
+          },
+          "beats_per_bar": 4,
+          "tempo_bpm": 110.0,
+          "accents": [
+            0
+          ]
+        }
+      ],
+      "meter_confidence": 0.95,
+      "alternative": null,
+      "detector": "fixture"
+    },
+    "sections": [
+      {
+        "start_ms": 480,
+        "end_ms": 4844,
+        "label": "intro",
+        "number": null,
+        "confidence": 0.8
+      },
+      {
+        "start_ms": 4844,
+        "end_ms": 9207,
+        "label": "verse",
+        "number": 1,
+        "confidence": 0.8
+      },
+      {
+        "start_ms": 9207,
+        "end_ms": 13571,
+        "label": "chorus",
+        "number": 1,
+        "confidence": 0.8
+      },
+      {
+        "start_ms": 13571,
+        "end_ms": 17935,
+        "label": "outro",
+        "number": null,
+        "confidence": 0.8
+      }
+    ]
   },
   "ai_events": [
     {
@@ -209,6 +337,7 @@
       "event": null
     }
   ],
+  "rhythm_edits": null,
   "is_customized": true,
   "forked_from": "3ad3d15f-8154-5ed9-81c6-ede3cb25fdb1",
   "version": 3,

@@ -16,6 +16,8 @@ const meta: AnalysisMetadata = {
   },
   model_version: 'm',
   pipeline_version: 'p',
+  rhythm: null,
+  sections: [],
 }
 const grid = buildGrid(meta, []) // bars: 1000-3000, 3000-5000, …
 

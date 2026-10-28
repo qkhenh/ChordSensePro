@@ -24,6 +24,25 @@
             "minLength": 1,
             "title": "Pipeline Version",
             "type": "string"
+          },
+          "rhythm": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RhythmAnalysis"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "sections": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/SongSection"
+            },
+            "title": "Sections",
+            "type": "array"
           }
         },
         "required": [
@@ -92,8 +111,11 @@
             }
           },
           "schema_version": {
-            "const": "1.0",
-            "default": "1.0",
+            "default": "1.1",
+            "enum": [
+              "1.0",
+              "1.1"
+            ],
             "title": "Schema Version",
             "type": "string"
           },
@@ -146,7 +168,10 @@
             "$ref": "#/components/schemas/AnalysisMetadata"
           },
           "schema_version": {
-            "const": "1.0",
+            "enum": [
+              "1.0",
+              "1.1"
+            ],
             "title": "Schema Version",
             "type": "string"
           }
@@ -352,6 +377,17 @@
             "format": "uuid",
             "title": "Owner Id",
             "type": "string"
+          },
+          "rhythm_edits": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RhythmEdits"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
           },
           "source": {
             "$ref": "#/components/schemas/ChartSource"
@@ -944,6 +980,102 @@
         "title": "LoginRequest",
         "type": "object"
       },
+      "ManualGrid": {
+        "additionalProperties": false,
+        "description": "Only for ``status == \"unknown\"``: the person's tap and meter.",
+        "properties": {
+          "first_downbeat_ms": {
+            "minimum": 0,
+            "title": "First Downbeat Ms",
+            "type": "integer"
+          },
+          "tempo_bpm": {
+            "exclusiveMinimum": 0,
+            "maximum": 400,
+            "title": "Tempo Bpm",
+            "type": "number"
+          },
+          "time_signature": {
+            "$ref": "#/components/schemas/TimeSignature"
+          }
+        },
+        "required": [
+          "tempo_bpm",
+          "first_downbeat_ms",
+          "time_signature"
+        ],
+        "title": "ManualGrid",
+        "type": "object"
+      },
+      "MeterChange": {
+        "additionalProperties": false,
+        "properties": {
+          "at_ms": {
+            "minimum": 0,
+            "title": "At Ms",
+            "type": "integer"
+          },
+          "beats_per_bar": {
+            "maximum": 32,
+            "minimum": 1,
+            "title": "Beats Per Bar",
+            "type": "integer"
+          },
+          "time_signature": {
+            "$ref": "#/components/schemas/TimeSignature"
+          }
+        },
+        "required": [
+          "at_ms",
+          "time_signature",
+          "beats_per_bar"
+        ],
+        "title": "MeterChange",
+        "type": "object"
+      },
+      "MeterSegment": {
+        "additionalProperties": false,
+        "description": "A run of bars sharing one meter. ``beats_per_bar`` counts tracked beats (entries of\n``RhythmAnalysis.beats_ms``); ``accents`` are click positions in 1/denominator units.",
+        "properties": {
+          "accents": {
+            "items": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "title": "Accents",
+            "type": "array"
+          },
+          "beats_per_bar": {
+            "maximum": 32,
+            "minimum": 1,
+            "title": "Beats Per Bar",
+            "type": "integer"
+          },
+          "start_bar": {
+            "minimum": 0,
+            "title": "Start Bar",
+            "type": "integer"
+          },
+          "tempo_bpm": {
+            "exclusiveMinimum": 0,
+            "maximum": 400,
+            "title": "Tempo Bpm",
+            "type": "number"
+          },
+          "time_signature": {
+            "$ref": "#/components/schemas/TimeSignature"
+          }
+        },
+        "required": [
+          "start_bar",
+          "time_signature",
+          "beats_per_bar",
+          "tempo_bpm",
+          "accents"
+        ],
+        "title": "MeterSegment",
+        "type": "object"
+      },
       "OverrideOp": {
         "enum": [
           "set",
@@ -1099,6 +1231,152 @@
         "title": "RegisterRequest",
         "type": "object"
       },
+      "RhythmAnalysis": {
+        "additionalProperties": false,
+        "properties": {
+          "alternative": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TimeSignature"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "beats_ms": {
+            "items": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "title": "Beats Ms",
+            "type": "array"
+          },
+          "detector": {
+            "minLength": 1,
+            "title": "Detector",
+            "type": "string"
+          },
+          "downbeat_activation": {
+            "items": {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            "title": "Downbeat Activation",
+            "type": "array"
+          },
+          "downbeats_ms": {
+            "items": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "title": "Downbeats Ms",
+            "type": "array"
+          },
+          "meter_confidence": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Meter Confidence",
+            "type": "number"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/MeterSegment"
+            },
+            "title": "Segments",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "detected",
+              "unknown"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "beats_ms",
+          "downbeat_activation",
+          "downbeats_ms",
+          "segments",
+          "meter_confidence",
+          "detector"
+        ],
+        "title": "RhythmAnalysis",
+        "type": "object"
+      },
+      "RhythmEdits": {
+        "additionalProperties": false,
+        "properties": {
+          "manual_grid": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ManualGrid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "meter": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TimeSignature"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "meter_changes": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/MeterChange"
+            },
+            "title": "Meter Changes",
+            "type": "array"
+          },
+          "sections": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SongSection"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Sections"
+          },
+          "shift_beats": {
+            "default": 0,
+            "maximum": 16,
+            "minimum": -16,
+            "title": "Shift Beats",
+            "type": "integer"
+          },
+          "tempo_scale": {
+            "default": 1,
+            "enum": [
+              0.5,
+              1,
+              2
+            ],
+            "title": "Tempo Scale"
+          }
+        },
+        "title": "RhythmEdits",
+        "type": "object"
+      },
       "Role": {
         "description": "The eight roles of NFR-10. ``GUEST`` is anonymous and never stored.",
         "enum": [
@@ -1132,6 +1410,71 @@
         ],
         "title": "RootNote",
         "type": "string"
+      },
+      "SectionLabel": {
+        "enum": [
+          "intro",
+          "verse",
+          "pre_chorus",
+          "chorus",
+          "bridge",
+          "solo",
+          "instrumental",
+          "outro"
+        ],
+        "title": "SectionLabel",
+        "type": "string"
+      },
+      "SongSection": {
+        "additionalProperties": false,
+        "properties": {
+          "confidence": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Confidence"
+          },
+          "end_ms": {
+            "title": "End Ms",
+            "type": "integer"
+          },
+          "label": {
+            "$ref": "#/components/schemas/SectionLabel"
+          },
+          "number": {
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Number"
+          },
+          "start_ms": {
+            "minimum": 0,
+            "title": "Start Ms",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start_ms",
+          "end_ms",
+          "label"
+        ],
+        "title": "SongSection",
+        "type": "object"
       },
       "SourceKind": {
         "enum": [
@@ -1216,7 +1559,7 @@
   },
   "info": {
     "title": "ChordSense Pro analysis contract",
-    "version": "1.0"
+    "version": "1.1"
   },
   "openapi": "3.1.0",
   "paths": {}

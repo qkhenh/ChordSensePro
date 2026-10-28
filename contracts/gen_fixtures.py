@@ -37,8 +37,12 @@ from src.analysis_contract import (  # noqa: E402
     JobState,
     KeyEstimate,
     KeyHint,
+    MeterSegment,
     OverrideOp,
     PlaybackSource,
+    RhythmAnalysis,
+    SectionLabel,
+    SongSection,
     SourceKind,
     TimeSignature,
     apply_overrides,
@@ -82,6 +86,46 @@ Cmaj7 = ch(R.C, Q.major, X.maj7)
 C = ch(R.C, Q.major)
 
 
+def build_rhythm(*, bpm, sig, beats_per_bar, starts, last_len) -> RhythmAnalysis:
+    """Beats derived from the result's own grid: evenly spaced inside each bar."""
+    bounds = [*starts, starts[-1] + last_len]
+    beats = []
+    for a, b in zip(bounds, bounds[1:], strict=False):
+        beats.extend(a + round(j * (b - a) / beats_per_bar) for j in range(beats_per_bar))
+    downbeats = list(starts)
+    accents = {6: (0, 3), 12: (0, 3, 6, 9)}.get(sig.numerator, (0,)) if sig.denominator == 8 else (0,)
+    return RhythmAnalysis(
+        status="detected",
+        beats_ms=beats,
+        downbeat_activation=[0.9 if b in set(downbeats) else 0.1 for b in beats],
+        downbeats_ms=downbeats,
+        segments=[
+            MeterSegment(
+                start_bar=0, time_signature=sig, beats_per_bar=beats_per_bar,
+                tempo_bpm=bpm, accents=accents,
+            )
+        ],
+        meter_confidence=0.95,
+        detector="fixture",
+    )
+
+
+def build_sections(starts, end_ms) -> list[SongSection]:
+    """Intro/verse/chorus/outro snapped to bar starts."""
+    labels = [SectionLabel.INTRO, SectionLabel.VERSE, SectionLabel.CHORUS, SectionLabel.OUTRO]
+    k = min(4, len(starts))
+    cuts = [round(i * len(starts) / k) for i in range(k)]
+    times = [starts[c] for c in cuts] + [end_ms]
+    return [
+        SongSection(
+            start_ms=times[i], end_ms=times[i + 1], label=labels[i],
+            number=1 if labels[i] in (SectionLabel.VERSE, SectionLabel.CHORUS) else None,
+            confidence=0.8,
+        )
+        for i in range(k)
+    ]
+
+
 def build_result(
     name,
     *,
@@ -120,7 +164,7 @@ def build_result(
             )
         )
     return AnalysisResult(
-        schema_version="1.0",
+        schema_version="1.1",
         job_id=fid(name),
         content_hash=chash(name),
         metadata=AnalysisMetadata(
@@ -136,6 +180,10 @@ def build_result(
             ),
             model_version=MODEL_VERSION,
             pipeline_version=PIPELINE_VERSION,
+            rhythm=build_rhythm(
+                bpm=bpm, sig=sig, beats_per_bar=beats_per_bar, starts=starts, last_len=last_len
+            ),
+            sections=build_sections(starts, ends[-1]),
         ),
         chord_events=events,
     )

@@ -22,7 +22,7 @@ describe('shared contract fixtures', () => {
   })
 
   it.each(Object.entries(results))('%s keeps the timeline invariants the grid relies on', (_, r) => {
-    expect(r.schema_version).toBe('1.0')
+    expect(r.schema_version).toBe('1.1')
     let previousEnd = 0
     for (const e of r.chord_events) {
       expect(e.end_ms).toBeGreaterThan(e.start_ms)

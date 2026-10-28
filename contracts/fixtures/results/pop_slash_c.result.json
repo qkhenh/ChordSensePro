@@ -1,5 +1,5 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "job_id": "3278112c-42d5-591e-9e38-641cb650463f",
   "content_hash": "cf6197ffe3fbedb1f1a5333a43ef79237e37240e5fcc32ab3ada0ad58433663d",
   "metadata": {
@@ -21,7 +21,135 @@
       "downbeats_ms": null
     },
     "model_version": "fixture-model-0.1",
-    "pipeline_version": "fixture-pipeline-0.1"
+    "pipeline_version": "fixture-pipeline-0.1",
+    "rhythm": {
+      "status": "detected",
+      "beats_ms": [
+        200,
+        825,
+        1450,
+        2075,
+        2700,
+        3325,
+        3950,
+        4575,
+        5200,
+        5825,
+        6450,
+        7075,
+        7700,
+        8325,
+        8950,
+        9575,
+        10200,
+        10825,
+        11450,
+        12075,
+        12700,
+        13325,
+        13950,
+        14575,
+        15200,
+        15825,
+        16450,
+        17075,
+        17700,
+        18325,
+        18950,
+        19575
+      ],
+      "downbeat_activation": [
+        0.9,
+        0.1,
+        0.1,
+        0.1,
+        0.9,
+        0.1,
+        0.1,
+        0.1,
+        0.9,
+        0.1,
+        0.1,
+        0.1,
+        0.9,
+        0.1,
+        0.1,
+        0.1,
+        0.9,
+        0.1,
+        0.1,
+        0.1,
+        0.9,
+        0.1,
+        0.1,
+        0.1,
+        0.9,
+        0.1,
+        0.1,
+        0.1,
+        0.9,
+        0.1,
+        0.1,
+        0.1
+      ],
+      "downbeats_ms": [
+        200,
+        2700,
+        5200,
+        7700,
+        10200,
+        12700,
+        15200,
+        17700
+      ],
+      "segments": [
+        {
+          "start_bar": 0,
+          "time_signature": {
+            "numerator": 4,
+            "denominator": 4
+          },
+          "beats_per_bar": 4,
+          "tempo_bpm": 96.0,
+          "accents": [
+            0
+          ]
+        }
+      ],
+      "meter_confidence": 0.95,
+      "alternative": null,
+      "detector": "fixture"
+    },
+    "sections": [
+      {
+        "start_ms": 200,
+        "end_ms": 5200,
+        "label": "intro",
+        "number": null,
+        "confidence": 0.8
+      },
+      {
+        "start_ms": 5200,
+        "end_ms": 10200,
+        "label": "verse",
+        "number": 1,
+        "confidence": 0.8
+      },
+      {
+        "start_ms": 10200,
+        "end_ms": 15200,
+        "label": "chorus",
+        "number": 1,
+        "confidence": 0.8
+      },
+      {
+        "start_ms": 15200,
+        "end_ms": 20200,
+        "label": "outro",
+        "number": null,
+        "confidence": 0.8
+      }
+    ]
   },
   "chord_events": [
     {

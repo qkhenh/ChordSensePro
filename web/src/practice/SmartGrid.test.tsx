@@ -26,6 +26,8 @@ const meta = (duration = 16_000): AnalysisMetadata => ({
   },
   model_version: 'm',
   pipeline_version: 'p',
+  rhythm: null,
+  sections: [],
 })
 
 const chord = (id: string, start: number, end: number, symbol: string, quality: 'major' | 'minor' | 'suspended', extension: ChordEvent['chord']['extension'] = 'none'): ChordEvent => ({

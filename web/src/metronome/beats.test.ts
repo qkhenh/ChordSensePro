@@ -18,6 +18,8 @@ function meta(over: Partial<AnalysisMetadata['beat_grid']> = {}, duration = 20_0
     },
     model_version: 'm',
     pipeline_version: 'p',
+    rhythm: null,
+    sections: [],
   }
 }
 

@@ -98,7 +98,7 @@ async def test_stage_delay_slows_each_step():
 
 def test_fixture_files_are_valid_json_documents():
     for path in FIXTURES_DIR.glob("*.json"):
-        assert json.loads(path.read_text(encoding="utf-8"))["schema_version"] == "1.0"
+        assert json.loads(path.read_text(encoding="utf-8"))["schema_version"] == "1.1"
 
 
 async def test_files_named_slow_take_longer_per_step_than_the_rest():
@@ -141,6 +141,12 @@ async def test_an_uploaded_song_gets_the_measured_tempo_and_duration():
     result = await measuring_engine().analyze(request("song"), ignore)
     assert result.metadata.beat_grid == measured_grid()
     assert result.metadata.duration_ms == 60_000
+
+
+async def test_a_measured_result_drops_the_fixtures_own_rhythm_and_sections():
+    result = await measuring_engine(duration_ms=2_000).analyze(request("song"), ignore)
+    assert result.metadata.rhythm is None
+    assert result.metadata.sections == ()
 
 
 async def test_chords_are_laid_on_the_measured_bars_and_fill_the_song():

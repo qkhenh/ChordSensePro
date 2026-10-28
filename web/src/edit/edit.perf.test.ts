@@ -23,6 +23,8 @@ const meta: AnalysisMetadata = {
   },
   model_version: 'm',
   pipeline_version: 'p',
+  rhythm: null,
+  sections: [],
 }
 const roots: ChordLabel['root'][] = ['C', 'D', 'E', 'F', 'G', 'A', 'B']
 const events: ChordEvent[] = Array.from({ length: EVENTS }, (_, i) => {

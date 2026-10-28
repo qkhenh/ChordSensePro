@@ -32,7 +32,99 @@
       "downbeats_ms": null
     },
     "model_version": "fixture-model-0.1",
-    "pipeline_version": "fixture-pipeline-0.1"
+    "pipeline_version": "fixture-pipeline-0.1",
+    "rhythm": {
+      "status": "detected",
+      "beats_ms": [
+        0,
+        500,
+        1000,
+        1500,
+        2000,
+        2500,
+        3000,
+        3500,
+        4000,
+        4500,
+        5000,
+        5500,
+        6000,
+        6500,
+        7000,
+        7500
+      ],
+      "downbeat_activation": [
+        0.9,
+        0.1,
+        0.1,
+        0.1,
+        0.9,
+        0.1,
+        0.1,
+        0.1,
+        0.9,
+        0.1,
+        0.1,
+        0.1,
+        0.9,
+        0.1,
+        0.1,
+        0.1
+      ],
+      "downbeats_ms": [
+        0,
+        2000,
+        4000,
+        6000
+      ],
+      "segments": [
+        {
+          "start_bar": 0,
+          "time_signature": {
+            "numerator": 4,
+            "denominator": 4
+          },
+          "beats_per_bar": 4,
+          "tempo_bpm": 120.0,
+          "accents": [
+            0
+          ]
+        }
+      ],
+      "meter_confidence": 0.95,
+      "alternative": null,
+      "detector": "fixture"
+    },
+    "sections": [
+      {
+        "start_ms": 0,
+        "end_ms": 2000,
+        "label": "intro",
+        "number": null,
+        "confidence": 0.8
+      },
+      {
+        "start_ms": 2000,
+        "end_ms": 4000,
+        "label": "verse",
+        "number": 1,
+        "confidence": 0.8
+      },
+      {
+        "start_ms": 4000,
+        "end_ms": 6000,
+        "label": "chorus",
+        "number": 1,
+        "confidence": 0.8
+      },
+      {
+        "start_ms": 6000,
+        "end_ms": 8000,
+        "label": "outro",
+        "number": null,
+        "confidence": 0.8
+      }
+    ]
   },
   "ai_events": [
     {
@@ -109,6 +201,7 @@
     }
   ],
   "overrides": [],
+  "rhythm_edits": null,
   "is_customized": false,
   "forked_from": null,
   "version": 1,

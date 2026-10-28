@@ -17,6 +17,13 @@ export interface components {
             model_version: string;
             /** Pipeline Version */
             pipeline_version: string;
+            /** @default null */
+            rhythm: components["schemas"]["RhythmAnalysis"] | null;
+            /**
+             * Sections
+             * @default []
+             */
+            sections: components["schemas"]["SongSection"][];
         };
         /** AnalysisOptions */
         AnalysisOptions: {
@@ -48,10 +55,10 @@ export interface components {
             options: components["schemas"]["AnalysisOptions"];
             /**
              * Schema Version
-             * @default 1.0
-             * @constant
+             * @default 1.1
+             * @enum {string}
              */
-            schema_version: "1.0";
+            schema_version: "1.0" | "1.1";
             source_kind: components["schemas"]["SourceKind"];
             /**
              * Source Url
@@ -73,9 +80,9 @@ export interface components {
             metadata: components["schemas"]["AnalysisMetadata"];
             /**
              * Schema Version
-             * @constant
+             * @enum {string}
              */
-            schema_version: "1.0";
+            schema_version: "1.0" | "1.1";
         };
         /** AnalyzeUrlRequest */
         AnalyzeUrlRequest: {
@@ -166,6 +173,8 @@ export interface components {
              * Format: uuid
              */
             owner_id: string;
+            /** @default null */
+            rhythm_edits: components["schemas"]["RhythmEdits"] | null;
             source: components["schemas"]["ChartSource"];
             /** Title */
             title: string;
@@ -381,6 +390,41 @@ export interface components {
             password: string;
         };
         /**
+         * ManualGrid
+         * @description Only for ``status == "unknown"``: the person's tap and meter.
+         */
+        ManualGrid: {
+            /** First Downbeat Ms */
+            first_downbeat_ms: number;
+            /** Tempo Bpm */
+            tempo_bpm: number;
+            time_signature: components["schemas"]["TimeSignature"];
+        };
+        /** MeterChange */
+        MeterChange: {
+            /** At Ms */
+            at_ms: number;
+            /** Beats Per Bar */
+            beats_per_bar: number;
+            time_signature: components["schemas"]["TimeSignature"];
+        };
+        /**
+         * MeterSegment
+         * @description A run of bars sharing one meter. ``beats_per_bar`` counts tracked beats (entries of
+         *     ``RhythmAnalysis.beats_ms``); ``accents`` are click positions in 1/denominator units.
+         */
+        MeterSegment: {
+            /** Accents */
+            accents: number[];
+            /** Beats Per Bar */
+            beats_per_bar: number;
+            /** Start Bar */
+            start_bar: number;
+            /** Tempo Bpm */
+            tempo_bpm: number;
+            time_signature: components["schemas"]["TimeSignature"];
+        };
+        /**
          * OverrideOp
          * @enum {string}
          */
@@ -446,6 +490,56 @@ export interface components {
             /** Password */
             password: string;
         };
+        /** RhythmAnalysis */
+        RhythmAnalysis: {
+            /** @default null */
+            alternative: components["schemas"]["TimeSignature"] | null;
+            /** Beats Ms */
+            beats_ms: number[];
+            /** Detector */
+            detector: string;
+            /** Downbeat Activation */
+            downbeat_activation: number[];
+            /** Downbeats Ms */
+            downbeats_ms: number[];
+            /** Meter Confidence */
+            meter_confidence: number;
+            /** Segments */
+            segments: components["schemas"]["MeterSegment"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "detected" | "unknown";
+        };
+        /** RhythmEdits */
+        RhythmEdits: {
+            /** @default null */
+            manual_grid: components["schemas"]["ManualGrid"] | null;
+            /** @default null */
+            meter: components["schemas"]["TimeSignature"] | null;
+            /**
+             * Meter Changes
+             * @default []
+             */
+            meter_changes: components["schemas"]["MeterChange"][];
+            /**
+             * Sections
+             * @default null
+             */
+            sections: components["schemas"]["SongSection"][] | null;
+            /**
+             * Shift Beats
+             * @default 0
+             */
+            shift_beats: number;
+            /**
+             * Tempo Scale
+             * @default 1
+             * @enum {unknown}
+             */
+            tempo_scale: 0.5 | 1 | 2;
+        };
         /**
          * Role
          * @description The eight roles of NFR-10. ``GUEST`` is anonymous and never stored.
@@ -461,6 +555,29 @@ export interface components {
          * @enum {string}
          */
         RootNote: "C" | "C#" | "D" | "D#" | "E" | "F" | "F#" | "G" | "G#" | "A" | "A#" | "B";
+        /**
+         * SectionLabel
+         * @enum {string}
+         */
+        SectionLabel: "intro" | "verse" | "pre_chorus" | "chorus" | "bridge" | "solo" | "instrumental" | "outro";
+        /** SongSection */
+        SongSection: {
+            /**
+             * Confidence
+             * @default null
+             */
+            confidence: number | null;
+            /** End Ms */
+            end_ms: number;
+            label: components["schemas"]["SectionLabel"];
+            /**
+             * Number
+             * @default null
+             */
+            number: number | null;
+            /** Start Ms */
+            start_ms: number;
+        };
         /**
          * SourceKind
          * @enum {string}

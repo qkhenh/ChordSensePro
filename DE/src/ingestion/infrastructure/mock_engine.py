@@ -146,8 +146,15 @@ class MockAnalysisEngine:
             )
         except Exception:
             return result
+        # The fixture's rhythm and sections belong to its own timeline, not the measured one.
         metadata = result.metadata.model_copy(
-            update={"beat_grid": grid, "duration_ms": duration, "model_version": self.model_version}
+            update={
+                "beat_grid": grid,
+                "duration_ms": duration,
+                "model_version": self.model_version,
+                "rhythm": None,
+                "sections": (),
+            }
         )
         events = _relay(result.chord_events, result.metadata.beat_grid, grid, duration)
         return result.model_copy(update={"metadata": metadata, "chord_events": events})

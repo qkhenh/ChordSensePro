@@ -1,4 +1,4 @@
-"""Gateway <-> AI contract v1.0: the single source of truth for chart/job payloads.
+"""Gateway <-> AI contract v1.1: the single source of truth for chart/job payloads.
 
 Pydantic here generates ``contracts/openapi.json`` and, from it, the frontend types.
 Time is always absolute integer milliseconds; the grid/bar view is derived by clients.
@@ -28,7 +28,8 @@ from src.shared.domain.value_objects import (
     RootNote,
 )
 
-SCHEMA_VERSION = "1.0"
+SCHEMA_VERSION = "1.1"
+SchemaVersion = Literal["1.0", "1.1"]  # 1.0 results (no rhythm/sections) stay readable
 
 Mode = Literal["major", "minor"]
 UnitInterval = Annotated[float, Field(ge=0.0, le=1.0)]
@@ -206,12 +207,148 @@ class KeyHint(ContractModel):
     mode: Mode
 
 
+# --- rhythm, song structure and the person's rhythm edits (schema 1.1) -------------
+
+
+class SectionLabel(StrEnum):
+    INTRO = "intro"
+    VERSE = "verse"
+    PRE_CHORUS = "pre_chorus"
+    CHORUS = "chorus"
+    BRIDGE = "bridge"
+    SOLO = "solo"
+    INSTRUMENTAL = "instrumental"
+    OUTRO = "outro"
+
+
+class MeterSegment(ContractModel):
+    """A run of bars sharing one meter. ``beats_per_bar`` counts tracked beats (entries of
+    ``RhythmAnalysis.beats_ms``); ``accents`` are click positions in 1/denominator units."""
+
+    start_bar: Annotated[int, Field(ge=0)]  # index into RhythmAnalysis.downbeats_ms
+    time_signature: TimeSignature
+    beats_per_bar: Annotated[int, Field(ge=1, le=32)]
+    tempo_bpm: Annotated[float, Field(gt=0, le=400)]  # of the tracked beat
+    accents: tuple[Annotated[int, Field(ge=0)], ...]
+
+    @model_validator(mode="after")
+    def _accents(self):
+        a = self.accents
+        if not a or a[0] != 0:
+            raise ValueError("accents must start at 0")
+        if any(y <= x for x, y in pairwise(a)):
+            raise ValueError("accents must be strictly increasing")
+        if a[-1] >= self.time_signature.numerator:
+            raise ValueError("accents must fall inside the bar")
+        return self
+
+
+def _increasing(values, what: str) -> None:
+    if any(b <= a for a, b in pairwise(values)):
+        raise ValueError(f"{what} must be strictly increasing")
+
+
+class RhythmAnalysis(ContractModel):
+    status: Literal["detected", "unknown"]
+    beats_ms: tuple[Annotated[int, Field(ge=0)], ...]
+    downbeat_activation: tuple[UnitInterval, ...]  # same length as beats_ms
+    downbeats_ms: tuple[Annotated[int, Field(ge=0)], ...]
+    segments: tuple[MeterSegment, ...]
+    meter_confidence: UnitInterval
+    alternative: TimeSignature | None = None
+    detector: Annotated[str, Field(min_length=1)]
+
+    @model_validator(mode="after")
+    def _shape(self):
+        if self.status == "unknown":
+            if self.beats_ms or self.downbeats_ms or self.segments or self.downbeat_activation:
+                raise ValueError("an unknown rhythm carries no beats, downbeats or segments")
+            return self
+        _increasing(self.beats_ms, "beats_ms")
+        _increasing(self.downbeats_ms, "downbeats_ms")
+        if len(self.downbeats_ms) < 2:
+            raise ValueError("a detected rhythm needs at least two downbeats")
+        if len(self.downbeat_activation) != len(self.beats_ms):
+            raise ValueError("downbeat_activation must have one value per beat")
+        if not set(self.downbeats_ms) <= set(self.beats_ms):
+            raise ValueError("every downbeat must also be a beat")
+        if not self.segments:
+            raise ValueError("a detected rhythm needs at least one segment")
+        starts = [s.start_bar for s in self.segments]
+        if starts[0] != 0:
+            raise ValueError("the first segment must start at bar 0")
+        _increasing(starts, "segment start_bar")
+        if starts[-1] >= len(self.downbeats_ms):
+            raise ValueError("a segment starts after the last downbeat")
+        return self
+
+
+class SongSection(ContractModel):
+    start_ms: Annotated[int, Field(ge=0)]
+    end_ms: int
+    label: SectionLabel
+    number: Annotated[int, Field(ge=1)] | None = None  # "Verse 2"
+    confidence: UnitInterval | None = None
+
+    @model_validator(mode="after")
+    def _span(self):
+        if self.end_ms <= self.start_ms:
+            raise ValueError("end_ms must be greater than start_ms")
+        return self
+
+
+def validate_sections(sections, *, duration_ms: int | None = None) -> None:
+    """Sections must be sorted, non-overlapping and (when known) inside the track."""
+    for prev, cur in pairwise(sections):
+        if cur.start_ms < prev.end_ms:
+            raise ValueError("sections must be sorted and must not overlap")
+    if duration_ms is not None and sections and max(s.end_ms for s in sections) > duration_ms:
+        raise ValueError("a section ends after metadata.duration_ms")
+
+
+class ManualGrid(ContractModel):
+    """Only for ``status == "unknown"``: the person's tap and meter."""
+
+    tempo_bpm: Annotated[float, Field(gt=0, le=400)]
+    first_downbeat_ms: Annotated[int, Field(ge=0)]
+    time_signature: TimeSignature
+
+
+class MeterChange(ContractModel):
+    at_ms: Annotated[int, Field(ge=0)]  # a beat of the effective beat list
+    time_signature: TimeSignature
+    beats_per_bar: Annotated[int, Field(ge=1, le=32)]
+
+
+class RhythmEdits(ContractModel):
+    meter: TimeSignature | None = None  # whole song refit to this meter
+    tempo_scale: Literal[0.5, 1, 2] = 1
+    shift_beats: Annotated[int, Field(ge=-16, le=16)] = 0  # moves every bar line N beats
+    meter_changes: tuple[MeterChange, ...] = ()
+    manual_grid: ManualGrid | None = None
+    sections: tuple[SongSection, ...] | None = None  # None = AI sections; () = none
+
+    @model_validator(mode="after")
+    def _shape(self):
+        _increasing([c.at_ms for c in self.meter_changes], "meter_changes at_ms")
+        if self.sections:
+            validate_sections(self.sections)
+        return self
+
+
 class AnalysisMetadata(ContractModel):
     duration_ms: Annotated[int, Field(gt=0)]
     key: KeyEstimate
     beat_grid: BeatGrid
     model_version: Annotated[str, Field(min_length=1)]
     pipeline_version: Annotated[str, Field(min_length=1)]
+    rhythm: RhythmAnalysis | None = None
+    sections: tuple[SongSection, ...] = ()
+
+    @model_validator(mode="after")
+    def _sections(self):
+        validate_sections(self.sections, duration_ms=self.duration_ms)
+        return self
 
 
 # --- request / progress / result --------------------------------------------------
@@ -223,7 +360,7 @@ class AnalysisOptions(ContractModel):
 
 
 class AnalysisRequest(ContractModel):
-    schema_version: Literal["1.0"] = SCHEMA_VERSION
+    schema_version: SchemaVersion = SCHEMA_VERSION
     job_id: UUID
     content_hash: Sha256Hex
     source_kind: SourceKind
@@ -277,7 +414,7 @@ class JobProgress(ContractModel):
 
 
 class AnalysisResult(ContractModel):
-    schema_version: Literal["1.0"]
+    schema_version: SchemaVersion
     job_id: UUID
     content_hash: Sha256Hex
     metadata: AnalysisMetadata
@@ -343,6 +480,7 @@ class Chart(ContractModel):
     metadata: AnalysisMetadata
     ai_events: tuple[ChordEvent, ...]  # immutable AI baseline
     overrides: tuple[EventOverride, ...] = ()  # personal layer
+    rhythm_edits: RhythmEdits | None = None
     is_customized: bool = False
     forked_from: UUID | None = None
     version: Annotated[int, Field(ge=1)]
@@ -387,10 +525,18 @@ __all__ = [
     "JobState",
     "KeyEstimate",
     "KeyHint",
+    "ManualGrid",
+    "MeterChange",
+    "MeterSegment",
     "OverrideOp",
     "PlaybackSource",
+    "RhythmAnalysis",
+    "RhythmEdits",
+    "SectionLabel",
+    "SongSection",
     "SourceKind",
     "TimeSignature",
     "chord_symbol",
+    "validate_sections",
     "validate_timeline",
 ]

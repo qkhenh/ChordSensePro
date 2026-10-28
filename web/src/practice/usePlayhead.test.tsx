@@ -20,6 +20,8 @@ const meta: AnalysisMetadata = {
   },
   model_version: 'm',
   pipeline_version: 'p',
+  rhythm: null,
+  sections: [],
 }
 const grid = buildGrid(meta, []) // pre-roll to 1000 ms, then 2000 ms bars
 

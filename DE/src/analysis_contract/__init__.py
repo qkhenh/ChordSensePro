@@ -1,4 +1,4 @@
-"""Gateway <-> AI contract (v1.0). See models.py."""
+"""Gateway <-> AI contract (v1.1). See models.py."""
 
 from .models import (
     ERROR_HTTP_STATUS,
@@ -22,11 +22,19 @@ from .models import (
     JobState,
     KeyEstimate,
     KeyHint,
+    ManualGrid,
+    MeterChange,
+    MeterSegment,
     OverrideOp,
     PlaybackSource,
+    RhythmAnalysis,
+    RhythmEdits,
+    SectionLabel,
+    SongSection,
     SourceKind,
     TimeSignature,
     chord_symbol,
+    validate_sections,
     validate_timeline,
 )
 from .overrides import OverlapError, apply_overrides
@@ -56,13 +64,21 @@ __all__ = [
     "JobState",
     "KeyEstimate",
     "KeyHint",
+    "ManualGrid",
+    "MeterChange",
+    "MeterSegment",
     "OverlapError",
     "OverrideOp",
     "PlaybackSource",
     "ProgressCallback",
+    "RhythmAnalysis",
+    "RhythmEdits",
+    "SectionLabel",
+    "SongSection",
     "SourceKind",
     "TimeSignature",
     "apply_overrides",
     "chord_symbol",
+    "validate_sections",
     "validate_timeline",
 ]

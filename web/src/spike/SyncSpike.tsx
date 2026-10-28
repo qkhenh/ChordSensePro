@@ -46,6 +46,8 @@ function metadata(seconds: number): AnalysisMetadata {
     },
     model_version: 'spike',
     pipeline_version: 'spike',
+    rhythm: null,
+    sections: [],
   }
 }
 

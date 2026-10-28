@@ -32,6 +32,8 @@ function meta({ tempo = 120, offset = 0, perBar = 4, signature = [4, 4], duratio
     },
     model_version: 'm',
     pipeline_version: 'p',
+    rhythm: null,
+    sections: [],
   }
 }
 
