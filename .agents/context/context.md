@@ -1,10 +1,19 @@
 # context.md — Trạng thái hiện tại của dự án
 
-> Cập nhật cuối mỗi task. Cập nhật lần cuối: **2026-10-28**. Branch: `tienkee`.
+> Cập nhật cuối mỗi task. Cập nhật lần cuối: **2026-11-06**. Branch: `tienkee`.
 > Kế hoạch đầy đủ: [implementation-plan.md](implementation-plan.md). Quyết định/quy tắc: [../memory/memory.md](../memory/memory.md).
 
 ## Giai đoạn
-**M1–M4 hoàn tất; M5 (AI thật) chưa bắt đầu.** Kiểm chứng 2026-10-28 tại `fb8c670`: `DE` pytest 2365 passed / 1 skipped, ruff sạch; `web` vitest 1554 test / 60 file, lint sạch.
+**M1–M4 hoàn tất; đang làm "Rhythm & Structure + DAW Practice Layout" (Part A–B phía DE); M5 (AI thật) chưa bắt đầu.** Kiểm chứng 2026-11-06 tại `81b77a8`: `DE` pytest 2525 passed / 1 skipped, ruff check + format sạch (157 file); `web` vitest 1554 test / 60 file, lint sạch (phía web chưa đổi từ sau M4, trừ sửa fixture cho schema 1.1).
+
+**Rhythm & Structure (từ 2026-10-28)** — spec [docs/superpowers/specs/2026-10-28-rhythm-structure-and-practice-layout-design.md](../../docs/superpowers/specs/2026-10-28-rhythm-structure-and-practice-layout-design.md), kế hoạch [docs/superpowers/plans/2026-10-28-rhythm-structure-and-practice-layout.md](../../docs/superpowers/plans/2026-10-28-rhythm-structure-and-practice-layout.md) (có Amendment A sau spike; thứ tự chạy 6 → 20 → 7 → 8 → 21 → 9 → 10 → 11…).
+- ✅ Task 1 — contract schema **1.1**: `RhythmAnalysis`, `MeterSegment`, `SongSection`, `RhythmEdits`; fixture + `openapi.json` + `schema.d.ts` sinh lại (`1fe2736`).
+- ✅ Task 2 — migration `0003_rhythm_edits`, repository, `PATCH /charts/{id}/rhythm` (Pro, khoá `version`, replay ⇒ 200) (`fe6febb`).
+- ✅ Task 3 — bài tổng hợp có đáp án (`DE/tests/support/rhythm_audio.py`, `scripts/gen_rhythm_audio.py`); pad đổi hợp âm ở mỗi phách mạnh (`58b6093`, `261fa7c`, `9479ef8`).
+- ✅ Task 4–5 — `DE/src/rhythm/meter.py` (meter, trọng âm, đoạn tempo, không bao giờ ném lỗi trên đầu ra mô hình) và `sections.py` (phần bài bám ô nhịp, từ vựng cố định) (`b5bc5c3`, `d1c4f90`, `f307408`).
+- ✅ Task 6 — spike: chọn **Beat This!** cho beat/downbeat, **All-In-One** chỉ để gán phần bài chạy nền; extra `rhythm` (torch CPU, xung đột với extra `ai`) (`4ab2288`, `6571446`). Số đo + licence: memory.md (ADR 2026-10-28).
+- ✅ Task 20 — bộ giải mã Viterbi `DE/src/rhythm/decoder.py` (`decode_rhythm` là cổng duy nhất từ đầu ra mô hình → `RhythmAnalysis`); giới hạn độ tin khi đổi nhịp không rõ vạch ô (`ff18d76`, `81b77a8`). **7/9 cổng tổng hợp đạt + bài mẫu đạt** (4/4, 114.50 BPM, downbeat 16.843 s); **trượt `3_4` và `meter_change`** do activation của mô hình (chi tiết memory.md ADR 2026-10-29).
+- ⏳ Kế tiếp: Task 7 (adapter mô hình + analyzer), 8 (dùng trong engine), 21 (phần bài chạy nền), 9 (peaks waveform), 10 (nhận diện lại nhịp); rồi Part C–D phía web (Task 11–19).
 
 **Sau M4 (2026-10-27)** — sửa và bổ sung: đo tempo ngoài event loop, giữ lưới fixture khi không đọc được audio (`619eab9`); hợp âm chromatic viết theo bậc (`Bb7` ở C, không `A#7`) (`8611b3d`); chỉnh sửa trên máy gắn với version chart, lưu từng lần một, nhãn chuẩn (`931d005`); chỉ vẽ lại ô bị sửa, đo 400 ô trên Chromium 16–25 ms (`e16dce0`); cache phân tích gắn với model version của engine, kết quả cũ bị thay (`ebcb627`); metronome chỉ kêu khi bài phát và đếm phách 1 theo vị trí bài, Song Sync mặc định cho Pro, thanh âm lượng bài (`020304d`); chỉnh lệch metronome bằng tai −250..+250 ms (`fb8c670`).
 
@@ -42,19 +51,24 @@ Baseline 1.0:
 | M2 | Ingestion + Mock Pipeline | P0 | ✅ 2.1–2.8 |
 | M3 | Chord Viewer & Audio Sync | P1 | ✅ Task 1–15 |
 | M4 | Harmony / Jazz Theory | P1 | ✅ 4.1–4.4 (fork, 4.5–4.7 hoãn) |
+| R | Rhythm & Structure + DAW Practice Layout | P1 | 🔄 1–6, 20 ✅ · 7–10, 21 (DE) ⏳ · 11–19 (web) ⏳ |
 | M5 | Tích hợp AI thật | P2 | ⏳ |
 
 ## Endpoint đã xong
-`GET /healthz` · `POST /api/v1/auth/{register,login,refresh,logout}` · `GET /api/v1/users/me`, `/users/me/quota` · `POST /api/v1/analyze/file` (multipart `file`, 202 `{job_id}`), `/analyze/url` (`{url}`), `/analyze/demo/{id}` (không trừ quota) · `GET /api/v1/analyze/status/{id}` · `WS /api/v1/ws/jobs/{id}` (subprotocol `bearer`, token) · `GET /api/v1/charts/{id}` (chỉ chủ sở hữu) · `GET /api/v1/charts` (keyset, ETag) · `GET /api/v1/charts/{id}/audio` (Range, ticket ngắn hạn) · `GET /api/v1/demo-tracks` · `PATCH /api/v1/charts/{id}/events` (body `{base_version, overrides}`; Pro; 409 `version_conflict`, 403 Free, 422 hợp âm/chồng lấn sai; gửi lại cùng nội dung ⇒ 200 không đổi). Mã lỗi: 413 `file_too_large`/`duration_too_long`, 415 `unsupported_format`, 422 `ssrf_blocked`/`url_unresolvable`, 429 `quota_exceeded`, 502 `ai_failure`, 503 `demo_unavailable`.
+`GET /healthz` · `POST /api/v1/auth/{register,login,refresh,logout}` · `GET /api/v1/users/me`, `/users/me/quota` · `POST /api/v1/analyze/file` (multipart `file`, 202 `{job_id}`), `/analyze/url` (`{url}`), `/analyze/demo/{id}` (không trừ quota) · `GET /api/v1/analyze/status/{id}` · `WS /api/v1/ws/jobs/{id}` (subprotocol `bearer`, token) · `GET /api/v1/charts/{id}` (chỉ chủ sở hữu) · `GET /api/v1/charts` (keyset, ETag) · `GET /api/v1/charts/{id}/audio` (Range, ticket ngắn hạn) · `GET /api/v1/demo-tracks` · `PATCH /api/v1/charts/{id}/events` (body `{base_version, overrides}`; Pro; 409 `version_conflict`, 403 Free, 422 hợp âm/chồng lấn sai; gửi lại cùng nội dung ⇒ 200 không đổi) · `PATCH /api/v1/charts/{id}/rhythm` (body `{base_version, edits}`; Pro; cùng luật 403/409/422/replay như `/events`). Mã lỗi: 413 `file_too_large`/`duration_too_long`, 415 `unsupported_format`, 422 `ssrf_blocked`/`url_unresolvable`, 429 `quota_exceeded`, 502 `ai_failure`, 503 `demo_unavailable`.
 
 ## Đang làm dở
-_(không)_
+- Kế hoạch Rhythm: xong tới Task 20, Task 7 chưa bắt đầu. Mã `DE/src/rhythm/` chưa được engine/API gọi tới, chart mới vẫn đi qua `beat_tracker.py` (librosa, 4/4).
 
 ## Blockers
 1. Docker Desktop đã cài nhưng `docker` chưa trên PATH của session Claude; không cần Docker cho M2 vì Redis native chạy ở `127.0.0.1:6379` (5.0.14). Cổng 5432: không bật compose `postgres:16` của DE cùng lúc với PG18 native.
 2. `openapi-typescript@7` yêu cầu TypeScript 5 (web dùng TS 6) ⇒ chạy qua `npx` trong script `gen:api`, không cài vào devDependencies.
 
 ## Rủi ro đang mở
+- **Licence trọng số mô hình chưa rõ** (htdemucs không ghi licence; dữ liệu train Harmonix/MusDB/Beat This! có phần có bản quyền) ⇒ **chặn triển khai thương mại** cho tới khi owner quyết (hỏi tác giả / tư vấn pháp lý / thay mô hình). Dùng nội bộ/nghiên cứu không bị chặn.
+- **2 cổng giải mã nhịp trượt** (`3_4`, `meter_change`): activation downbeat của Beat This! sai ở đó; cần thêm bằng chứng (onset dải trầm/kick hoặc mô hình khác). Owner chưa quyết, không nới cổng. `meter_change` hiện ra sai với độ tin 1.00.
+- All-In-One cần ~322 s CPU cho bài 4.5 phút (vượt hạn job 300 s) ⇒ chỉ chạy nền sau khi chart mở (Task 21). Trọng số Beat This! phải tải tay trên máy này (URL trong package trả 500, lệnh ở memory.md).
+- Extra `ai` và `rhythm` không cài cùng lúc được (torch từ hai index).
 - **Engine là mock, nhưng tempo/ô nhịp/độ dài đo từ audio thật** (librosa, nhóm phụ thuộc `beats`; giả định 4/4, tempo gập vào 70–180 BPM, hợp âm vẫn là của fixture, đặt lại theo ô nhịp đo được; bài `demo-*` giữ nguyên fixture). Hợp âm lấy từ 7 fixture theo `hash % 7` (hoặc theo tên file `demo-*`/`fail-ai`/`fail-timeout`/`slow`). Toàn bộ 'phân tích' ở M2 là giả cho tới M5; `FakeMediaResolver` cũng chưa tải gì từ URL (yt-dlp thật hoãn đến 5.3).
 - Job treo: `recover_orphans` chạy lúc khởi động (in-process: fail mọi job chưa xong; Celery: chỉ job quá `INGEST_JOB_DEADLINE_S` = 300 s) và định kỳ mỗi deadline/4; `JobExecutor.run` có deadline toàn job và không bao giờ ném lỗi; hoàn quota diễn ra **trước** khi công bố `done|failed`.
 - Celery trên Windows chỉ chạy `--pool=solo`; giới hạn thời gian cứng của Celery không có tác dụng ở đó, chỉ `asyncio.timeout` của executor bảo vệ.
@@ -67,6 +81,7 @@ _(không)_
 - `ChordLabel.display_name` hiển thị `Cmaj9` và `C9` giống nhau ("C9"); từ vựng chưa có `sus4` + extension kiểu `G9sus4`; chưa có `bass` (slash chord). Xem memory.md.
 
 ## Việc kế tiếp
+0. **Kế hoạch Rhythm**: Task 7 → 8 → 21 → 9 → 10 (DE), rồi 11–19 (web: engine nhịp TS + golden chung, lưu chỉnh sửa Free/Pro, control bar, waveform strip, lead-sheet grid, meter chip, e2e + đo NFR). Cần owner quyết: cách xử lý 2 cổng trượt và licence trọng số.
 1. **M5** (Tích hợp AI thật, implementation-plan.md §3) — cần team DE/AI chốt contract (5.1) trước khi viết adapter; 5.3 (yt-dlp thật) làm độc lập được. Hoặc làm các task P2 của M4 (4.5 hoà âm nâng cao, 4.6 dictionary, 4.7 export). Còn nợ M3: chạy tay YouTube/SoundCloud thật, nghe thử 0.75×, loop chọn được trên cảm ứng (không có Shift), lưu loop lên cloud. Còn nợ tempo: chưa thử beat tracker trên nhạc thật; chưa có nút chỉnh tay BPM/beat đầu.
 2. Thay `InMemoryRevocationStore` (Redis hoặc bảng PG) trước khi chạy thật; dịch nốt Login/Register và `toastFor` sang từ điển i18n chung.
 3. Khi có team AI: thêm adapter thật vào `ENGINES` của `DE/tests/contract/test_analysis_engine_contract.py` (tiêu chí nghiệm thu).
