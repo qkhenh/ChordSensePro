@@ -32,6 +32,10 @@ ALT_MARGIN_PER_BEAT = 0.1
 # (CONFIDENT_CONTRAST) over WINDOW_BARS bars on both sides of it; otherwise the meter is capped
 # below "sure" (owner: never confidently wrong).
 UNCLEAR_SWITCH_CONFIDENCE = 0.5
+# A bar length lasting fewer bars than this between two others (a lone 3/4 bar in 4/4) gets
+# the same cap even when its bar lines look clear: Beat This! marked the synthetic
+# meter_change bar four bars late with local contrast 0.75-0.93 (owner 2026-11-06).
+SHORT_METER_BARS = 4
 
 EIGHTH_MAX_S = 0.3  # a tracked beat shorter than this may be the eighth of a compound meter
 REGROUP_CONFIDENCE = 0.5
@@ -184,6 +188,20 @@ def switches_are_clear(downbeat_activation: np.ndarray, bar_starts: np.ndarray) 
     return True
 
 
+def has_short_interior_meter(bar_starts: np.ndarray) -> bool:
+    """Whether a bar length between two others lasts fewer than ``SHORT_METER_BARS`` bars.
+
+    ``bar_starts`` are beat indices of the decoded bar starts; the last one may start a
+    partial bar and is not counted.
+    """
+    lengths = np.diff(np.asarray(bar_starts, dtype=int))
+    if len(lengths) == 0:
+        return False
+    run_ends = np.flatnonzero(np.diff(lengths)) + 1
+    runs = np.diff(np.concatenate(([0], run_ends, [len(lengths)])))
+    return bool((runs[1:-1] < SHORT_METER_BARS).any())
+
+
 def _peaks(onset_env: np.ndarray, fps: float, times_s: np.ndarray) -> np.ndarray:
     """Onset strength at each time (maximum over +-1 frame, as ``meter.beat_division``)."""
     out = np.zeros(len(times_s))
@@ -326,6 +344,9 @@ def decode_rhythm(raw: RawRhythm, onset_env: np.ndarray, fps: float) -> RhythmAn
         contrast=bars.contrast,
         alternative_beats_per_bar=bars.alternative_beats_per_bar,
         max_confidence=(
-            1.0 if switches_are_clear(raw.downbeat_activation, idx) else UNCLEAR_SWITCH_CONFIDENCE
+            1.0
+            if switches_are_clear(raw.downbeat_activation, idx)
+            and not has_short_interior_meter(idx)
+            else UNCLEAR_SWITCH_CONFIDENCE
         ),
     )

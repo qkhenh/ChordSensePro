@@ -7,6 +7,7 @@ from src.rhythm.decoder import (
     decode_bars,
     decode_rhythm,
     fill_gaps,
+    has_short_interior_meter,
     regroup_compound,
     switches_are_clear,
 )
@@ -189,12 +190,40 @@ def _even_env(beats: np.ndarray) -> np.ndarray:
 
 
 def test_clear_meter_switch_keeps_full_confidence():
+    counts = [4] * 8 + [3] * 8
+    beats, pos = _grid(counts, 0.6)
+    raw = RawRhythm(beats, beats[pos == 0], _clean(pos), "t", beat_activation=np.ones(len(beats)))
+    out = decode_rhythm(raw, _even_env(beats), FPS)
+    assert [s.beats_per_bar for s in out.segments] == [4, 3]
+    assert out.meter_confidence >= 0.75
+
+
+def test_lone_odd_bar_is_unsure_even_with_clear_bar_lines():
+    # The model can mark a lone 3/4 bar clearly but four bars late (synthetic meter_change,
+    # local contrast 0.75-0.93), so a short interior meter is shown with a "?" (owner 2026-11-06).
     counts = [4] * 8 + [3] + [4] * 8
     beats, pos = _grid(counts, 0.6)
     raw = RawRhythm(beats, beats[pos == 0], _clean(pos), "t", beat_activation=np.ones(len(beats)))
     out = decode_rhythm(raw, _even_env(beats), FPS)
-    assert [s.beats_per_bar for s in out.segments] == [4, 3, 4]
-    assert out.meter_confidence >= 0.75
+    assert [s.beats_per_bar for s in out.segments] == [4, 3, 4]  # the bars are still kept
+    assert out.meter_confidence <= 0.5
+
+
+@pytest.mark.parametrize(
+    ("counts", "short"),
+    [
+        ([4] * 8 + [3] + [4] * 8, True),  # one odd bar
+        ([4] * 8 + [2] * 3 + [4] * 8, True),  # three odd bars
+        ([4] * 8 + [3] * 4 + [4] * 8, False),  # four bars is a section of its own
+        ([4] * 8 + [3] * 2, False),  # a short run at the end is not between two meters
+        ([2] * 2 + [4] * 8, False),  # nor at the start
+        ([4] * 12, False),
+    ],
+)
+def test_has_short_interior_meter(counts: list[int], short: bool):
+    _, pos = _grid(counts)
+    starts = np.append(np.flatnonzero(pos == 0), len(pos))  # the last start closes the song
+    assert has_short_interior_meter(starts) is short
 
 
 def test_meter_switch_without_clear_bar_lines_on_both_sides_is_unsure():
