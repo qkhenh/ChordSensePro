@@ -1,17 +1,6 @@
 import type { TimeSignature } from '../api/types'
 import { useI18n } from '../i18n/context'
-
-const METERS: readonly TimeSignature[] = [
-  { numerator: 2, denominator: 4 },
-  { numerator: 3, denominator: 4 },
-  { numerator: 4, denominator: 4 },
-  { numerator: 5, denominator: 4 },
-  { numerator: 6, denominator: 8 },
-  { numerator: 7, denominator: 8 },
-  { numerator: 12, denominator: 8 },
-]
-
-const nameOf = (m: TimeSignature) => `${m.numerator}/${m.denominator}`
+import { METERS, meterName as nameOf } from './meters'
 
 interface Props {
   value: TimeSignature

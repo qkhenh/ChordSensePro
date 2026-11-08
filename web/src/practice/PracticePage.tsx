@@ -13,6 +13,8 @@ import type { Rate, TransportError } from '../transport/types'
 import { useTransport } from '../transport/useTransport'
 import { ensureAudioContext } from './audio'
 import { BarMenu } from './BarMenu'
+import { MeterChip } from './MeterChip'
+import { RhythmNotice } from './RhythmNotice'
 import { ControlBar } from './ControlBar'
 import { PracticeController } from './controller'
 import { EditChordModal } from './EditChordModal'
@@ -230,8 +232,10 @@ function Practice({ chart }: { chart: Chart }) {
           entitlements={entitlements}
           onLocked={setLocked}
           keyLabel={`${key.tonic} ${key.mode}`}
+          meterChip={<MeterChip chart={chart} edits={rhythm.edits} grid={grid} transport={transport} rhythm={rhythm} />}
           rhythm={rhythm}
         />
+        <RhythmNotice chart={chart} map={rhythm.map} transport={transport} rhythm={rhythm} />
         {locked && <UpgradePrompt feature={locked} onDismiss={() => setLocked(null)} />}
         <WaveStrip
           transport={transport}
