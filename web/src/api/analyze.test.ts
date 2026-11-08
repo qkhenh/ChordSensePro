@@ -5,6 +5,7 @@ import {
   getChart,
   listCharts,
   getAudioTicket,
+  getPeaks,
   getJob,
   listDemoTracks,
   openJobSocket,
@@ -162,6 +163,26 @@ describe('getAudioTicket', () => {
     const client = await signedIn()
     server.use(http.post(`${API}/charts/:id/audio-ticket`, () => apiError(404, 'not_found')))
     await expect(getAudioTicket(client, 'chart-1')).rejects.toMatchObject({ status: 404 })
+  })
+})
+
+describe('getPeaks', () => {
+  it('returns the waveform peaks of a chart', async () => {
+    const client = await signedIn()
+    server.use(http.get(`${API}/charts/:id/peaks`, () => HttpResponse.json({ rate_hz: 100, peaks: [0, 128, 255] })))
+    expect(await getPeaks(client, 'chart-1')).toEqual({ rate_hz: 100, peaks: [0, 128, 255] })
+  })
+
+  it('is null for a chart without stored audio, so the strip draws no wave', async () => {
+    const client = await signedIn()
+    server.use(http.get(`${API}/charts/:id/peaks`, () => apiError(404, 'not_found')))
+    expect(await getPeaks(client, 'chart-1')).toBeNull()
+  })
+
+  it('surfaces any other failure', async () => {
+    const client = await signedIn()
+    server.use(http.get(`${API}/charts/:id/peaks`, () => apiError(500, 'internal')))
+    await expect(getPeaks(client, 'chart-1')).rejects.toMatchObject({ status: 500 })
   })
 })
 

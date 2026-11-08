@@ -87,6 +87,7 @@ const vi = {
   practice: {
     gridLabel: 'Lưới hợp âm',
     controls: 'Điều khiển phát và metronome',
+    wave: 'Dải sóng âm: kéo ngang để tua, phím mũi tên để lùi hoặc tới 1 giây',
     play: 'Phát',
     pause: 'Tạm dừng',
     unlockTitle: 'Bật âm thanh',
@@ -280,6 +281,7 @@ const en: Messages = {
   practice: {
     gridLabel: 'Chord grid',
     controls: 'Playback and metronome controls',
+    wave: 'Waveform: drag sideways to seek, arrow keys move by a second',
     play: 'Play',
     pause: 'Pause',
     unlockTitle: 'Turn on sound',

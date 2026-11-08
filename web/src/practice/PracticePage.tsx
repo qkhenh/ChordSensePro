@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useParams } from 'react-router'
-import { getChart } from '../api/analyze'
+import { getChart, getPeaks } from '../api/analyze'
 import { useApiClient } from '../api/context'
 import { ApiError } from '../api/http'
 import type { Chart } from '../api/types'
@@ -24,6 +24,7 @@ import { useHarmonyView } from './useHarmonyView'
 import { useMetronome } from './useMetronome'
 import { usePlayhead } from './usePlayhead'
 import { useShortcuts } from './useShortcuts'
+import { WaveStrip } from './WaveStrip'
 
 /** The practice workspace for one chart: the grid, the player and what it needs to stay in step. */
 export default function PracticePage() {
@@ -73,6 +74,15 @@ function Practice({ chart }: { chart: Chart }) {
   const gridRef = useRef<HTMLDivElement>(null)
 
   const queries = useQueryClient()
+  const client = useApiClient()
+  const storedAudio = chart.source.playback.kind === 'file'
+  const { data: peaks = null } = useQuery({
+    queryKey: ['peaks', chart.id],
+    queryFn: () => getPeaks(client, chart.id),
+    enabled: storedAudio,
+    retry: false,
+    staleTime: Infinity, // peaks never change for a stored song
+  })
   const edits = useChartEdits(chart)
   const grid = useMemo(() => buildGrid(chart.metadata, edits.effective), [chart.metadata, edits.effective])
   const [editingBar, setEditingBar] = useState<number | null>(null)
@@ -218,6 +228,16 @@ function Practice({ chart }: { chart: Chart }) {
           keyLabel={`${key.tonic} ${key.mode}`}
         />
         {locked && <UpgradePrompt feature={locked} onDismiss={() => setLocked(null)} />}
+        <WaveStrip
+          transport={transport}
+          grid={grid}
+          effectiveEvents={edits.effective}
+          mode={mode}
+          style={harmonyView.style}
+          keyRef={key}
+          peaks={peaks}
+          onSeek={(ms) => controller?.seek(ms)}
+        />
         <button
           type="button"
           onClick={() => editBar(Math.max(grid.barAtMs(transport?.currentTimeMs() ?? 0), 0))}

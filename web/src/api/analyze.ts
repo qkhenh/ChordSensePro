@@ -1,5 +1,5 @@
 import { ApiError, type ApiClient } from './http'
-import type { AudioTicketWire, Chart, ChartPage, DemoTrack, JobAccepted, JobProgress } from './types'
+import type { AudioTicketWire, Chart, ChartPage, DemoTrack, JobAccepted, JobProgress, WaveformPeaks } from './types'
 
 export function uploadFile(client: ApiClient, file: File): Promise<JobAccepted> {
   const body = new FormData()
@@ -65,6 +65,16 @@ export interface AudioTicket {
   /** A URL an `<audio>` element can load without credentials. */
   url: string
   expiresAt: Date
+}
+
+/** Waveform peaks of the chart's stored audio; null when it has none (YouTube/SoundCloud, deleted). */
+export async function getPeaks(client: ApiClient, chartId: string): Promise<WaveformPeaks | null> {
+  try {
+    return await client.request<WaveformPeaks>(`/charts/${encodeURIComponent(chartId)}/peaks`)
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) return null
+    throw error
+  }
 }
 
 export async function getAudioTicket(client: ApiClient, chartId: string): Promise<AudioTicket> {
