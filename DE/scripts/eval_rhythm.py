@@ -48,6 +48,39 @@ REFERENCE_BPM_TOLERANCE = 1.0
 REFERENCE_DOWNBEAT_MS = 16840  # first downbeat of the main part
 REFERENCE_SEGMENTS = 1
 
+
+@dataclass(frozen=True)
+class TimelinePart:
+    """A stretch of a real song whose meter and bar length the owner gave us."""
+
+    start_s: float
+    end_s: float
+    meter: tuple[int, int]
+    bar_s: float
+
+
+@dataclass(frozen=True)
+class TimelineScore:
+    bar_accuracy: tuple[float, ...]  # per part: right bars / bars the part holds, capped at 1
+    boundary_error_s: tuple[float | None, ...]  # per later part: nearest meter change, or None
+    passed: bool
+
+
+# Owner, 2026-11-08: "Văn Mai Hương - Một Ngàn Nỗi Đau" is 4/4 at 126, 6/8 from 1:55 to 2:18,
+# 4/4 again from 2:19 to 4:57, then free time (singer and piano rubato; not scored). The owner
+# gave the 6/8 as "63": the beat model keeps the same 476 ms pulse through it and the onsets
+# group it in threes (1428 ms) instead of twos (952 ms), so the eighth stays at 126 and a 6/8
+# bar is 6 x 476 ms. Measured bar lines on that grid: 6/8 from 116.2 s, 4/4 back at 139.06 s.
+PULSE_126_S = 60 / 126
+MOT_NGAN_NOI_DAU = (
+    TimelinePart(start_s=0.0, end_s=115.0, meter=(4, 4), bar_s=4 * PULSE_126_S),
+    TimelinePart(start_s=115.0, end_s=138.0, meter=(6, 8), bar_s=6 * PULSE_126_S),
+    TimelinePart(start_s=139.0, end_s=297.0, meter=(4, 4), bar_s=4 * PULSE_126_S),
+)
+TIMELINE_BAR_TOLERANCE = 0.05  # a bar is the right length within 5 %
+TIMELINE_BOUNDARY_WINDOW_S = 2.0  # about one bar
+TIMELINE_MIN_ACCURACY = 0.9
+
 # Task 20 gates on the synthetic songs.
 GATE_DOWNBEAT_F = 0.9
 SIMPLE_GATE_SONGS = ("4_4", "3_4", "meter_change", "tempo_change")  # right meter per segment
@@ -497,12 +530,73 @@ def check_reference(path: str, beats: BeatModel, structure: StructureModel | Non
     }
 
 
+def score_timeline(rhythm: RhythmAnalysis, parts: tuple[TimelinePart, ...]) -> TimelineScore:
+    """How much of each annotated part has bars of the right length and meter, and how close
+    a meter change lies to each part's start. Bars outside every part are not scored."""
+    if rhythm.status != "detected":
+        return TimelineScore((0.0,) * len(parts), (None,) * (len(parts) - 1), False)
+    downs = np.asarray(rhythm.downbeats_ms, dtype=float) / 1000
+    starts = [s.start_bar for s in rhythm.segments]
+    meters = [(s.time_signature.numerator, s.time_signature.denominator) for s in rhythm.segments]
+    segment_of = np.searchsorted(starts, np.arange(len(downs)), side="right") - 1
+    accuracy = []
+    for p in parts:
+        right = sum(
+            1
+            for i in range(len(downs) - 1)
+            if p.start_s <= downs[i] < p.end_s
+            and abs(downs[i + 1] - downs[i] - p.bar_s) <= TIMELINE_BAR_TOLERANCE * p.bar_s
+            and meters[segment_of[i]] == p.meter
+        )
+        expected = max(1, round((p.end_s - p.start_s) / p.bar_s))
+        accuracy.append(min(1.0, right / expected))
+    changes = downs[starts[1:]]
+    errors: list[float | None] = []
+    for p in parts[1:]:
+        error = float(np.min(np.abs(changes - p.start_s))) if len(changes) else None
+        ok = error is not None and error <= TIMELINE_BOUNDARY_WINDOW_S
+        errors.append(round(error, 3) if ok else None)
+    passed = all(a >= TIMELINE_MIN_ACCURACY for a in accuracy) and None not in errors
+    return TimelineScore(tuple(accuracy), tuple(errors), passed)
+
+
+def check_timeline(
+    path: str, beats: BeatModel, structure: StructureModel | None, parts: tuple[TimelinePart, ...]
+) -> dict:
+    run = analyse(path, beats, structure)
+    r = run.rhythm
+    score = score_timeline(r, parts)
+    print(f"\nmeter-change reference {Path(path).name}: {run.wall_s:.1f} s wall")
+    print(f"  status {r.status}; confidence {r.meter_confidence:.2f}; meters {describe_meters(r)}")
+    for p, a in zip(parts, score.bar_accuracy, strict=True):
+        print(
+            f"  {p.start_s:6.1f}-{p.end_s:6.1f} s {p.meter[0]}/{p.meter[1]} "
+            f"({p.bar_s:.3f} s bars): {a:.0%} of bars right"
+        )
+    for p, e in zip(parts[1:], score.boundary_error_s, strict=True):
+        found = "none" if e is None else f"{e:.2f} s off"
+        print(f"  change at {p.start_s:.1f} s: {found}")
+    print(f"  {'PASS' if score.passed else 'FAIL'}")
+    return {
+        "meters": describe_meters(r),
+        "meter_confidence": round(r.meter_confidence, 3),
+        "bar_accuracy": [round(a, 3) for a in score.bar_accuracy],
+        "boundary_error_s": list(score.boundary_error_s),
+        "pass": score.passed,
+    }
+
+
 def main(argv: list[str]) -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--model", choices=["beat_this", "allin1"], required=True)
     parser.add_argument("--structure", choices=["none", "allin1"], default=None)
     parser.add_argument("--audio-dir", type=Path, required=True)
     parser.add_argument("--reference", default=os.environ.get("RHYTHM_REFERENCE_AUDIO"))
+    parser.add_argument(
+        "--meter-change-reference",
+        default=os.environ.get("RHYTHM_METER_CHANGE_REFERENCE_AUDIO"),
+        help='"Một Ngàn Nỗi Đau" as 44.1 kHz mono WAV (scored against MOT_NGAN_NOI_DAU)',
+    )
     parser.add_argument("--json-out", type=Path, default=None)
     args = parser.parse_args(argv)
     structure_name = args.structure or ("allin1" if args.model == "allin1" else "none")
@@ -524,6 +618,10 @@ def main(argv: list[str]) -> None:
     if args.reference:
         report["reference"] = check_reference(args.reference, beats, structure)
         print(f"reference gates pass: {report['reference']['pass']}")
+    if args.meter_change_reference:
+        report["meter_change_reference"] = check_timeline(
+            args.meter_change_reference, beats, structure, MOT_NGAN_NOI_DAU
+        )
     if args.json_out:
         args.json_out.write_text(json.dumps(report, indent=2))
 
