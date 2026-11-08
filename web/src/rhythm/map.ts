@@ -20,6 +20,8 @@ export interface RhythmBar {
   /** Indexes into pulsesMs that are accented (always contains 0). */
   accents: number[]
   tempoBpm: number
+  /** Tracked (felt) beats in the bar: 2 for a 6/8 bar counted in dotted quarters. */
+  beatsPerBar: number
   /** Set on the first bar of a section. */
   section?: { label: SectionLabel; number: number | null; letter: string }
   /** The meter differs from the previous bar's (print it on the bar). */
@@ -109,6 +111,7 @@ function legacyBars(meta: AnalysisMetadata): Draft[] {
     pulsesMs: evenPulses(span.startMs, span.nominalMs, meter.numerator, span.endMs),
     accents: defaultAccents(meter),
     tempoBpm: meta.beat_grid.tempo_bpm,
+    beatsPerBar: meta.beat_grid.beats_per_bar,
   }))
 }
 
@@ -129,6 +132,7 @@ function manualBars(grid: ManualGrid, durationMs: number): Draft[] {
       pulsesMs: evenPulses(startMs, barMs, meter.numerator, endMs),
       accents: defaultAccents(meter),
       tempoBpm: grid.tempo_bpm,
+      beatsPerBar: feltBeatsPerBar(meter),
     })
   }
   return bars
@@ -312,6 +316,7 @@ function detectedBars(rhythm: RhythmAnalysis, edits: RhythmEdits | null, duratio
       pulsesMs,
       accents: line.m.accents.filter((a) => a < pulsesMs.length),
       tempoBpm,
+      beatsPerBar,
     })
   })
   return bars

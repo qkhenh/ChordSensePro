@@ -492,6 +492,29 @@ describe('editing a chord', () => {
     return grid
   }
 
+  it('opens the chord editor from the bar menu, which replaces the separate button', async () => {
+    serve(plain)
+    renderChart(plain.id)
+    const grid = await screen.findByRole('group', { name: 'Lưới hợp âm' })
+    expect(screen.queryByRole('button', { name: 'Sửa hợp âm' })).not.toBeInTheDocument()
+    fireEvent.contextMenu(within(grid).getAllByRole('button')[0])
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Sửa hợp âm…' }))
+    expect(await screen.findByRole('dialog', { name: 'Sửa hợp âm' })).toBeInTheDocument()
+  })
+
+  it('a free person changes a section from the bar menu without a request', async () => {
+    serve(plain)
+    renderChart(plain.id)
+    const grid = await screen.findByRole('group', { name: 'Lưới hợp âm' })
+    watch()
+    fireEvent.contextMenu(within(grid).getAllByRole('button')[1])
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Bắt đầu phần mới ở đây…' }))
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Tên phần' }), 'solo')
+    await userEvent.click(screen.getByRole('button', { name: 'Áp dụng' }))
+    expect(await within(grid).findByRole('heading', { name: /Solo/ })).toBeInTheDocument()
+    expect(writes).toEqual([])
+  })
+
   it('changes the chord on the grid and, for a free person, sends nothing to the server', async () => {
     watch()
     const grid = await editFirstBar('free')

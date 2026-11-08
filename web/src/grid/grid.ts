@@ -21,6 +21,8 @@ export interface Bar {
   /** null for a free cell (rhythm unknown). */
   meter: TimeSignature | null
   tempoBpm: number | null
+  /** Tracked (felt) beats in the bar; null for a free cell. */
+  beatsPerBar: number | null
   /** The meter differs from the previous bar's: print it on the bar. */
   meterChange: boolean
   /** Set on the first bar of a section. */
@@ -55,6 +57,7 @@ function freeCells(events: readonly ChordEvent[], durationMs: number): Bar[] {
       accents: [],
       meter: null,
       tempoBpm: null,
+      beatsPerBar: null,
       meterChange: false,
       free: true,
       chords: [],
@@ -74,6 +77,7 @@ export function buildGrid(map: RhythmMap, durationMs: number, events: readonly C
           accents: b.accents,
           meter: b.meter,
           tempoBpm: b.tempoBpm,
+          beatsPerBar: b.beatsPerBar,
           meterChange: b.meterChange,
           ...(b.section ? { section: b.section } : {}),
           free: false,

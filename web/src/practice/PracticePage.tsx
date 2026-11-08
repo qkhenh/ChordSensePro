@@ -12,6 +12,7 @@ import { useI18n } from '../i18n/context'
 import type { Rate, TransportError } from '../transport/types'
 import { useTransport } from '../transport/useTransport'
 import { ensureAudioContext } from './audio'
+import { BarMenu } from './BarMenu'
 import { ControlBar } from './ControlBar'
 import { PracticeController } from './controller'
 import { EditChordModal } from './EditChordModal'
@@ -91,6 +92,7 @@ function Practice({ chart }: { chart: Chart }) {
     [rhythm.map, chart.metadata.duration_ms, edits.effective],
   )
   const [editingBar, setEditingBar] = useState<number | null>(null)
+  const [menu, setMenu] = useState<{ bar: number; at: { x: number; y: number } } | null>(null)
   const [attempt, setAttempt] = useState(0)
   const resumeAt = useRef<number | null>(null)
   const { transport, state, error } = useTransport(
@@ -241,13 +243,6 @@ function Practice({ chart }: { chart: Chart }) {
           peaks={peaks}
           onSeek={(ms) => controller?.seek(ms)}
         />
-        <button
-          type="button"
-          onClick={() => editBar(Math.max(grid.barAtMs(transport?.currentTimeMs() ?? 0), 0))}
-          className="rounded-md border border-white/10 px-2 py-1 text-sm text-slate-200 hover:bg-white/10"
-        >
-          {t.practice.edit.title}
-        </button>
         {(edits.status === 'conflict' || rhythm.status === 'conflict') && (
           <div role="alert" className="rounded-lg bg-amber-500/10 px-3 py-2 text-amber-200">
             <p>{t.practice.edit.conflict}</p>
@@ -274,8 +269,22 @@ function Practice({ chart }: { chart: Chart }) {
           onSeek={(ms) => controller?.seek(ms)}
           onSelect={selectLoop}
           onEdit={editBar}
+          onMenu={(bar, at) => setMenu({ bar, at })}
         />
       </div>
+
+      {menu && (
+        <BarMenu
+          grid={grid}
+          bar={menu.bar}
+          at={menu.at}
+          sections={rhythm.edits?.sections ?? chart.metadata.sections ?? []}
+          durationMs={chart.metadata.duration_ms}
+          rhythm={rhythm}
+          onEditChord={editBar}
+          onClose={() => setMenu(null)}
+        />
+      )}
 
       {editingBar !== null && grid.bars[editingBar] && (
         <EditChordModal

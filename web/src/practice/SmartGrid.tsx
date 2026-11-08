@@ -193,6 +193,8 @@ interface Props {
   onEdit?: (bar: number) => void
   /** Bars of the active loop, both ends included. */
   loop?: { from: number; to: number } | null
+  /** Open the bar's menu (double-click, right-click, the ContextMenu key or Shift+F10). */
+  onMenu?: (bar: number, at: { x: number; y: number }) => void
   /** Handed to `usePlayhead`, which lights the bar being played. */
   rootRef: Ref<HTMLDivElement>
 }
@@ -224,7 +226,7 @@ const barOf = (target: EventTarget): number | null => {
   return cell ? Number(cell.dataset.bar) : null
 }
 
-export function SmartGrid({ grid, mode, style = 'pop', keyRef, showHarmony = false, onSeek, onSelect, onEdit, loop = null, rootRef }: Props) {
+export function SmartGrid({ grid, mode, style = 'pop', keyRef, showHarmony = false, onSeek, onSelect, onEdit, onMenu, loop = null, rootRef }: Props) {
   const { t } = useI18n()
   // Cells get one stable callback, so a new `onSeek` identity never re-renders all of them.
   const latest = useRef({ grid, onSeek, onSelect })
@@ -291,11 +293,28 @@ export function SmartGrid({ grid, mode, style = 'pop', keyRef, showHarmony = fal
       role="group"
       aria-label={t.practice.gridLabel}
       onKeyDown={(event) => {
-        if (event.key.toLowerCase() !== 'e' || event.ctrlKey || event.metaKey || event.altKey) return
         const bar = barOf(event.target)
-        if (bar === null || !onEdit) return
+        if (bar === null) return
+        if (event.key === 'ContextMenu' || (event.key === 'F10' && event.shiftKey)) {
+          if (!onMenu) return
+          event.preventDefault()
+          const rect = (event.target as Element).closest('[data-bar]')!.getBoundingClientRect()
+          onMenu(bar, { x: rect.left, y: rect.bottom })
+          return
+        }
+        if (event.key.toLowerCase() !== 'e' || event.ctrlKey || event.metaKey || event.altKey || !onEdit) return
         event.preventDefault()
         onEdit(bar)
+      }}
+      onContextMenu={(event) => {
+        const bar = barOf(event.target)
+        if (bar === null || !onMenu) return
+        event.preventDefault()
+        onMenu(bar, { x: event.clientX, y: event.clientY })
+      }}
+      onDoubleClick={(event) => {
+        const bar = barOf(event.target)
+        if (bar !== null) onMenu?.(bar, { x: event.clientX, y: event.clientY })
       }}
       onPointerDown={onPointerDown}
       onPointerUp={onPointerUp}

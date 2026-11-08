@@ -635,8 +635,9 @@ describe('following the rhythm map', () => {
 })
 
 describe('aligning the clicks by ear', () => {
-  const later = () => userEvent.click(screen.getByRole('button', { name: 'Gõ muộn hơn' }))
-  const earlier = () => userEvent.click(screen.getByRole('button', { name: 'Gõ sớm hơn' }))
+  // fireEvent: a dozen userEvent clicks per test is slow enough to time out when the suite runs in parallel
+  const later = async () => void fireEvent.click(screen.getByRole('button', { name: 'Gõ muộn hơn' }))
+  const earlier = async () => void fireEvent.click(screen.getByRole('button', { name: 'Gõ sớm hơn' }))
   const shown = () => screen.getByRole('status', { name: 'Căn chỉnh nhịp (ms)' })
 
   it('delays the clicks by the chosen milliseconds, in song sync', async () => {
