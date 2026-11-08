@@ -11,15 +11,11 @@ import { useI18n } from '../i18n/context'
 import type { Rate, TransportError } from '../transport/types'
 import { useTransport } from '../transport/useTransport'
 import { ensureAudioContext } from './audio'
+import { ControlBar } from './ControlBar'
 import { PracticeController } from './controller'
-import { ChordModeToggle } from './ChordModeToggle'
 import { EditChordModal } from './EditChordModal'
-import { HarmonyToggle } from './HarmonyToggle'
 import { entitlementsFor, type Feature } from './entitlements'
-import { LoopControls } from './LoopControls'
-import { MetronomePanel } from './MetronomePanel'
 import { SmartGrid } from './SmartGrid'
-import { TransportBar } from './TransportBar'
 import { UnlockModal } from './UnlockModal'
 import { UpgradePrompt } from './UpgradePrompt'
 import { useAuth } from '../auth/context'
@@ -116,6 +112,7 @@ function Practice({ chart }: { chart: Chart }) {
     songSync: entitlements.songSyncMetronome,
     tempoBpm: chart.metadata.beat_grid.tempo_bpm,
     beatsPerBar: chart.metadata.beat_grid.beats_per_bar,
+    meter: chart.metadata.beat_grid.time_signature,
   })
   const [loopBars, setLoopBars] = useState<{ from: number; to: number } | null>(null)
 
@@ -171,7 +168,7 @@ function Practice({ chart }: { chart: Chart }) {
     <div className="mx-auto max-w-4xl">
       <h2 className="font-display text-2xl font-bold text-white">{chart.title}</h2>
       <p className="mt-2 text-slate-400">
-        {t.chart.key}: {key.tonic} {key.mode} · {t.chart.tempo}: {Math.round(beats.tempo_bpm)} {t.chart.bpm}
+        {t.chart.tempo}: {Math.round(beats.tempo_bpm)} {t.chart.bpm}
       </p>
 
       <div
@@ -198,7 +195,7 @@ function Practice({ chart }: { chart: Chart }) {
       ) : null}
 
       <div className="mt-4 space-y-2">
-        <TransportBar
+        <ControlBar
           transport={transport}
           playing={state === 'playing'}
           canPlay={canPlay}
@@ -206,13 +203,21 @@ function Practice({ chart }: { chart: Chart }) {
           rate={rate}
           onToggle={toggle}
           onRate={changeRate}
+          onRestart={() => controller?.seek(0)}
           volume={songVolume}
           onVolume={setSongVolume}
           speedLocked={!entitlements.speed}
+          loop={loopBars}
+          onClearLoop={clearLoop}
+          chordMode={mode}
+          onChordMode={setMode}
+          harmony={harmonyView}
+          metronome={metronome}
+          entitlements={entitlements}
+          onLocked={setLocked}
+          keyLabel={`${key.tonic} ${key.mode}`}
         />
-        <LoopControls range={loopBars} onClear={clearLoop} />
-        <ChordModeToggle mode={mode} onChange={setMode} />
-        <HarmonyToggle view={harmonyView} />
+        {locked && <UpgradePrompt feature={locked} onDismiss={() => setLocked(null)} />}
         <button
           type="button"
           onClick={() => editBar(Math.max(grid.barAtMs(transport?.currentTimeMs() ?? 0), 0))}
@@ -245,11 +250,6 @@ function Practice({ chart }: { chart: Chart }) {
           onSelect={selectLoop}
           onEdit={editBar}
         />
-      </div>
-
-      <div className="mt-6">
-        <MetronomePanel metronome={metronome} entitlements={entitlements} onLocked={setLocked} />
-        {locked && <UpgradePrompt feature={locked} onDismiss={() => setLocked(null)} />}
       </div>
 
       {editingBar !== null && grid.bars[editingBar] && (

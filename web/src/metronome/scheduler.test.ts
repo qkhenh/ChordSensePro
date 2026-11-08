@@ -25,6 +25,28 @@ function setup(over: { playing?: boolean; rate?: number } = {}) {
 
 afterEach(() => vi.useRealTimers())
 
+describe('telling the page when a beat sounds', () => {
+  it('calls onBeat when each scheduled beat is due, and never for a cancelled one', () => {
+    vi.useFakeTimers()
+    const state = { songMs: 0, ctxTime: 10, rate: 1, playing: true }
+    const heard: number[] = []
+    const scheduler = new MetronomeScheduler({} as BaseAudioContext, manualBeats(120, 4), { sample: () => ({ ...state }) }, {
+      lookaheadMs: 1200,
+      schedule: () => () => {},
+      onBeat: (beat) => heard.push(beat.pulse),
+    })
+    scheduler.tick() // beats at 0, 500 and 1000 ms
+    vi.advanceTimersByTime(0)
+    expect(heard).toEqual([0])
+    vi.advanceTimersByTime(500)
+    expect(heard).toEqual([0, 1])
+    state.playing = false
+    scheduler.tick() // paused: the beat at 1000 ms must not light
+    vi.advanceTimersByTime(1000)
+    expect(heard).toEqual([0, 1])
+  })
+})
+
 describe('what a tick schedules', () => {
   it('the beats inside the look-ahead window, at the right audio-clock times', () => {
     const { scheduler, clicks } = setup()

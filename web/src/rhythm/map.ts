@@ -48,7 +48,7 @@ export function defaultAccents(meter: TimeSignature): number[] {
 }
 
 /** Beats a person feels (and taps) per bar: dotted quarters in 6/8, 9/8, 12/8. */
-function feltBeatsPerBar(meter: TimeSignature): number {
+export function feltBeatsPerBar(meter: TimeSignature): number {
   const compound = meter.denominator === 8 && meter.numerator > 3 && meter.numerator % 3 === 0
   return compound ? meter.numerator / 3 : meter.numerator
 }

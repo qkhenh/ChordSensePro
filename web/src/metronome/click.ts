@@ -1,4 +1,4 @@
-export type Timbre = 'woodblock' | 'beep'
+export type Timbre = 'woodblock' | 'beep' | 'hihat'
 
 export interface ClickOptions {
   accent: boolean
@@ -17,6 +17,7 @@ interface Voice {
 const VOICES: Record<Timbre, Voice> = {
   woodblock: { type: 'triangle', normal: 1000, accent: 1600, seconds: 0.045 },
   beep: { type: 'sine', normal: 880, accent: 1760, seconds: 0.06 },
+  hihat: { type: 'square', normal: 7000, accent: 9000, seconds: 0.03 },
 }
 const ATTACK_SECONDS = 0.002
 const ACCENT_LEVEL = 1

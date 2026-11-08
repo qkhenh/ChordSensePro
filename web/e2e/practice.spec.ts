@@ -84,7 +84,7 @@ test('a loop of bars 9-12 plays on and returns to bar 9 within 100 ms of reachin
   await signUp(page)
   await openDemo(page, /12-bar blues/)
   await bar(page, 8).dragTo(bar(page, 11))
-  await expect(page.getByText(/ô nhịp 9–12/i)).toBeVisible()
+  await expect(page.getByText('ô 9–12')).toBeVisible()
   await bar(page, 11).click() // into the last bar of the loop, a couple of seconds before its end
   await page.evaluate(() => {
     const audio = window.__audios[0]

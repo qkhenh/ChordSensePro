@@ -30,6 +30,13 @@ describe('songBeats', () => {
     expect(beats.map((b) => b.accent)).toEqual([true, false, false, false, true, false, false, false])
   })
 
+  it('each beat says where it falls in its bar', () => {
+    const beats = songBeats(buildGrid(meta(), [])).beatsBetween(0, 2500)
+    expect(beats.map((b) => b.pulse)).toEqual([0, 1, 2, 3, 0])
+    expect(beats.map((b) => b.pulses)).toEqual([4, 4, 4, 4, 4])
+    expect(beats[0].accents).toEqual([0])
+  })
+
   it('windows are half open, so consecutive windows neither repeat nor skip a beat', () => {
     const source = songBeats(buildGrid(meta(), []))
     const edges = [0, 700, 1500, 1501, 3300, 4000]
@@ -61,7 +68,7 @@ describe('songBeats', () => {
   it('makes no click before the first beat', () => {
     const source = songBeats(buildGrid(meta({ first_beat_offset_ms: 700 }), []))
     expect(source.beatsBetween(0, 700)).toEqual([])
-    expect(source.beatsBetween(0, 701)[0]).toEqual({ ms: 700, accent: true })
+    expect(source.beatsBetween(0, 701)[0]).toMatchObject({ ms: 700, accent: true })
   })
 
   it('an empty or reversed window has no beats', () => {
@@ -93,8 +100,24 @@ describe('manualBeats', () => {
 
   it('accents the downbeat by counting from zero in every window', () => {
     const source = manualBeats(120, 4)
-    expect(source.beatsBetween(1900, 2100)).toEqual([{ ms: 2000, accent: true }])
-    expect(source.beatsBetween(2400, 2600)).toEqual([{ ms: 2500, accent: false }])
+    expect(source.beatsBetween(1900, 2100)).toMatchObject([{ ms: 2000, accent: true }])
+    expect(source.beatsBetween(2400, 2600)).toMatchObject([{ ms: 2500, accent: false }])
+  })
+
+  it('a meter sets the pulses of a bar and the accented ones', () => {
+    const beats = manualBeats(120, { numerator: 3, denominator: 4 }).beatsBetween(0, 3000)
+    expect(beats.map((b) => b.ms)).toEqual([0, 500, 1000, 1500, 2000, 2500])
+    expect(beats.map((b) => b.pulse)).toEqual([0, 1, 2, 0, 1, 2])
+    expect(beats.every((b) => b.pulses === 3)).toBe(true)
+    expect(beats.map((b) => b.accent)).toEqual([true, false, false, true, false, false])
+  })
+
+  it('6/8 counts the dotted quarter: six pulses per bar, accents on 1 and 4', () => {
+    const beats = manualBeats(60, { numerator: 6, denominator: 8 }).beatsBetween(0, 2000)
+    expect(beats).toHaveLength(6)
+    expect(beats[1].ms).toBeCloseTo(1000 / 3, 6)
+    expect(beats.map((b) => b.accent)).toEqual([true, false, false, true, false, false])
+    expect(beats[0].accents).toEqual([0, 3])
   })
 })
 

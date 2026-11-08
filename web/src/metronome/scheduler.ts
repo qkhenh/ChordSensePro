@@ -1,4 +1,4 @@
-import type { BeatSource } from './beats'
+import type { Beat, BeatSource } from './beats'
 import { scheduleClick, type ClickOptions, type Timbre } from './click'
 
 /** Where the song is, paired with the audio clock at the same instant. */
@@ -21,6 +21,8 @@ export interface SchedulerOptions {
   volume?: number
   /** Injected in tests; returns a function that cancels the click if it has not sounded yet. */
   schedule?: (ctx: BaseAudioContext, when: number, opts: ClickOptions) => (() => void) | void
+  /** Called when a scheduled beat sounds (on a timer, so it can light the beat lights). */
+  onBeat?: (beat: Beat) => void
 }
 
 const BACK_SLACK_MS = 250
@@ -42,6 +44,7 @@ export class MetronomeScheduler {
   private readonly lookaheadMs: number
   private readonly tickMs: number
   private readonly schedule: NonNullable<SchedulerOptions['schedule']>
+  private readonly onBeat: SchedulerOptions['onBeat']
   private timbre: Timbre
   private volume: number
   private scheduledUntilMs = Number.NEGATIVE_INFINITY
@@ -57,6 +60,7 @@ export class MetronomeScheduler {
     this.timbre = opts.timbre ?? 'woodblock'
     this.volume = opts.volume ?? 0.8
     this.schedule = opts.schedule ?? scheduleClick
+    this.onBeat = opts.onBeat
   }
 
   start(): void {
@@ -109,12 +113,22 @@ export class MetronomeScheduler {
     if (from >= horizon) return
     for (const beat of this.source.beatsBetween(from, horizon)) {
       const when = ctxTime + (beat.ms - songMs) / 1000 / rate
-      const cancel = this.schedule(this.ctx, when, {
+      const cancelClick = this.schedule(this.ctx, when, {
         accent: beat.accent,
         timbre: this.timbre,
         volume: this.volume,
       })
-      if (cancel) this.queued.push({ when, cancel })
+      const onBeat = this.onBeat
+      const timer = onBeat ? setTimeout(() => onBeat(beat), Math.max(0, (when - ctxTime) * 1000)) : undefined
+      if (cancelClick || timer !== undefined) {
+        this.queued.push({
+          when,
+          cancel: () => {
+            cancelClick?.()
+            if (timer !== undefined) clearTimeout(timer)
+          },
+        })
+      }
     }
     this.scheduledUntilMs = horizon
   }

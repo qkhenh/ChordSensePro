@@ -76,11 +76,14 @@ describe('scheduleClick', () => {
     expect(log[0].peak).toBeLessThanOrEqual(0.3)
   })
 
-  it('has two different voices', () => {
+  it('has three different voices: woodblock, beep and hi-hat', () => {
     const { ctx, log } = fakeContext()
     scheduleClick(ctx, 1, { accent: false, timbre: 'woodblock', volume: 1 })
     scheduleClick(ctx, 1, { accent: false, timbre: 'beep', volume: 1 })
-    expect([log[0].type, log[0].freq]).not.toEqual([log[1].type, log[1].freq])
+    scheduleClick(ctx, 1, { accent: false, timbre: 'hihat', volume: 1 })
+    const voices = log.map((e) => `${e.type}@${e.freq}`)
+    expect(new Set(voices).size).toBe(3)
+    expect(log[2].stop - log[2].start).toBeLessThan(log[1].stop - log[1].start) // a short, bright tick
   })
 
   it('a silent click schedules nothing audible', () => {
