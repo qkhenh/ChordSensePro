@@ -4,8 +4,8 @@ import { useI18n } from '../i18n/context'
 
 const LABELS: readonly SectionLabel[] = ['intro', 'verse', 'pre_chorus', 'chorus', 'bridge', 'solo', 'instrumental', 'outro']
 
-const FIELD = 'rounded-md border border-white/10 bg-slate-900 px-2 py-1 text-sm text-white'
-const BUTTON = 'rounded-md bg-slate-700 px-3 py-1 text-sm text-slate-100 hover:bg-slate-600'
+const FIELD = 'rounded-md border border-white/10 bg-[#0b0b1a] px-2 py-1 text-sm text-white'
+const BUTTON = 'rounded-md border border-white/10 bg-white/5 px-3 py-1 text-sm text-slate-100 hover:bg-white/10'
 
 interface Props {
   label: SectionLabel
@@ -46,7 +46,7 @@ export function SectionEditor({ label: initialLabel, number: initialNumber, onAp
         <button type="button" onClick={onCancel} className={BUTTON}>
           {t.practice.menu.cancel}
         </button>
-        <button type="submit" className={`${BUTTON} bg-teal-500 font-semibold text-teal-950 hover:bg-teal-400`}>
+        <button type="submit" className={`${BUTTON} border-brand-purple-light bg-brand-purple font-semibold text-white hover:bg-brand-purple/90`}>
           {t.practice.menu.apply}
         </button>
       </div>

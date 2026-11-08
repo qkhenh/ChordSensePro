@@ -126,6 +126,7 @@ test('a loop of bars 9-12 plays on and returns to bar 9 within 100 ms of reachin
 test('0.75x keeps the pitch for a Pro user', async ({ page }) => {
   await signUp(page, 'paid')
   await openDemo(page, /12-bar blues/)
+  await page.getByRole('button', { name: 'Tốc độ', exact: true }).click()
   await page.getByRole('button', { name: '0.75×' }).click()
   expect(await page.evaluate(() => window.__audios[0].playbackRate)).toBe(0.75)
   expect(await page.evaluate(() => window.__audios[0].preservesPitch)).toBe(true)
@@ -134,6 +135,7 @@ test('0.75x keeps the pitch for a Pro user', async ({ page }) => {
 test('a free user is offered the upgrade at 0.75x and stays at normal speed', async ({ page }) => {
   await signUp(page)
   await openDemo(page, /12-bar blues/)
+  await page.getByRole('button', { name: 'Tốc độ', exact: true }).click()
   await page.getByRole('button', { name: '0.75×' }).click()
   await expect(page.getByRole('link', { name: 'Nâng cấp lên Pro' })).toBeVisible()
   expect(await page.evaluate(() => window.__audios[0].playbackRate)).toBe(1)
@@ -145,6 +147,7 @@ test('Basic and Precise change the chord names', async ({ page }) => {
   const names = () =>
     page.locator('[data-bar]').evaluateAll((cells) => cells.map((c) => c.getAttribute('aria-label')).join('|'))
   const precise = await names()
+  await page.getByRole('button', { name: 'Hiển thị hợp âm' }).click() // settings live in a popover
   await page.getByRole('button', { name: 'Cơ bản' }).click()
   const basic = await names()
   expect(basic).not.toBe(precise)

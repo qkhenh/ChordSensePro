@@ -195,7 +195,7 @@ afterEach(() => {
 const enable = () => userEvent.click(screen.getByRole('switch', { name: 'Metronome' }))
 const openMore = () => userEvent.click(screen.getByRole('button', { name: 'Cài đặt metronome' }))
 const openChords = () => userEvent.click(screen.getByRole('button', { name: 'Hiển thị hợp âm' }))
-const openSpeed = () => userEvent.click(screen.getByRole('button', { name: 'Tốc độ phát' }))
+const openSpeed = () => userEvent.click(screen.getByRole('button', { name: 'Tốc độ' }))
 const bpm = () => screen.getByRole('textbox', { name: 'BPM' })
 
 // --- layout -------------------------------------------------------------------------
@@ -260,7 +260,7 @@ describe('play button', () => {
 describe('speed', () => {
   it('lists 0.5×, 0.75× and 1× with the current one pressed', async () => {
     render(<Harness rate={0.75} />)
-    expect(screen.getByRole('button', { name: 'Tốc độ phát' })).toHaveTextContent('0.75×')
+    expect(screen.getByRole('button', { name: 'Tốc độ' })).toHaveTextContent('0.75×')
     await openSpeed()
     expect(screen.getByRole('button', { name: '0.75×' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('button', { name: '1×' })).toHaveAttribute('aria-pressed', 'false')

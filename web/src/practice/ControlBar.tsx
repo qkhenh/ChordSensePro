@@ -123,7 +123,7 @@ export function ControlBar(p: Props) {
         </button>
       </Group>
 
-      <div className="min-w-0 flex-1 basis-72">{p.display}</div>
+      <div className="min-w-0 flex-1 basis-52">{p.display}</div>
 
       <Group>
         <button
@@ -217,7 +217,7 @@ export function ControlBar(p: Props) {
               step={0.05}
               value={p.volume ?? 1}
               onChange={(event) => p.onVolume?.(Number(event.target.value))}
-              className="w-20 accent-brand-purple-light"
+              className="w-16 accent-brand-purple-light"
             />
           </Group>
         </>

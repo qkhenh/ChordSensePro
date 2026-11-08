@@ -23,7 +23,7 @@ export function MeterSelect({ value, onChange, disabled = false, title }: Props)
         const chosen = options.find((m) => nameOf(m) === event.target.value)
         if (chosen) onChange(chosen)
       }}
-      className="rounded-md bg-teal-500 px-2 py-0.5 text-sm font-semibold text-teal-950 disabled:bg-slate-700 disabled:text-slate-300"
+      className="rounded-md border border-white/10 bg-[#0b0b1a] px-2 py-0.5 text-sm font-semibold text-white disabled:text-slate-400"
     >
       {options.map((m) => (
         <option key={nameOf(m)} value={nameOf(m)}>

@@ -18,13 +18,13 @@ const SEEK_MS = 1000
 const SEEK_FAR_MS = 5000
 
 export const WAVE_COLOR = '#cbd5e1'
-const BACKGROUND = '#020617'
+const BACKGROUND = '#0b0b1a'
 const RULER_TEXT = '#94a3b8'
 const BAR_LINE = 'rgba(148, 163, 184, 0.45)'
 const PULSE_LINE = 'rgba(148, 163, 184, 0.14)'
-const LABEL_BG = '#fef3c7'
-const LABEL_TEXT = '#0f172a'
-const PLAYHEAD = '#5eead4'
+const LABEL_BG = 'rgba(124, 58, 237, 0.85)' // brand purple
+const LABEL_TEXT = '#ffffff'
+const PLAYHEAD = '#67e8f9' // brand cyan light: now playing
 
 interface Props {
   transport: Transport | null
@@ -232,7 +232,7 @@ export function WaveStrip({ transport, grid, effectiveEvents, mode, style, keyRe
         const direction = event.key === 'ArrowRight' ? 1 : -1
         seekBy(direction * (event.shiftKey ? SEEK_FAR_MS : SEEK_MS))
       }}
-      className="cursor-grab touch-none overflow-hidden rounded-lg bg-slate-950 outline-none focus-visible:ring-2 focus-visible:ring-teal-300 active:cursor-grabbing"
+      className="cursor-grab touch-none overflow-hidden rounded-xl border border-white/10 bg-[#0b0b1a] outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan-light active:cursor-grabbing"
     >
       <canvas ref={canvas} data-testid="wave-canvas" style={{ width: '100%', height: HEIGHT }} className="block" />
     </div>

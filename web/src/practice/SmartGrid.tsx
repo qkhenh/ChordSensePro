@@ -93,7 +93,7 @@ function sameCell(prev: CellProps, next: CellProps): boolean {
 }
 
 const CELL =
-  'relative overflow-hidden rounded-md border border-white/10 bg-white/5 text-left text-slate-100 transition-colors duration-75 hover:bg-white/10 data-[loop=true]:border-brand-cyan/60 data-[current=true]:border-teal-300/70 data-[current=true]:bg-teal-400/10'
+  'relative overflow-hidden rounded-md border border-white/10 bg-white/5 text-left text-slate-100 transition-colors duration-75 hover:bg-white/10 data-[loop=true]:border-brand-purple-light/60 data-[loop=true]:bg-brand-purple/10 data-[current=true]:border-brand-cyan-light/70 data-[current=true]:bg-brand-cyan/10'
 
 /** A chord's name (as a text node of the element around it) and, if shown, its harmony. */
 function ChordName({ name, harmony }: { name: string; harmony: HarmonyInfo | null }) {
@@ -137,7 +137,7 @@ const BarCell = memo(function BarCell(props: CellProps) {
             </span>
           ))}
         </span>
-        <span data-playhead aria-hidden="true" hidden className="absolute top-0 bottom-0 w-0.5 bg-teal-300" />
+        <span data-playhead aria-hidden="true" hidden className="absolute top-0 bottom-0 w-0.5 bg-brand-cyan-light" />
       </button>
     )
   }
@@ -176,7 +176,7 @@ const BarCell = memo(function BarCell(props: CellProps) {
           </span>
         ))
       )}
-      <span data-playhead aria-hidden="true" hidden className="absolute top-0 bottom-0 w-0.5 bg-teal-300" />
+      <span data-playhead aria-hidden="true" hidden className="absolute top-0 bottom-0 w-0.5 bg-brand-cyan-light" />
     </button>
   )
 }, sameCell)

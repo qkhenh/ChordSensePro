@@ -31,7 +31,17 @@ export function HeaderPopover({ icon, label, open, onOpenChange, children, badge
   }, [open, onOpenChange])
 
   return (
-    <span ref={box} className="relative inline-flex">
+    <span
+      ref={box}
+      className="relative inline-flex"
+      onKeyDown={(event) => {
+        // on the icon or anywhere inside the panel
+        if (event.key !== 'Escape' || !open) return
+        event.stopPropagation()
+        onOpenChange(false)
+        button.current?.focus()
+      }}
+    >
       <button
         ref={button}
         type="button"
@@ -51,12 +61,6 @@ export function HeaderPopover({ icon, label, open, onOpenChange, children, badge
           id={id}
           role="dialog"
           aria-label={label}
-          onKeyDown={(event) => {
-            if (event.key !== 'Escape') return
-            event.stopPropagation()
-            onOpenChange(false)
-            button.current?.focus()
-          }}
           className="absolute top-full right-0 z-40 mt-2 w-64 rounded-xl border border-brand-purple-light/35 bg-[#11112a] p-3 text-sm text-slate-200 shadow-2xl"
         >
           {children}

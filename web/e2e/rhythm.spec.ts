@@ -33,7 +33,7 @@ async function openDemo(page: Page, title: RegExp) {
 
 const bar = (page: Page, index: number) => page.locator(`[data-bar="${index}"]`)
 const lights = (page: Page) => page.getByTestId('beat-lights').locator('i')
-const chip = (page: Page) => page.getByTestId('meter-chip')
+const chip = (page: Page) => page.getByTestId('display-meter')
 
 test('a waltz has three pulses per bar and three beat lights', async ({ page }) => {
   await signUp(page)
@@ -65,6 +65,56 @@ test('dragging the strip seeks: ten seconds to the left lands on 0:10', async ({
   await page.mouse.move(x - (10_000 * box.width) / 6000, y, { steps: 10 }) // 6 s across the strip
   await page.mouse.up()
   await expect(page.getByTestId('clock')).toHaveText(/^0:10 \//)
+})
+
+const overview = (page: Page) => page.getByTestId('overview-track')
+
+/** Drag on the whole-song bar from about the middle of bar `a` to bar `b` (0-based; demo bars are even). */
+async function dragLoop(page: Page, a: number, b: number) {
+  const box = (await overview(page).boundingBox())!
+  const x = (bar: number, bars: number) => box.x + ((bar + 0.5) / bars) * box.width
+  const bars = await page.locator('[data-bar]').count()
+  await page.mouse.move(x(a, bars), box.y + box.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(x(b, bars), box.y + box.height / 2, { steps: 8 })
+  await page.mouse.up()
+}
+
+test('drag on the overview makes a loop of bars 3–6 that wraps', async ({ page }) => {
+  await signUp(page)
+  await openDemo(page, /12-bar blues/)
+  await dragLoop(page, 2, 5)
+  await expect(page.getByText('ô 3–6')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Vòng lặp' })).toHaveAttribute('aria-pressed', 'true')
+  await bar(page, 5).click() // into the last bar of the loop
+  await page.getByRole('button', { name: 'Phát' }).click()
+  // the playhead comes back to bar 3 instead of going on to bar 7
+  await expect(bar(page, 2)).toHaveAttribute('data-current', 'true', { timeout: 15_000 })
+  await expect(bar(page, 6)).not.toHaveAttribute('data-current', 'true')
+})
+
+test('the loop button turns it off and on again keeping the range', async ({ page }) => {
+  await signUp(page)
+  await openDemo(page, /12-bar blues/)
+  await dragLoop(page, 2, 5)
+  const button = page.getByRole('button', { name: 'Vòng lặp' })
+  await button.click()
+  await expect(button).toHaveAttribute('aria-pressed', 'false')
+  await expect(page.getByText('ô 3–6')).toBeVisible()
+  await button.click()
+  await expect(button).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByText('ô 3–6')).toBeVisible()
+})
+
+test('settings live in popovers', async ({ page }) => {
+  await signUp(page)
+  await openDemo(page, /Waltz in G/)
+  await expect(page.getByRole('button', { name: 'Cơ bản' })).toHaveCount(0)
+  await page.getByRole('button', { name: 'Hiển thị hợp âm' }).click()
+  await expect(page.getByRole('dialog', { name: 'Hiển thị hợp âm' })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Hiển thị hợp âm' })).toBeFocused()
 })
 
 test('a section heading starts its own row', async ({ page }) => {

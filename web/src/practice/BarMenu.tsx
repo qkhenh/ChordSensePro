@@ -28,10 +28,10 @@ interface Props {
 type View = 'items' | 'beats' | 'meter' | 'section-new' | 'section-edit'
 
 const ITEM =
-  'block w-full rounded px-3 py-1.5 text-left text-sm text-slate-100 outline-none hover:bg-white/10 focus:bg-teal-500 focus:text-teal-950 disabled:text-slate-500 disabled:hover:bg-transparent'
-const FIELD = 'rounded-md border border-white/10 bg-slate-900 px-2 py-1 text-sm text-white'
-const BUTTON = 'rounded-md bg-slate-700 px-3 py-1 text-sm text-slate-100 hover:bg-slate-600'
-const APPLY = `${BUTTON} bg-teal-500 font-semibold text-teal-950 hover:bg-teal-400`
+  'block w-full rounded px-3 py-1.5 text-left text-sm text-slate-100 outline-none hover:bg-white/10 focus:bg-brand-purple focus:text-white disabled:text-slate-500 disabled:hover:bg-transparent'
+const FIELD = 'rounded-md border border-white/10 bg-[#0b0b1a] px-2 py-1 text-sm text-white'
+const BUTTON = 'rounded-md border border-white/10 bg-white/5 px-3 py-1 text-sm text-slate-100 hover:bg-white/10'
+const APPLY = `${BUTTON} border-brand-purple-light bg-brand-purple font-semibold text-white hover:bg-brand-purple/90`
 
 /**
  * The bar's own menu (double-click, right-click, the ContextMenu key or Shift+F10): edit its
@@ -109,7 +109,7 @@ export function BarMenu({ grid, bar: index, at, sections, durationMs, rhythm, on
         aria-label={name}
         onKeyDown={onKeyDown}
         style={style}
-        className="fixed z-50 w-64 rounded-lg border border-white/10 bg-slate-800 p-1 shadow-xl"
+        className="fixed z-50 w-64 rounded-xl border border-brand-purple-light/35 bg-[#11112a] p-1 shadow-2xl"
       >
         {view === 'items' && (
           <>

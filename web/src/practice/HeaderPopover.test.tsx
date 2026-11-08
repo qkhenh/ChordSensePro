@@ -44,6 +44,14 @@ describe('HeaderPopover', () => {
     expect(screen.getByRole('button', { name: 'Cài đặt B' })).toHaveFocus()
   })
 
+  it('Esc closes it right after opening, while focus is still on the icon', async () => {
+    render(<Two />)
+    await userEvent.click(screen.getByRole('button', { name: 'Cài đặt A' }))
+    expect(screen.getByRole('button', { name: 'Cài đặt A' })).toHaveFocus()
+    await userEvent.keyboard('{Escape}')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+  })
+
   it('opens from the keyboard', async () => {
     render(<Two />)
     screen.getByRole('button', { name: 'Cài đặt A' }).focus()

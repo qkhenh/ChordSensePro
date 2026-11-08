@@ -15,6 +15,7 @@ import { useTransport } from '../transport/useTransport'
 import { ensureAudioContext } from './audio'
 import { BarMenu } from './BarMenu'
 import { TransportDisplay } from './TransportDisplay'
+import { LoopOverview } from './LoopOverview'
 import { RhythmNotice } from './RhythmNotice'
 import { ControlBar } from './ControlBar'
 import { PracticeController } from './controller'
@@ -258,6 +259,10 @@ function Practice({ chart }: { chart: Chart }) {
           hidden={!embedded}
           className="aspect-video w-full shrink-0 overflow-hidden rounded-xl bg-black lg:w-80 [&>*]:h-full [&>*]:w-full"
         />
+      </div>
+
+      <div className="mt-2">
+        <LoopOverview grid={grid} transport={transport} loop={loop} onSeek={(ms) => controller?.seek(ms)} />
       </div>
 
       <div className="mt-2">

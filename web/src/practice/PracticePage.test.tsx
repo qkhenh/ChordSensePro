@@ -246,7 +246,7 @@ describe('practice controls', () => {
 
   it('changes the speed and keeps the pitch', async () => {
     const audio = await open('paid')
-    await userEvent.click(screen.getByRole('button', { name: 'Tốc độ phát' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Tốc độ' }))
     await userEvent.click(screen.getByRole('button', { name: '0.75×' }))
     expect(audio.playbackRate).toBe(0.75)
     expect(audio.preservesPitch).toBe(true)
@@ -351,7 +351,7 @@ describe('plans', () => {
 
   it('keeps speed behind Pro for a free user and says so', async () => {
     const audio = await open('free')
-    await userEvent.click(screen.getByRole('button', { name: 'Tốc độ phát' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Tốc độ' }))
     await userEvent.click(screen.getByRole('button', { name: '0.75×' }))
     expect(await upgrade()).toHaveAttribute('href', '#upgrade')
     expect(audio.playbackRate).toBe(1)
@@ -388,7 +388,7 @@ describe('plans', () => {
     }
     server.events.on('request:start', record)
     const audio = await open(role)
-    await userEvent.click(screen.getByRole('button', { name: 'Tốc độ phát' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Tốc độ' }))
     await userEvent.click(screen.getByRole('button', { name: '0.75×' }))
     await userEvent.click(screen.getByRole('button', { name: /Đếm nhịp vào bài/ }))
     await userEvent.click(screen.getByRole('button', { name: 'Cài đặt metronome' }))

@@ -12,7 +12,7 @@ import { MeterSelect } from './MeterSelect'
 const TAPS_NEEDED = 4
 const TAP_RESET_MS = 3000 // a pause this long (or a jump back) starts the taps again
 
-const BUTTON = 'rounded-md bg-slate-700 px-3 py-1 text-sm text-slate-100 hover:bg-slate-600 disabled:opacity-50'
+const BUTTON = 'rounded-md border border-white/10 bg-white/5 px-3 py-1 text-sm text-slate-100 hover:bg-white/10 disabled:opacity-50'
 
 interface Props {
   chart: Chart
@@ -86,7 +86,7 @@ export function RhythmNotice({ chart, map, transport, rhythm }: Props) {
     }
   }
   return (
-    <div role="status" className="flex flex-wrap items-center gap-2 rounded-lg bg-slate-800 px-3 py-2 text-sm text-slate-300">
+    <div role="status" className="flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-sm text-slate-300">
       <p>{t.practice.rhythm.legacy}</p>
       {storedAudio && (
         <button type="button" disabled={busy} onClick={() => void redetect()} className={BUTTON}>
