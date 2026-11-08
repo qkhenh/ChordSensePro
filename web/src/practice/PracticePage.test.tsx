@@ -8,7 +8,7 @@ import { createApiClient, memoryStorage } from '../api/http'
 import type { Chart, Role } from '../api/types'
 import { formatChord } from '../format/chord'
 import { applyOverrides } from '../grid/effective'
-import { buildGrid } from '../grid/grid'
+import { gridFor } from '../grid/grid'
 import { buildRoutes } from '../routes'
 import { createFakeYouTube } from '../test/fakeEmbeds'
 import { FakeAudio } from '../test/fakeMedia'
@@ -90,7 +90,7 @@ function renderChart(id: string, role: Role = 'free') {
 }
 
 const serve = (chart: Chart) => server.use(http.get(`${API}/charts/${chart.id}`, () => HttpResponse.json(chart)))
-const bars = (chart: Chart) => buildGrid(chart.metadata, applyOverrides(chart.ai_events, chart.overrides)).bars
+const bars = (chart: Chart) => gridFor(chart.metadata, applyOverrides(chart.ai_events, chart.overrides)).bars
 
 async function loadedAudio(durationMs = 9000) {
   await waitFor(() => expect(audios[0]?.src).toBeTruthy())
@@ -220,7 +220,7 @@ describe('practice page', () => {
 })
 
 describe('practice controls', () => {
-  const grid = buildGrid(edited.metadata, applyOverrides(edited.ai_events, edited.overrides))
+  const grid = gridFor(edited.metadata, applyOverrides(edited.ai_events, edited.overrides))
   const open = async (role: Role = 'free') => {
     serve(edited)
     renderChart(edited.id, role)
@@ -231,8 +231,9 @@ describe('practice controls', () => {
 
   it('jumps to the start of a bar that is clicked', async () => {
     const audio = await open()
-    await userEvent.click(cell(9))
-    expect(audio.currentTime * 1000).toBeCloseTo(grid.barStartMs(8), 0)
+    await userEvent.click(cell(8)) // the chart's detected rhythm has 8 bars
+    expect(grid.bars).toHaveLength(8)
+    expect(audio.currentTime * 1000).toBeCloseTo(grid.barStartMs(7), 0)
   })
 
   it('plays and pauses with Space', async () => {

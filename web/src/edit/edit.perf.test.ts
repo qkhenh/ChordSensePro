@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { AnalysisMetadata, ChordEvent, ChordLabel, EventOverride } from '../api/types'
 import { applyOverrides } from '../grid/effective'
-import { buildGrid } from '../grid/grid'
+import { gridFor } from '../grid/grid'
 import { describeHarmony } from '../harmony/describe'
 import { chordSymbol } from '../harmony/symbol'
 
@@ -46,7 +46,7 @@ describe('editing one chord of a 400-event chart', () => {
       }
       const started = performance.now()
       const effective = applyOverrides(events, [override])
-      const grid = buildGrid(meta, effective)
+      const grid = gridFor(meta, effective)
       for (const bar of grid.bars) for (const c of bar.chords) describeHarmony(c.event.chord, key)
       timings.push(performance.now() - started)
     }

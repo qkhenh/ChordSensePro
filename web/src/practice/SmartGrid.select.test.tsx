@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type { AnalysisMetadata } from '../api/types'
-import { buildGrid } from '../grid/grid'
+import { gridFor } from '../grid/grid'
 import { I18nProvider } from '../i18n/I18nProvider'
 import { SmartGrid } from './SmartGrid'
 
@@ -23,7 +23,7 @@ const meta: AnalysisMetadata = {
   rhythm: null,
   sections: [],
 }
-const grid = buildGrid(meta, []) // 20 bars of 2000 ms
+const grid = gridFor(meta, []) // 20 bars of 2000 ms
 
 const bar = (n: number) => screen.getByRole('button', { name: new RegExp(`^Ô nhịp ${n}(:|$)`) })
 

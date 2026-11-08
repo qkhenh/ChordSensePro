@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { AnalysisMetadata } from '../api/types'
-import { buildGrid } from '../grid/grid'
+import { gridFor } from '../grid/grid'
 import { PracticeController } from './controller'
 
 const meta: AnalysisMetadata = {
@@ -19,7 +19,7 @@ const meta: AnalysisMetadata = {
   rhythm: null,
   sections: [],
 }
-const grid = buildGrid(meta, []) // pre-roll to 1000 ms, then 2000 ms bars: bar k starts at 1000 + 2000k
+const grid = gridFor(meta, []) // pre-roll to 1000 ms, then 2000 ms bars: bar k starts at 1000 + 2000k
 
 function setup(startMs = 0) {
   const position = { ms: startMs }

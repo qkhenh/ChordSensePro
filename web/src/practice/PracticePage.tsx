@@ -6,7 +6,7 @@ import { useApiClient } from '../api/context'
 import { ApiError } from '../api/http'
 import type { Chart } from '../api/types'
 import { useChartEdits } from '../edit/useChartEdits'
-import { buildGrid } from '../grid/grid'
+import { gridFor } from '../grid/grid'
 import { useI18n } from '../i18n/context'
 import type { Rate, TransportError } from '../transport/types'
 import { useTransport } from '../transport/useTransport'
@@ -84,7 +84,7 @@ function Practice({ chart }: { chart: Chart }) {
     staleTime: Infinity, // peaks never change for a stored song
   })
   const edits = useChartEdits(chart)
-  const grid = useMemo(() => buildGrid(chart.metadata, edits.effective), [chart.metadata, edits.effective])
+  const grid = useMemo(() => gridFor(chart.metadata, edits.effective), [chart.metadata, edits.effective])
   const [editingBar, setEditingBar] = useState<number | null>(null)
   const [attempt, setAttempt] = useState(0)
   const resumeAt = useRef<number | null>(null)
@@ -120,9 +120,6 @@ function Practice({ chart }: { chart: Chart }) {
     controller,
     rate,
     songSync: entitlements.songSyncMetronome,
-    tempoBpm: chart.metadata.beat_grid.tempo_bpm,
-    beatsPerBar: chart.metadata.beat_grid.beats_per_bar,
-    meter: chart.metadata.beat_grid.time_signature,
   })
   const [loopBars, setLoopBars] = useState<{ from: number; to: number } | null>(null)
 

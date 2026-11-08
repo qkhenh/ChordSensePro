@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { Profiler } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AnalysisMetadata, ChordEvent, WaveformPeaks } from '../api/types'
-import { buildGrid } from '../grid/grid'
+import { gridFor } from '../grid/grid'
 import { I18nProvider } from '../i18n/I18nProvider'
 import type { Transport } from '../transport/types'
 import { FALLBACK_WIDTH, WAVE_COLOR, WaveStrip, WINDOW_MS } from './WaveStrip'
@@ -34,7 +34,7 @@ const chord = (id: string, start: number, end: number, root: ChordEvent['chord']
   is_user_edited: false,
 })
 const events = [chord('a', 0, 2000, 'C'), chord('b', 2000, 4000, 'F'), chord('c', 10_000, 12_000, 'G')]
-const grid = buildGrid(meta, events)
+const grid = gridFor(meta, events)
 const peaks: WaveformPeaks = { rate_hz: 100, peaks: Array.from({ length: 3000 }, (_, i) => 50 + (i % 100)) }
 
 interface Drawn {

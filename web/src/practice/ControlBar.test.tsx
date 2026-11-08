@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { Profiler } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AnalysisMetadata, RhythmEdits } from '../api/types'
-import { buildGrid } from '../grid/grid'
+import { gridFor, type Grid } from '../grid/grid'
 import { I18nProvider } from '../i18n/I18nProvider'
 import type { BeatSource } from '../metronome/beats'
 import { scheduleClick } from '../metronome/click'
@@ -63,7 +63,7 @@ const meta: AnalysisMetadata = {
   rhythm: null,
   sections: [],
 }
-const grid = buildGrid(meta, [])
+const grid = gridFor(meta, [])
 
 const ctx = { currentTime: 12.5, state: 'suspended', resume: vi.fn(async () => {}), close: vi.fn(async () => {}) }
 const transport = {
@@ -93,6 +93,7 @@ const EMPTY_EDITS: RhythmEdits = {
 }
 
 interface HarnessProps {
+  grid?: Grid
   rate?: Rate
   songSync?: boolean
   playing?: boolean
@@ -119,12 +120,9 @@ let commits = 0
 function Harness(p: HarnessProps) {
   const metronome = useMetronome({
     transport: transport as unknown as Transport,
-    grid,
+    grid: p.grid ?? grid,
     controller,
     rate: p.rate ?? 1,
-    tempoBpm: 120,
-    beatsPerBar: 4,
-    meter: { numerator: 4, denominator: 4 },
     songSync: p.songSync ?? false,
   })
   const [mode, setMode] = useChordMode()
@@ -528,7 +526,7 @@ describe('song sync', () => {
     const beats = latest().source.beatsBetween(0, 3000)
     expect(beats[0]).toMatchObject({ ms: 500, accent: true })
     expect(beats.slice(0, 5).map((b) => b.accent)).toEqual([true, false, false, false, true])
-    expect(beats.map((b) => b.ms)).toEqual(grid.bars.flatMap((bar) => bar.beatsMs).filter((ms) => ms < 3000))
+    expect(beats.map((b) => b.ms)).toEqual(grid.bars.flatMap((bar) => bar.pulsesMs).filter((ms) => ms < 3000))
   })
 
   it('joins the song position, the audio clock and the current speed', async () => {
@@ -550,6 +548,89 @@ describe('song sync', () => {
     await userEvent.click(screen.getByRole('radio', { name: /Theo bài/ }))
     expect(calls.locked).toHaveBeenCalledWith('songSync')
     expect(screen.getByRole('radio', { name: 'Tự đặt' })).toBeChecked()
+  })
+})
+
+describe('following the rhythm map', () => {
+  const beats = Array.from({ length: 11 }, (_, i) => i * 500)
+  const changing = gridFor(
+    {
+      ...meta,
+      duration_ms: 5500,
+      rhythm: {
+        status: 'detected',
+        beats_ms: beats,
+        downbeat_activation: beats.map(() => 0.5),
+        downbeats_ms: [0, 2000, 3500],
+        segments: [
+          { start_bar: 0, time_signature: { numerator: 4, denominator: 4 }, beats_per_bar: 4, tempo_bpm: 120, accents: [0] },
+          { start_bar: 1, time_signature: { numerator: 3, denominator: 4 }, beats_per_bar: 3, tempo_bpm: 120, accents: [0] },
+          { start_bar: 2, time_signature: { numerator: 4, denominator: 4 }, beats_per_bar: 4, tempo_bpm: 120, accents: [0] },
+        ],
+        meter_confidence: 0.9,
+        alternative: null,
+        detector: 'test',
+      },
+    },
+    [],
+  )
+  const unknownGrid = gridFor(
+    {
+      ...meta,
+      rhythm: {
+        status: 'unknown',
+        beats_ms: [],
+        downbeat_activation: [],
+        downbeats_ms: [],
+        segments: [],
+        meter_confidence: 0,
+        alternative: null,
+        detector: 'test',
+      },
+    },
+    [],
+  )
+
+  it('count-in uses the meter of the starting bar', async () => {
+    transport.pos = 2500 // inside the 3/4 bar
+    render(<Harness grid={changing} songSync />)
+    fireEvent.click(screen.getByRole('button', { name: /Đếm nhịp vào bài/ }))
+    vi.useFakeTimers()
+    fireEvent.click(screen.getByRole('button', { name: 'go' }))
+    await act(async () => {})
+    const clicks = vi.mocked(scheduleClick).mock.calls
+    expect(clicks).toHaveLength(3)
+    expect(clicks.map(([, when]) => Number((when - clicks[0][1]).toFixed(3)))).toEqual([0, 0.5, 1])
+  })
+
+  it('song mode shows the meter of the bar being played, and changes it only when a bar changes it', async () => {
+    transport.pos = 0
+    render(<Harness grid={changing} songSync />)
+    const meterSelect = screen.getByRole('combobox', { name: 'Loại nhịp' })
+    expect(meterSelect).toHaveValue('4/4')
+    await enable()
+    const onBeat = latest().opts.onBeat!
+    const before = commits
+    act(() => onBeat({ ms: 1000, accent: false, pulse: 2, pulses: 4, accents: [0] }))
+    expect(commits).toBe(before) // not a downbeat: nothing to re-render
+    act(() => onBeat({ ms: 2000, accent: true, pulse: 0, pulses: 3, accents: [0] }))
+    expect(meterSelect).toHaveValue('3/4')
+    const after = commits
+    act(() => onBeat({ ms: 3500, accent: true, pulse: 0, pulses: 4, accents: [0] }))
+    expect(meterSelect).toHaveValue('4/4')
+    act(() => onBeat({ ms: 5500, accent: true, pulse: 0, pulses: 4, accents: [0] }))
+    expect(commits).toBe(after + 1) // a second 4/4 bar re-renders nothing
+  })
+
+  it('song sync is unavailable while rhythm is unknown', async () => {
+    render(<Harness grid={unknownGrid} songSync />)
+    await openMore()
+    const song = screen.getByRole('radio', { name: /Theo bài/ })
+    expect(song).toBeDisabled()
+    expect(song).toHaveAttribute('title', expect.stringMatching(/Chưa biết nhịp/))
+    expect(screen.getByRole('radio', { name: 'Tự đặt' })).toBeChecked()
+    await enable() // the manual metronome still works
+    expect(latest().source.beatsBetween(0, 1100).map((b) => b.ms)).toEqual([0, 500, 1000])
   })
 })
 

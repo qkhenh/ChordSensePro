@@ -16,11 +16,11 @@ test('32 clicks fall within 10 ms of the grid beats, and the first beat of a bar
 }) => {
   await page.goto('/login') // any page of the dev server: it only serves the modules
   const report = await page.evaluate(async (metadata) => {
-    const { buildGrid } = await import(/* @vite-ignore */ '/src/grid/' + 'grid.ts')
+    const { gridFor } = await import(/* @vite-ignore */ '/src/grid/' + 'grid.ts')
     const { songBeats } = await import(/* @vite-ignore */ '/src/metronome/' + 'beats.ts')
     const { scheduleClick } = await import(/* @vite-ignore */ '/src/metronome/' + 'click.ts')
 
-    const grid = buildGrid(metadata, [])
+    const grid = gridFor(metadata, [])
     const beats = songBeats(grid).beatsBetween(0, metadata.duration_ms).slice(0, 32)
     const rate = 44100
     const seconds = beats[beats.length - 1].ms / 1000 + 0.5

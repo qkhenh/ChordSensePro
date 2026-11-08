@@ -1,5 +1,5 @@
-import type { AnalysisMetadata, ChordEvent } from '../api/types'
-import { legacySpans } from '../rhythm/map'
+import type { AnalysisMetadata, ChordEvent, RhythmEdits, TimeSignature } from '../api/types'
+import { rhythmMap, type RhythmBar, type RhythmMap } from '../rhythm/map'
 
 /** A chord, or the part of a chord, that falls inside one bar. */
 export interface BarChord {
@@ -14,14 +14,27 @@ export interface Bar {
   index: number
   startMs: number
   endMs: number
-  /** Where each beat of the bar falls; the first one is the downbeat. */
-  beatsMs: number[]
+  /** Click/beat-line positions; the first is the downbeat. Empty for a free cell. */
+  pulsesMs: number[]
+  /** Indexes into pulsesMs that are accented. */
+  accents: number[]
+  /** null for a free cell (rhythm unknown). */
+  meter: TimeSignature | null
+  tempoBpm: number | null
+  /** The meter differs from the previous bar's: print it on the bar. */
+  meterChange: boolean
+  /** Set on the first bar of a section. */
+  section?: RhythmBar['section']
+  /** Rhythm unknown: a cell that holds one chord, with no bar line, number or pulses. */
+  free: boolean
   chords: BarChord[]
 }
 
 export interface Grid {
   bars: readonly Bar[]
   durationMs: number
+  /** Whether the cells are bars of a known rhythm or free cells, one per chord. */
+  rhythm: RhythmMap['status']
   /** Start of the first bar; anything earlier is pre-roll and belongs to no bar. */
   firstBarMs: number
   /** Index of the bar containing `ms`; -1 before the first bar, the last bar from the end on. */
@@ -30,20 +43,44 @@ export interface Grid {
   barEndMs(index: number): number
 }
 
-export function buildGrid(meta: AnalysisMetadata, events: readonly ChordEvent[]): Grid {
-  const perBar = meta.beat_grid.beats_per_bar
-  const bars: Bar[] = legacySpans(meta).map((span, index) => ({
-    index,
-    startMs: span.startMs,
-    endMs: span.endMs,
-    beatsMs: Array.from({ length: perBar }, (_, j) =>
-      Math.round(span.startMs + (j * span.nominalMs) / perBar),
-    ).filter((ms) => ms < span.endMs),
-    chords: [],
-  }))
+function freeCells(events: readonly ChordEvent[], durationMs: number): Bar[] {
+  return [...events]
+    .filter((e) => e.start_ms < durationMs && e.end_ms > e.start_ms)
+    .sort((a, b) => a.start_ms - b.start_ms)
+    .map((e, index) => ({
+      index,
+      startMs: e.start_ms,
+      endMs: Math.min(e.end_ms, durationMs),
+      pulsesMs: [],
+      accents: [],
+      meter: null,
+      tempoBpm: null,
+      meterChange: false,
+      free: true,
+      chords: [],
+    }))
+}
+
+/** The grid the page draws, plays and loops on: the rhythm map's bars with the chords in them. */
+export function buildGrid(map: RhythmMap, durationMs: number, events: readonly ChordEvent[]): Grid {
+  const bars: Bar[] =
+    map.status === 'unknown'
+      ? freeCells(events, durationMs)
+      : map.bars.map((b) => ({
+          index: b.index,
+          startMs: b.startMs,
+          endMs: b.endMs,
+          pulsesMs: b.pulsesMs,
+          accents: b.accents,
+          meter: b.meter,
+          tempoBpm: b.tempoBpm,
+          meterChange: b.meterChange,
+          ...(b.section ? { section: b.section } : {}),
+          free: false,
+          chords: [],
+        }))
 
   const firstBarMs = bars[0]?.startMs ?? 0
-  const durationMs = meta.duration_ms
 
   /** First bar that ends after `ms` (the bar holding `ms`, or the next one when `ms` is in a gap). */
   const firstBarEndingAfter = (ms: number): number => {
@@ -72,6 +109,7 @@ export function buildGrid(meta: AnalysisMetadata, events: readonly ChordEvent[])
   return {
     bars,
     durationMs,
+    rhythm: map.status,
     firstBarMs,
     barAtMs(ms) {
       if (bars.length === 0 || ms < firstBarMs) return -1
@@ -81,4 +119,9 @@ export function buildGrid(meta: AnalysisMetadata, events: readonly ChordEvent[])
     barStartMs: (index) => bars[index].startMs,
     barEndMs: (index) => bars[index].endMs,
   }
+}
+
+/** The grid of a chart: its rhythm (with the person's rhythm edits, if any) and its chords. */
+export function gridFor(meta: AnalysisMetadata, events: readonly ChordEvent[], edits: RhythmEdits | null = null): Grid {
+  return buildGrid(rhythmMap(meta, edits), meta.duration_ms, events)
 }

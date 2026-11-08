@@ -320,6 +320,8 @@ export function ControlBar(p: Props) {
                   type="radio"
                   name="metronome-mode"
                   checked={m.mode === mode}
+                  disabled={mode === 'song' && !m.songAvailable}
+                  title={mode === 'song' && !m.songAvailable ? mt.songUnknown : undefined}
                   onChange={() => chooseMode(mode)}
                   className="accent-teal-400"
                 />

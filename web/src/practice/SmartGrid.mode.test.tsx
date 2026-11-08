@@ -2,7 +2,7 @@ import { render } from '@testing-library/react'
 import { createRef } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AnalysisMetadata, ChordEvent } from '../api/types'
-import { buildGrid } from '../grid/grid'
+import { gridFor } from '../grid/grid'
 import { I18nProvider } from '../i18n/I18nProvider'
 import { dictionaries } from '../i18n/messages'
 import { SmartGrid } from './SmartGrid'
@@ -55,7 +55,7 @@ afterEach(() => vi.restoreAllMocks())
 describe('switching between Basic and Precise', () => {
   it('redraws only the bars whose name changes', () => {
     const label = vi.spyOn(dictionaries.vi.practice, 'bar')
-    const grid = buildGrid(meta, events)
+    const grid = gridFor(meta, events)
     const rootRef = createRef<HTMLDivElement>()
     const ui = (mode: 'basic' | 'precise') => (
       <I18nProvider>

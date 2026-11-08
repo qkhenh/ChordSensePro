@@ -31,11 +31,32 @@ export interface MetronomeOptions {
   rate: Rate
   /** The person may use Song Sync, so it is where the metronome starts. */
   songSync?: boolean
-  /** Tempo, beats per bar and meter of the analysed song: where Manual mode starts from. */
-  tempoBpm: number
-  beatsPerBar: number
-  meter: TimeSignature
 }
+
+/** Meter and tempo of one bar of the song. */
+interface BarInfo {
+  meter: TimeSignature
+  tempoBpm: number
+}
+
+// Where Manual mode starts when the song gives nothing to start from (its rhythm is unknown):
+// the person's own metronome, never shown as the song's rhythm.
+const MANUAL_START: BarInfo = { meter: { numerator: 4, denominator: 4 }, tempoBpm: 120 }
+
+/** The bar at `ms` (the first bar before it); null for a free cell or a song with no bars. */
+function barInfo(grid: Grid, ms: number): BarInfo | null {
+  const bar = grid.bars[Math.max(grid.barAtMs(ms), 0)]
+  if (!bar || bar.free || !bar.meter || bar.tempoBpm === null) return null
+  return { meter: bar.meter, tempoBpm: bar.tempoBpm }
+}
+
+const sameBar = (a: BarInfo | null, b: BarInfo | null) =>
+  a === b ||
+  (a !== null &&
+    b !== null &&
+    a.meter.numerator === b.meter.numerator &&
+    a.meter.denominator === b.meter.denominator &&
+    Math.round(a.tempoBpm * 10) === Math.round(b.tempoBpm * 10))
 
 /** Lights one pulse of the bar being clicked; written to the DOM, never through React state. */
 export interface BeatLightsHandle {
@@ -46,11 +67,21 @@ const COUNT_IN_LEAD_S = 0.05 // so the first click is not scheduled in the past
 // Starting to play within this of where a jump landed keeps that landing as beat 1.
 const RESTART_TOLERANCE_MS = 100
 
-export function useMetronome({ transport, grid, controller, rate, tempoBpm, beatsPerBar: songBeatsPerBar, meter: songMeter, songSync = false }: MetronomeOptions) {
+export function useMetronome({ transport, grid, controller, rate, songSync = false }: MetronomeOptions) {
+  const songAvailable = grid.rhythm !== 'unknown' && grid.bars.length > 0
   const [enabled, setEnabledState] = useState(false)
-  const [mode, setMode] = useState<MetronomeMode>(songSync ? 'song' : 'manual')
-  const [bpm, setBpmState] = useState(() => Math.round(clampBpm(tempoBpm)))
-  const [meter, setMeterState] = useState<TimeSignature>(songMeter)
+  const [chosenMode, setMode] = useState<MetronomeMode>(songSync ? 'song' : 'manual')
+  // Song Sync needs a known rhythm: a song whose rhythm is unknown has no bars to click.
+  const mode: MetronomeMode = songAvailable ? chosenMode : 'manual'
+  const [bpm, setBpmState] = useState(() => Math.round(clampBpm((barInfo(grid, 0) ?? MANUAL_START).tempoBpm)))
+  const [meter, setMeterState] = useState<TimeSignature>(() => (barInfo(grid, 0) ?? MANUAL_START).meter)
+  /** Meter and tempo of the bar being played, for the control bar in song mode. */
+  const [songBar, setSongBarState] = useState<BarInfo | null>(() => barInfo(grid, 0))
+  const gridRef = useRef(grid)
+  const setSongBarAt = useCallback((ms: number) => {
+    const next = barInfo(gridRef.current, ms)
+    setSongBarState((prev) => (sameBar(prev, next) ? prev : next)) // no render while it stays the same
+  }, [])
   const lightsRef = useRef<BeatLightsHandle | null>(null)
   const [timbre, setTimbre] = useState<Timbre>('woodblock')
   const [volume, setVolume] = useState(0.8)
@@ -67,6 +98,11 @@ export function useMetronome({ transport, grid, controller, rate, tempoBpm, beat
   /** Where Manual mode's beat 1 is: the song position it last (re)started from. */
   const origin = useRef<number | null>(null)
   const countIn = useRef<{ timer: ReturnType<typeof setTimeout>; done: (go: boolean) => void } | null>(null)
+
+  useEffect(() => {
+    gridRef.current = grid
+    setSongBarAt(transport?.currentTimeMs() ?? 0)
+  }, [grid, transport, setSongBarAt])
 
   useEffect(() => {
     rateRef.current = rate
@@ -90,8 +126,9 @@ export function useMetronome({ transport, grid, controller, rate, tempoBpm, beat
       controller?.onJump((positionMs) => {
         origin.current = positionMs // Manual mode counts "1" from wherever the person went
         schedulerRef.current?.reset()
+        setSongBarAt(positionMs)
       }),
-    [controller],
+    [controller, setSongBarAt],
   )
 
   useEffect(() => {
@@ -138,7 +175,10 @@ export function useMetronome({ transport, grid, controller, rate, tempoBpm, beat
     const source = mode === 'song' ? songBeats(grid) : manualBeats(bpm, meter)
     const scheduler = new MetronomeScheduler(ctx, source, clock, {
       ...sound.current,
-      onBeat: (beat) => lightsRef.current?.light(beat),
+      onBeat: (beat) => {
+        lightsRef.current?.light(beat)
+        if (mode === 'song' && beat.pulse === 0) setSongBarAt(beat.ms)
+      },
     })
     schedulerRef.current = scheduler
     scheduler.start()
@@ -146,7 +186,7 @@ export function useMetronome({ transport, grid, controller, rate, tempoBpm, beat
       scheduler.stop()
       if (schedulerRef.current === scheduler) schedulerRef.current = null
     }
-  }, [enabled, mode, bpm, meter, grid, transport])
+  }, [enabled, mode, bpm, meter, grid, transport, setSongBarAt])
 
   // Leaving the page cancels a count-in that is still running.
   useEffect(
@@ -194,13 +234,19 @@ export function useMetronome({ transport, grid, controller, rate, tempoBpm, beat
     const ctx = ensureAudioContext()
     if (!ctx) return true
     await ctx.resume().catch(() => {})
-    // Song mode: one bar of the song's tracked beats; Manual: one bar of the chosen meter's pulses.
-    const perBar = mode === 'song' ? songBeatsPerBar : meter.numerator
-    const accents = mode === 'song' ? [0] : defaultAccents(meter)
-    const beatS =
-      mode === 'song'
-        ? 60 / tempoBpm / rateRef.current
-        : ((60 / clampBpm(bpm)) * feltBeatsPerBar(meter)) / meter.numerator / rateRef.current
+    // Song mode: one bar like the one the song starts from; Manual: one bar of the chosen meter.
+    let perBar = meter.numerator
+    let accents: readonly number[] = defaultAccents(meter)
+    let beatS = ((60 / clampBpm(bpm)) * feltBeatsPerBar(meter)) / meter.numerator / rateRef.current
+    if (mode === 'song') {
+      const bar = grid.bars[Math.max(grid.barAtMs(transport?.currentTimeMs() ?? 0), 0)]
+      const pulses = bar?.pulsesMs ?? []
+      if (pulses.length === 0) return true
+      const gapMs = pulses.length > 1 ? (pulses[pulses.length - 1] - pulses[0]) / (pulses.length - 1) : bar.endMs - bar.startMs
+      perBar = pulses.length
+      accents = bar.accents
+      beatS = gapMs / 1000 / rateRef.current
+    }
     const first = ctx.currentTime + COUNT_IN_LEAD_S
     for (let i = 0; i < perBar; i++) {
       scheduleClick(ctx, first + i * beatS, { accent: accents.includes(i), timbre: sound.current.timbre, volume: sound.current.volume })
@@ -213,7 +259,7 @@ export function useMetronome({ transport, grid, controller, rate, tempoBpm, beat
       const timer = setTimeout(() => done(true), (COUNT_IN_LEAD_S + perBar * beatS) * 1000)
       countIn.current = { timer, done }
     })
-  }, [countInOn, mode, bpm, meter, tempoBpm, songBeatsPerBar])
+  }, [countInOn, mode, bpm, meter, grid, transport])
 
   return {
     enabled,
@@ -224,8 +270,9 @@ export function useMetronome({ transport, grid, controller, rate, tempoBpm, beat
     setBpm,
     meter,
     setMeter,
-    songMeter,
-    songTempoBpm: tempoBpm,
+    songAvailable,
+    songMeter: songBar?.meter ?? meter,
+    songTempoBpm: songBar?.tempoBpm ?? bpm,
     lightsRef,
     timbre,
     setTimbre,

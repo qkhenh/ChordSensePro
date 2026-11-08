@@ -4,7 +4,7 @@ import { createRef } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AnalysisMetadata, ChordEvent } from '../api/types'
 import { formatChord } from '../format/chord'
-import { buildGrid } from '../grid/grid'
+import { gridFor } from '../grid/grid'
 import { I18nProvider } from '../i18n/I18nProvider'
 import { SmartGrid } from './SmartGrid'
 
@@ -47,7 +47,7 @@ const events = [
 ]
 
 function show(props: Partial<Parameters<typeof SmartGrid>[0]> = {}) {
-  const grid = props.grid ?? buildGrid(meta(), events)
+  const grid = props.grid ?? gridFor(meta(), events)
   const onSeek = props.onSeek ?? vi.fn()
   const view = render(<SmartGrid grid={grid} mode="precise" onSeek={onSeek} rootRef={createRef()} {...props} />)
   return { grid, onSeek, ...view }
@@ -137,7 +137,7 @@ describe('seeking', () => {
 
 describe('staying cheap', () => {
   it('does not write the chord names again when the parent redraws with the same props', () => {
-    const grid = buildGrid(meta(), events)
+    const grid = gridFor(meta(), events)
     const onSeek = vi.fn()
     const ref = createRef<HTMLDivElement>()
     const { rerender } = render(<SmartGrid grid={grid} mode="precise" onSeek={onSeek} rootRef={ref} />)
@@ -147,7 +147,7 @@ describe('staying cheap', () => {
   })
 
   it('writes the names again only when the mode changes', () => {
-    const grid = buildGrid(meta(), events)
+    const grid = gridFor(meta(), events)
     const onSeek = vi.fn()
     const ref = createRef<HTMLDivElement>()
     const { rerender } = render(<SmartGrid grid={grid} mode="precise" onSeek={onSeek} rootRef={ref} />)
@@ -157,7 +157,7 @@ describe('staying cheap', () => {
   })
 
   it('draws a 400-bar chart in full (its speed is measured in a real browser: e2e/sync.perf)', () => {
-    const grid = buildGrid(meta(800_000), [])
+    const grid = gridFor(meta(800_000), [])
     expect(grid.bars.length).toBeGreaterThanOrEqual(400)
     show({ grid })
     expect(screen.getAllByRole('button').length).toBe(grid.bars.length)
@@ -169,7 +169,7 @@ describe('language', () => {
     localStorage.setItem('chordsense.lang', 'en')
     render(
       <I18nProvider>
-        <SmartGrid grid={buildGrid(meta(), events)} mode="precise" onSeek={vi.fn()} rootRef={createRef()} />
+        <SmartGrid grid={gridFor(meta(), events)} mode="precise" onSeek={vi.fn()} rootRef={createRef()} />
       </I18nProvider>,
     )
     expect(screen.getByRole('group', { name: 'Chord grid' })).toBeInTheDocument()

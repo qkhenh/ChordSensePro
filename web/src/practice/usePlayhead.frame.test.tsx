@@ -2,7 +2,7 @@ import { act, render } from '@testing-library/react'
 import { useRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type { AnalysisMetadata } from '../api/types'
-import { buildGrid } from '../grid/grid'
+import { gridFor } from '../grid/grid'
 import type { Transport } from '../transport/types'
 import { usePlayhead } from './usePlayhead'
 
@@ -22,7 +22,7 @@ const meta: AnalysisMetadata = {
   rhythm: null,
   sections: [],
 }
-const grid = buildGrid(meta, [])
+const grid = gridFor(meta, [])
 
 function Harness({ transport, onFrame, raf }: { transport: Transport; onFrame: (ms: number) => void; raf: PlayheadRaf }) {
   const root = useRef<HTMLDivElement>(null)

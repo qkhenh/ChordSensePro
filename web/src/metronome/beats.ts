@@ -26,11 +26,16 @@ export function clampBpm(bpm: number): number {
   return Math.min(Math.max(bpm, MIN_BPM), MAX_BPM)
 }
 
-/** The beats of the analysed song, following its bars exactly (Song Sync mode). */
+/** Every pulse of the song's bars, accented as each bar's meter says (Song Sync mode). */
 export function songBeats(grid: Grid): BeatSource {
-  const DOWNBEAT_ONLY: readonly number[] = [0]
   const all: Beat[] = grid.bars.flatMap((bar) =>
-    bar.beatsMs.map((ms, i) => ({ ms, accent: i === 0, pulse: i, pulses: bar.beatsMs.length, accents: DOWNBEAT_ONLY })),
+    bar.pulsesMs.map((ms, i) => ({
+      ms,
+      accent: bar.accents.includes(i),
+      pulse: i,
+      pulses: bar.pulsesMs.length,
+      accents: bar.accents,
+    })),
   )
   return {
     beatsBetween(fromMs, toMs) {
@@ -52,11 +57,11 @@ export function songBeats(grid: Grid): BeatSource {
  * A free-running metronome with no song behind it (Manual mode). `bpm` counts the felt beat of
  * the meter (the dotted quarter in 6/8, 9/8 and 12/8); a bare number is that many quarter notes.
  */
-export function manualBeats(bpm: number, meter: TimeSignature | number): BeatSource {
+export function manualBeats(bpm: number, meter: TimeSignature | number, accentsOverride?: readonly number[]): BeatSource {
   const ts: TimeSignature = typeof meter === 'number' ? { numerator: meter, denominator: 4 } : meter
   const pulses = Math.max(1, ts.numerator)
   const interval = (60_000 / clampBpm(bpm)) * (feltBeatsPerBar(ts) / pulses)
-  const accents = defaultAccents(ts)
+  const accents = accentsOverride ? [...accentsOverride] : defaultAccents(ts)
   return {
     beatsBetween(fromMs, toMs) {
       const out: Beat[] = []

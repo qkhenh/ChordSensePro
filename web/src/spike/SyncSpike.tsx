@@ -11,7 +11,7 @@
  */
 import { useMemo, useRef, useState } from 'react'
 import type { AnalysisMetadata, ChordEvent } from '../api/types'
-import { buildGrid } from '../grid/grid'
+import { gridFor } from '../grid/grid'
 import { SmartGrid } from '../practice/SmartGrid'
 import { usePlayhead } from '../practice/usePlayhead'
 import { HtmlAudioTransport } from '../transport/html'
@@ -101,7 +101,7 @@ export default function SyncSpike() {
   const seconds = Math.min(Math.max(Number(query.get('seconds')) || 30, 5), 1200)
   // `play` stops the run early: a 400-bar chart does not need 13 minutes of audio to be measured.
   const playFor = Math.min(Number(query.get('play')) || seconds, seconds)
-  const grid = useMemo(() => buildGrid(metadata(seconds), chordsFor(seconds)), [seconds])
+  const grid = useMemo(() => gridFor(metadata(seconds), chordsFor(seconds)), [seconds])
   const root = useRef<HTMLDivElement>(null)
   const [transport, setTransport] = useState<HtmlAudioTransport | null>(null)
   const [stats, setStats] = useState<Stats | null>(null)

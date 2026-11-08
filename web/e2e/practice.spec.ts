@@ -8,12 +8,14 @@ test.describe.configure({ mode: 'serial', timeout: 90_000 })
 
 interface Meta {
   beat_grid: { tempo_bpm: number; beats_per_bar: number; first_beat_offset_ms: number }
+  rhythm: { downbeats_ms: number[] } | null
   duration_ms: number
 }
 const blues = JSON.parse(readFileSync('../contracts/fixtures/results/blues_f.result.json', 'utf8')).metadata as Meta
-const BAR_MS = (blues.beat_grid.beats_per_bar * 60_000) / blues.beat_grid.tempo_bpm
-const barStart = (k: number) => Math.round(blues.beat_grid.first_beat_offset_ms + k * BAR_MS)
-const barEnd = (k: number) => Math.min(barStart(k + 1), blues.duration_ms)
+// The demo carries a detected rhythm: bars run from one downbeat to the next, the last to the song's end.
+const downbeats = blues.rhythm!.downbeats_ms
+const barStart = (k: number) => downbeats[k]
+const barEnd = (k: number) => downbeats[k + 1] ?? blues.duration_ms
 
 declare global {
   interface Window {

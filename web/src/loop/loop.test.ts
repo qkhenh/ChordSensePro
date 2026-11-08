@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AnalysisMetadata } from '../api/types'
-import { buildGrid } from '../grid/grid'
+import { gridFor } from '../grid/grid'
 import { LoopController } from './loop'
 
 const meta: AnalysisMetadata = {
@@ -19,7 +19,7 @@ const meta: AnalysisMetadata = {
   rhythm: null,
   sections: [],
 }
-const grid = buildGrid(meta, []) // 20 bars of 2000 ms
+const grid = gridFor(meta, []) // 20 bars of 2000 ms
 
 describe('choosing the range', () => {
   it('starts with no loop', () => {
@@ -77,7 +77,7 @@ describe('choosing the range', () => {
     expect(loop.setFromBars(grid, 18, 99)).toBe(true)
     expect(loop.range).toEqual({ startMs: 36_000, endMs: 40_000 })
     expect(loop.setFromBars(grid, Number.NaN, 2)).toBe(false)
-    const empty = buildGrid({ ...meta, beat_grid: { ...meta.beat_grid, first_beat_offset_ms: 99_999 } }, [])
+    const empty = gridFor({ ...meta, beat_grid: { ...meta.beat_grid, first_beat_offset_ms: 99_999 } }, [])
     expect(loop.setFromBars(empty, 0, 1)).toBe(false) // a song with no bars has nothing to loop
   })
 

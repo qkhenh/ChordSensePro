@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AnalysisMetadata } from '../api/types'
-import { buildGrid } from '../grid/grid'
+import { gridFor } from '../grid/grid'
 import { flipLags, offsetMs, percentile, summarize } from './stats'
 
 const meta: AnalysisMetadata = {
@@ -19,7 +19,7 @@ const meta: AnalysisMetadata = {
   rhythm: null,
   sections: [],
 }
-const grid = buildGrid(meta, []) // bars: 1000-3000, 3000-5000, …
+const grid = gridFor(meta, []) // bars: 1000-3000, 3000-5000, …
 
 describe('offsetMs: how far the lit bar is from the bar that should be lit', () => {
   it('is zero when the right bar is lit', () => {

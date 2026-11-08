@@ -78,7 +78,7 @@ function draw(ctx: CanvasRenderingContext2D, width: number, centerMs: number, sc
     if (bar.endMs < startMs) continue
     if (bar.startMs > endMs) break
     ctx.fillStyle = PULSE_LINE
-    for (const beat of bar.beatsMs.slice(1)) if (beat >= startMs && beat <= endMs) ctx.fillRect(x(beat), RULER, 1, HEIGHT - RULER)
+    for (const beat of bar.pulsesMs.slice(1)) if (beat >= startMs && beat <= endMs) ctx.fillRect(x(beat), RULER, 1, HEIGHT - RULER)
     ctx.fillStyle = BAR_LINE
     if (bar.startMs >= startMs) ctx.fillRect(x(bar.startMs), RULER, 1, HEIGHT - RULER)
   }

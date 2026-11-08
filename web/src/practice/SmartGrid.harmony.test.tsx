@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { createRef } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import type { AnalysisMetadata, ChordEvent } from '../api/types'
-import { buildGrid } from '../grid/grid'
+import { gridFor } from '../grid/grid'
 import { I18nProvider } from '../i18n/I18nProvider'
 import { dictionaries } from '../i18n/messages'
 import { SmartGrid } from './SmartGrid'
@@ -44,7 +44,7 @@ const g7: ChordEvent = {
 }
 
 const key = { tonic: 'C', mode: 'major' } as const
-const grid = buildGrid(meta, [dm7, g7])
+const grid = gridFor(meta, [dm7, g7])
 
 function ui(props: Partial<React.ComponentProps<typeof SmartGrid>> = {}) {
   return (
@@ -90,11 +90,11 @@ describe('editing one chord', () => {
   it('redraws only the bar that changed, although the grid is built again', () => {
     const label = vi.spyOn(dictionaries.vi.practice, 'bar')
     const events = [0, 1, 2, 3].map((i): ChordEvent => ({ ...dm7, event_id: `e${i}`, start_ms: i * 2000, end_ms: (i + 1) * 2000 }))
-    const first = buildGrid(meta, events)
+    const first = gridFor(meta, events)
     const { rerender } = render(ui({ grid: first }))
     label.mockClear()
     const edited = events.map((e, i) => (i === 2 ? { ...e, chord: g7.chord, symbol: 'G7' } : e))
-    rerender(ui({ grid: buildGrid(meta, edited) }))
+    rerender(ui({ grid: gridFor(meta, edited) }))
     expect(new Set(label.mock.calls.map(([n]) => n))).toEqual(new Set([3]))
     label.mockRestore()
   })

@@ -2,7 +2,7 @@ import { act, render } from '@testing-library/react'
 import { Profiler, useRef } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { AnalysisMetadata } from '../api/types'
-import { buildGrid } from '../grid/grid'
+import { gridFor } from '../grid/grid'
 import type { Transport } from '../transport/types'
 import { SmartGrid } from './SmartGrid'
 import { usePlayhead } from './usePlayhead'
@@ -23,7 +23,7 @@ const meta: AnalysisMetadata = {
   rhythm: null,
   sections: [],
 }
-const grid = buildGrid(meta, []) // pre-roll to 1000 ms, then 2000 ms bars
+const grid = gridFor(meta, []) // pre-roll to 1000 ms, then 2000 ms bars
 
 /** requestAnimationFrame by hand: the test decides when a frame happens. */
 function fakeFrames() {

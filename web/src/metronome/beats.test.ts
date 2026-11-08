@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AnalysisMetadata } from '../api/types'
-import { buildGrid } from '../grid/grid'
+import { gridFor } from '../grid/grid'
 import { clampBpm, manualBeats, MAX_BPM, MIN_BPM, songBeats } from './beats'
 
 function meta(over: Partial<AnalysisMetadata['beat_grid']> = {}, duration = 20_000): AnalysisMetadata {
@@ -25,60 +25,69 @@ function meta(over: Partial<AnalysisMetadata['beat_grid']> = {}, duration = 20_0
 
 describe('songBeats', () => {
   it('4/4 at 120 BPM: a beat every 500 ms, the first of each bar accented', () => {
-    const beats = songBeats(buildGrid(meta(), [])).beatsBetween(0, 4000)
+    const beats = songBeats(gridFor(meta(), [])).beatsBetween(0, 4000)
     expect(beats.map((b) => b.ms)).toEqual([0, 500, 1000, 1500, 2000, 2500, 3000, 3500])
     expect(beats.map((b) => b.accent)).toEqual([true, false, false, false, true, false, false, false])
   })
 
   it('each beat says where it falls in its bar', () => {
-    const beats = songBeats(buildGrid(meta(), [])).beatsBetween(0, 2500)
+    const beats = songBeats(gridFor(meta(), [])).beatsBetween(0, 2500)
     expect(beats.map((b) => b.pulse)).toEqual([0, 1, 2, 3, 0])
     expect(beats.map((b) => b.pulses)).toEqual([4, 4, 4, 4, 4])
     expect(beats[0].accents).toEqual([0])
   })
 
   it('windows are half open, so consecutive windows neither repeat nor skip a beat', () => {
-    const source = songBeats(buildGrid(meta(), []))
+    const source = songBeats(gridFor(meta(), []))
     const edges = [0, 700, 1500, 1501, 3300, 4000]
     const joined = edges.slice(0, -1).flatMap((from, i) => source.beatsBetween(from, edges[i + 1]))
     expect(joined).toEqual(source.beatsBetween(0, 4000))
   })
 
-  it('6/8 tracked in dotted quarters has two beats per bar', () => {
-    const grid = buildGrid(
+  it('song beats accent per bar: 6/8 tracked in dotted quarters clicks six pulses, accented on 1 and 4', () => {
+    const grid = gridFor(
       meta({ tempo_bpm: 60, beats_per_bar: 2, time_signature: { numerator: 6, denominator: 8 } }),
       [],
     )
     const beats = songBeats(grid).beatsBetween(0, 4000)
     expect(beats.map((b) => [b.ms, b.accent])).toEqual([
       [0, true],
-      [1000, false],
+      [333, false],
+      [667, false],
+      [1000, true],
+      [1333, false],
+      [1667, false],
       [2000, true],
-      [3000, false],
+      [2333, false],
+      [2667, false],
+      [3000, true],
+      [3333, false],
+      [3667, false],
     ])
+    expect(beats[0].accents).toEqual([0, 3])
   })
 
   it('irregular downbeats spread the beats evenly inside each bar', () => {
-    const grid = buildGrid(meta({ downbeats_ms: [0, 1900, 4100] }, 6000), [])
+    const grid = gridFor(meta({ downbeats_ms: [0, 1900, 4100] }, 6000), [])
     const beats = songBeats(grid).beatsBetween(1900, 4100)
     expect(beats.map((b) => b.ms)).toEqual([1900, 2450, 3000, 3550])
     expect(beats[0].accent).toBe(true)
   })
 
   it('makes no click before the first beat', () => {
-    const source = songBeats(buildGrid(meta({ first_beat_offset_ms: 700 }), []))
+    const source = songBeats(gridFor(meta({ first_beat_offset_ms: 700 }), []))
     expect(source.beatsBetween(0, 700)).toEqual([])
     expect(source.beatsBetween(0, 701)[0]).toMatchObject({ ms: 700, accent: true })
   })
 
   it('an empty or reversed window has no beats', () => {
-    const source = songBeats(buildGrid(meta(), []))
+    const source = songBeats(gridFor(meta(), []))
     expect(source.beatsBetween(500, 500)).toEqual([])
     expect(source.beatsBetween(900, 100)).toEqual([])
   })
 
   it('a song with no bars has no beats', () => {
-    const empty = buildGrid(meta({ first_beat_offset_ms: 99_999 }), [])
+    const empty = gridFor(meta({ first_beat_offset_ms: 99_999 }), [])
     expect(songBeats(empty).beatsBetween(0, 50_000)).toEqual([])
   })
 })
@@ -110,6 +119,15 @@ describe('manualBeats', () => {
     expect(beats.map((b) => b.pulse)).toEqual([0, 1, 2, 0, 1, 2])
     expect(beats.every((b) => b.pulses === 3)).toBe(true)
     expect(beats.map((b) => b.accent)).toEqual([true, false, false, true, false, false])
+  })
+
+  it('manual seven-eight accents follow the given groups, or 1-3-5 by default', () => {
+    const seven = { numerator: 7, denominator: 8 } as const
+    const byDefault = manualBeats(120, seven).beatsBetween(0, 3500)
+    expect(byDefault.slice(0, 7).map((b) => b.accent)).toEqual([true, false, true, false, true, false, false])
+    expect(byDefault[1].ms).toBeCloseTo(500, 6) // 7/8 counts the eighth
+    const grouped = manualBeats(120, seven, [0, 3]).beatsBetween(0, 3500)
+    expect(grouped.slice(0, 7).map((b) => b.accent)).toEqual([true, false, false, true, false, false, false])
   })
 
   it('6/8 counts the dotted quarter: six pulses per bar, accents on 1 and 4', () => {

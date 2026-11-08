@@ -128,7 +128,7 @@ test('the same holds for a chart of 400 chords', async ({ page, browserName }) =
   await page.route(`**/api/v1/charts/${id}`, async (route) => {
     const real = await (await route.fetch()).json()
     const roots = ['C', 'D', 'E', 'F', 'G', 'A', 'B']
-    real.metadata = { ...real.metadata, duration_ms: 400 * 2000, key: { tonic: 'C', mode: 'major', confidence: 0.9 }, beat_grid: { ...real.metadata.beat_grid, tempo_bpm: 120, first_beat_offset_ms: 0, beats_per_bar: 4, downbeats_ms: null } }
+    real.metadata = { ...real.metadata, duration_ms: 400 * 2000, key: { tonic: 'C', mode: 'major', confidence: 0.9 }, beat_grid: { ...real.metadata.beat_grid, tempo_bpm: 120, first_beat_offset_ms: 0, beats_per_bar: 4, downbeats_ms: null }, rhythm: null, sections: [] }
     real.ai_events = Array.from({ length: 400 }, (_, i) => {
       const root = roots[i % 7]
       return {
