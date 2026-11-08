@@ -223,6 +223,13 @@ This task decides; it ships no product code.
 
 Spike result (`.superpowers/sdd/…/task-6-report.md`, ADR in `memory.md`): **Beat This!** (`final0`, 13 s for a 4.5-min song) tracks beats; its raw downbeats get only 2/9 synthetic meters right. **All-In-One** (`all-in-one-infer`) labels sections plausibly but needs ~322 s CPU (Demucs), over the 300 s job deadline, and its decoder only allows 3 or 4 beats per bar. Owner decisions: (1) reference downbeat is **16.840 s**; (2) write our own **meter decoder** on Beat This! activations (Task 20); (3) sections run as a **background stage after the chart opens** (Task 21); (4) bars before the main part only where the model is confident. Execution order: 6 → 20 → 7 → 8 → 21 → 9 → 10 → 11…
 
+## Amendment B (2026-11-08 — owner-approved: the practice layout first)
+
+The owner approved the layout mockups on 2026-10-28 and has seen no layout change since; Part B ran longer than planned. New order: **11 → 14 → 9 → 15 → 16 → 13 → 12 → 17 → 18 → 19**, then the swing fix (`beat_division` reads swung eighths as compound: All Blues → 9/8) → **7 → 8 → 21 → 10**.
+- The layout runs on today's charts: Task 11's rhythm map treats a chart without `rhythm` as `source: 'legacy'` (the stored `beat_grid`, 4/4), so the grid, metronome and strip work before the new decoder is wired in.
+- Task 19 splits: assemble the page, i18n, e2e on legacy charts and the NFR measurements now; the e2e steps that need a detected 3/4 or 6/8 rhythm (`waltz_g_3_4`, `compound_6_8_e`) land with Task 8.
+- Second owner reference song for the decoder: "Một Ngàn Nỗi Đau" (`MOT_NGAN_NOI_DAU` in `DE/scripts/eval_rhythm.py`, `--meter-change-reference`): 4/4 at 126, 6/8 1:55–2:18 with the eighth on the same 476 ms pulse, 4/4 2:19–4:57, free time after. Baseline at `0d47082`: 68 % / 0 % / 42 % of bars right, neither change found.
+
 ### Task 20: Meter decoder on beat-model activations
 
 **Files:**
