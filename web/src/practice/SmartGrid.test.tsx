@@ -135,6 +135,118 @@ describe('seeking', () => {
   })
 })
 
+describe('lead sheet', () => {
+  const detected = (
+    duration: number,
+    bars: [number, number][], // [start ms, beats] of each bar, beats 500 ms apart
+    sections: AnalysisMetadata['sections'] = [],
+  ): AnalysisMetadata => {
+    const beats = bars.flatMap(([start, n]) => Array.from({ length: n }, (_, i) => start + i * 500))
+    const segments: NonNullable<AnalysisMetadata['rhythm']>['segments'] = []
+    bars.forEach(([, n], i) => {
+      if (i === 0 || n !== bars[i - 1][1]) {
+        segments.push({ start_bar: i, time_signature: { numerator: n, denominator: 4 }, beats_per_bar: n, tempo_bpm: 120, accents: [0] })
+      }
+    })
+    return {
+      ...meta(duration),
+      rhythm: {
+        status: 'detected',
+        beats_ms: beats,
+        downbeat_activation: beats.map(() => 0.5),
+        downbeats_ms: bars.map(([start]) => start),
+        segments,
+        meter_confidence: 0.9,
+        alternative: null,
+        detector: 'test',
+      },
+      sections,
+    }
+  }
+  const cells = () => screen.getAllByRole('button')
+
+  it('chord sits at its beat position', () => {
+    show() // bar 2 (2000-4000 ms): G9sus4 on beat 1, G on beat 3
+    const [first, second] = within(cells()[1]).getAllByTestId('chord')
+    expect(first.style.left).toBe('0%')
+    expect(second.style.left).toBe('50%')
+  })
+
+  it('draws a faint line on every pulse after the first', () => {
+    show()
+    expect(cells()[0].querySelectorAll('[data-pulse]')).toHaveLength(3)
+    expect((cells()[0].querySelectorAll('[data-pulse]')[1] as HTMLElement).style.left).toBe('50%')
+  })
+
+  it('repeated bar shows percent', () => {
+    const repeated = [chord('a', 0, 2000, 'Gm', 'minor'), chord('b', 2000, 4000, 'Gm', 'minor'), chord('c', 4000, 6000, 'G', 'major')]
+    show({ grid: gridFor(meta(), repeated) })
+    expect(within(cells()[0]).getByText('Gm')).toBeInTheDocument()
+    expect(within(cells()[1]).queryByText('Gm')).not.toBeInTheDocument()
+    expect(within(cells()[1]).getByText('%')).toBeInTheDocument()
+    expect(cells()[1]).toHaveAccessibleName('Ô nhịp 2: Gm') // still named in full
+    expect(within(cells()[2]).queryByText('%')).not.toBeInTheDocument()
+    expect(within(cells()[3]).queryByText('%')).not.toBeInTheDocument() // an empty bar is not a repeat
+  })
+
+  it('section starts a new row with its letter and label', () => {
+    const m = detected(12_000, [[0, 4], [2000, 4], [4000, 4], [6000, 4], [8000, 4], [10_000, 4]], [
+      { start_ms: 0, end_ms: 4000, label: 'verse', number: 1, confidence: null },
+      { start_ms: 4000, end_ms: 12_000, label: 'chorus', number: null, confidence: null },
+    ])
+    show({ grid: gridFor(m, []) })
+    const rows = screen.getAllByTestId('grid-row')
+    expect(rows.map((r) => r.querySelectorAll('[data-bar]').length)).toEqual([2, 4])
+    expect(within(rows[0]).getByRole('heading', { name: '[A] Phiên khúc 1' })).toBeInTheDocument()
+    expect(within(rows[1]).getByRole('heading', { name: '[B] Điệp khúc' })).toBeInTheDocument()
+  })
+
+  it('rows hold four bars counted from the section start', () => {
+    const bars: [number, number][] = Array.from({ length: 7 }, (_, i) => [i * 2000, 4])
+    const m = detected(14_000, bars, [{ start_ms: 2000, end_ms: 14_000, label: 'verse', number: null, confidence: null }])
+    show({ grid: gridFor(m, []) })
+    expect(screen.getAllByTestId('grid-row').map((r) => r.querySelectorAll('[data-bar]').length)).toEqual([1, 4, 2])
+  })
+
+  it('meter change printed on the bar', () => {
+    show({ grid: gridFor(detected(5500, [[0, 4], [2000, 3], [3500, 4]]), []) })
+    expect(within(cells()[0]).queryByTestId('meter')).not.toBeInTheDocument()
+    expect(within(cells()[1]).getByTestId('meter')).toHaveTextContent('3/4')
+    expect(within(cells()[2]).getByTestId('meter')).toHaveTextContent('4/4')
+    expect(cells()[1].querySelectorAll('[data-pulse]')).toHaveLength(2)
+  })
+
+  it('unknown rhythm shows free cells', () => {
+    const unknown: AnalysisMetadata = {
+      ...meta(),
+      rhythm: {
+        status: 'unknown',
+        beats_ms: [],
+        downbeat_activation: [],
+        downbeats_ms: [],
+        segments: [],
+        meter_confidence: 0,
+        alternative: null,
+        detector: 'test',
+      },
+    }
+    const { onSeek } = show({ grid: gridFor(unknown, events) })
+    expect(cells()).toHaveLength(3) // one per chord
+    expect(cells()[1]).toHaveAttribute('data-free', 'true')
+    expect(cells()[1].querySelectorAll('[data-pulse]')).toHaveLength(0)
+    expect(within(cells()[1]).queryByText('2')).not.toBeInTheDocument() // no bar number
+    expect(within(cells()[1]).getByText('G9sus4')).toBeInTheDocument()
+    expect(screen.queryAllByTestId('grid-row')).toHaveLength(0)
+    cells()[2].click()
+    expect(onSeek).toHaveBeenCalledWith(3000)
+  })
+
+  it('every cell has a playhead line for the playhead to move', () => {
+    show()
+    expect(cells()[0].querySelector('[data-playhead]')).not.toBeNull()
+  })
+})
+
 describe('staying cheap', () => {
   it('does not write the chord names again when the parent redraws with the same props', () => {
     const grid = gridFor(meta(), events)

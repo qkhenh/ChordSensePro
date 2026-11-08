@@ -177,6 +177,16 @@ const vi = {
       loopShort: (from: number, to: number) => `ô ${from}–${to}`,
     },
     bar: (n: number, chords: string) => (chords ? `Ô nhịp ${n}: ${chords}` : `Ô nhịp ${n}`),
+    sections: {
+      intro: 'Dạo đầu',
+      verse: 'Phiên khúc',
+      pre_chorus: 'Tiền điệp khúc',
+      chorus: 'Điệp khúc',
+      bridge: 'Bridge',
+      solo: 'Solo',
+      instrumental: 'Giang tấu',
+      outro: 'Kết bài',
+    },
   },
   library: {
     loading: 'Đang tải thư viện',
@@ -372,6 +382,16 @@ const en: Messages = {
       loopShort: (from, to) => `bars ${from}–${to}`,
     },
     bar: (n, chords) => (chords ? `Bar ${n}: ${chords}` : `Bar ${n}`),
+    sections: {
+      intro: 'Intro',
+      verse: 'Verse',
+      pre_chorus: 'Pre-chorus',
+      chorus: 'Chorus',
+      bridge: 'Bridge',
+      solo: 'Solo',
+      instrumental: 'Instrumental',
+      outro: 'Outro',
+    },
   },
   library: {
     loading: 'Loading your library',

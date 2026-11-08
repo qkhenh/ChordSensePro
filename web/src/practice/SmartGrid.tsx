@@ -1,12 +1,17 @@
-import { memo, useCallback, useEffect, useRef, type PointerEvent, type Ref } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, type PointerEvent, type Ref } from 'react'
+import type { ChordEvent } from '../api/types'
 import { formatChord, type ChordMode, type ChordStyle } from '../format/chord'
-import type { Bar, Grid } from '../grid/grid'
+import type { Bar, BarChord, Grid } from '../grid/grid'
 import { describeHarmony, type HarmonyInfo } from '../harmony/describe'
 import type { KeyRef } from '../harmony/pitch'
 import { useI18n } from '../i18n/context'
 
+const BARS_PER_ROW = 4
+
 interface CellProps {
   bar: Bar
+  /** The bar is the same as the one before it (same chords at the same places): show "%". */
+  repeat: boolean
   mode: ChordMode
   style: ChordStyle
   /** The song's key: chords are spelled for it and, with `showHarmony`, given a Roman numeral. */
@@ -25,13 +30,44 @@ function cellText({ bar, mode, style, keyRef, showHarmony }: CellProps): { names
   }
 }
 
-/** A rebuilt grid has new bar objects; a cell is the same while its span and its chord events are. */
+/** Where in its bar something at `ms` sits, as a CSS percentage. */
+const at = (bar: Bar, ms: number) => {
+  const span = bar.endMs - bar.startMs
+  return span > 0 ? Math.round(((ms - bar.startMs) / span) * 10_000) / 100 : 0
+}
+
+const sameChord = (a: ChordEvent, b: ChordEvent) =>
+  a.symbol === b.symbol &&
+  a.chord.root === b.chord.root &&
+  a.chord.quality === b.chord.quality &&
+  a.chord.extension === b.chord.extension &&
+  a.chord.bass === b.chord.bass
+
+/** `b` repeats `a`: the same chords at the same places in a bar of the same meter. */
+function repeats(a: Bar, b: Bar): boolean {
+  if (a.free || b.free || b.chords.length === 0 || a.chords.length !== b.chords.length || b.meterChange) return false
+  return a.chords.every((c: BarChord, i) => {
+    const d = b.chords[i]
+    return sameChord(c.event, d.event) && Math.abs(at(a, c.fromMs) - at(b, d.fromMs)) < 2
+  })
+}
+
+/** A rebuilt grid has new bar objects; a cell is the same while what it draws is. */
 function sameBar(a: Bar, b: Bar): boolean {
   return (
     a === b ||
     (a.index === b.index &&
       a.startMs === b.startMs &&
       a.endMs === b.endMs &&
+      a.free === b.free &&
+      a.meterChange === b.meterChange &&
+      a.meter?.numerator === b.meter?.numerator &&
+      a.meter?.denominator === b.meter?.denominator &&
+      a.section?.label === b.section?.label &&
+      a.section?.number === b.section?.number &&
+      a.section?.letter === b.section?.letter &&
+      a.pulsesMs.length === b.pulsesMs.length &&
+      a.pulsesMs.every((p, i) => p === b.pulsesMs[i]) &&
       a.chords.length === b.chords.length &&
       a.chords.every((c, i) => c.event === b.chords[i].event && c.startsHere === b.chords[i].startsHere))
   )
@@ -41,6 +77,7 @@ function sameBar(a: Bar, b: Bar): boolean {
 function sameCell(prev: CellProps, next: CellProps): boolean {
   if (
     !sameBar(prev.bar, next.bar) ||
+    prev.repeat !== next.repeat ||
     prev.inLoop !== next.inLoop ||
     prev.label !== next.label ||
     prev.onActivate !== next.onActivate ||
@@ -55,44 +92,89 @@ function sameCell(prev: CellProps, next: CellProps): boolean {
   return a.names.join('|') === b.names.join('|') && harmonyAlike
 }
 
+const CELL =
+  'relative overflow-hidden rounded-md border border-white/10 bg-white/5 text-left text-slate-100 transition-colors duration-75 hover:bg-white/10 data-[loop=true]:border-brand-cyan/60 data-[current=true]:border-teal-300/70 data-[current=true]:bg-teal-400/10'
+
+/** A chord's name (as a text node of the element around it) and, if shown, its harmony. */
+function ChordName({ name, harmony }: { name: string; harmony: HarmonyInfo | null }) {
+  return (
+    <>
+      {name}
+      {harmony && (
+        <span className="font-sans text-xs font-normal whitespace-nowrap text-slate-400">
+          <span className="mr-1 text-brand-purple-light">{harmony.roman}</span>
+          <span>{harmony.scale}</span>
+        </span>
+      )}
+    </>
+  )
+}
+
 /**
- * One bar. The "currently playing" look is applied from outside through `data-current` (see
- * usePlayhead), so a cell never re-renders as the song plays: it only changes when its own
- * chords, the chord mode, the language or its membership of the loop do.
+ * One bar of the lead sheet: its number, faint pulse lines, the chords placed on the beat they
+ * start on (or "%" when it repeats the bar before) and a meter printed where it changes. The
+ * "currently playing" look and the moving playhead line are applied from outside (usePlayhead),
+ * so a cell never re-renders as the song plays.
  */
 const BarCell = memo(function BarCell(props: CellProps) {
-  const { bar, inLoop, label, onActivate } = props
+  const { bar, repeat, inLoop, label, onActivate, showHarmony } = props
   const { names, harmony } = cellText(props)
+  const common = {
+    type: 'button' as const,
+    'data-bar': bar.index,
+    'data-loop': inLoop ? 'true' : undefined,
+    'aria-label': label(bar.index + 1, names.join(', ')),
+    onClick: (event: React.MouseEvent) => onActivate(bar.index, event.shiftKey),
+  }
+
+  if (bar.free) {
+    return (
+      <button {...common} data-free="true" className={`${CELL} min-w-24 px-3 py-2`}>
+        <span aria-hidden="true" className="flex flex-col gap-1">
+          {bar.chords.map((chord, i) => (
+            <span key={chord.event.event_id} title={harmony[i]?.notes} className="flex flex-col font-display text-lg leading-tight font-semibold">
+              <ChordName name={names[i]} harmony={harmony[i]} />
+            </span>
+          ))}
+        </span>
+        <span data-playhead aria-hidden="true" hidden className="absolute top-0 bottom-0 w-0.5 bg-teal-300" />
+      </button>
+    )
+  }
+
   return (
-    <button
-      type="button"
-      data-bar={bar.index}
-      data-loop={inLoop ? 'true' : undefined}
-      aria-label={label(bar.index + 1, names.join(', '))}
-      onClick={(event) => onActivate(bar.index, event.shiftKey)}
-      className="relative min-h-16 rounded-lg border border-white/10 bg-white/5 px-3 pt-5 pb-2 text-left text-slate-100 transition-colors duration-75 hover:bg-white/10 data-[loop=true]:border-brand-cyan/60 data-[current=true]:border-brand-purple-light data-[current=true]:bg-brand-purple/40"
-    >
-      <span aria-hidden="true" className="absolute top-1 left-2 text-xs text-slate-500">
+    <button {...common} className={`${CELL} ${showHarmony ? 'h-20' : 'h-16'}`}>
+      {bar.pulsesMs.slice(1).map((ms) => (
+        <span key={ms} data-pulse aria-hidden="true" style={{ left: `${at(bar, ms)}%` }} className="absolute top-0 bottom-0 w-px bg-white/10" />
+      ))}
+      <span aria-hidden="true" className="absolute top-0.5 left-1.5 text-[10px] text-slate-500">
         {bar.index + 1}
       </span>
-      <span aria-hidden="true" className="flex flex-wrap gap-x-3 gap-y-1 font-display text-lg font-semibold">
-        {bar.chords.map((chord, i) => (
+      {bar.meterChange && bar.meter && (
+        <span data-testid="meter" aria-hidden="true" className="absolute top-0.5 right-1.5 text-xs font-bold text-amber-300">
+          {bar.meter.numerator}/{bar.meter.denominator}
+        </span>
+      )}
+      {repeat ? (
+        <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center font-display text-2xl text-slate-400">
+          %
+        </span>
+      ) : (
+        bar.chords.map((chord, i) => (
           <span
             key={chord.event.event_id}
+            data-testid="chord"
+            aria-hidden="true"
             data-carried={chord.startsHere ? undefined : 'true'}
             title={harmony[i]?.notes}
-            className="flex flex-col data-[carried=true]:opacity-50"
+            style={{ left: `${at(bar, chord.fromMs)}%` }}
+            className="absolute top-4 flex flex-col pl-1.5 font-display text-lg leading-tight font-semibold whitespace-nowrap data-[carried=true]:opacity-50"
           >
-            {names[i]}
-            {harmony[i] && (
-              <span className="font-sans text-xs font-normal text-slate-400">
-                <span className="mr-1 text-brand-purple-light">{harmony[i].roman}</span>
-                <span>{harmony[i].scale}</span>
-              </span>
-            )}
+            <ChordName name={names[i]} harmony={harmony[i]} />
           </span>
-        ))}
-      </span>
+        ))
+      )}
+      <span data-playhead aria-hidden="true" hidden className="absolute top-0 bottom-0 w-0.5 bg-teal-300" />
     </button>
   )
 }, sameCell)
@@ -113,6 +195,28 @@ interface Props {
   loop?: { from: number; to: number } | null
   /** Handed to `usePlayhead`, which lights the bar being played. */
   rootRef: Ref<HTMLDivElement>
+}
+
+interface Row {
+  bars: Bar[]
+  section?: Bar['section']
+}
+
+/** Rows of four bars; a section always starts a new row, and rows count from its start. */
+function rowsOf(bars: readonly Bar[]): Row[] {
+  const rows: Row[] = []
+  let count = 0
+  for (const bar of bars) {
+    const current = rows[rows.length - 1]
+    if (!current || bar.section || count === BARS_PER_ROW) {
+      rows.push({ bars: [bar], ...(bar.section ? { section: bar.section } : {}) })
+      count = 1
+    } else {
+      current.bars.push(bar)
+      count += 1
+    }
+  }
+  return rows
 }
 
 const barOf = (target: EventTarget): number | null => {
@@ -162,6 +266,25 @@ export function SmartGrid({ grid, mode, style = 'pop', keyRef, showHarmony = fal
     latest.current.onSelect?.(from, to)
   }
 
+  const free = grid.rhythm === 'unknown'
+  const rows = useMemo(() => (free ? [] : rowsOf(grid.bars)), [grid.bars, free])
+  const repeat = useMemo(() => grid.bars.map((bar, i) => i > 0 && repeats(grid.bars[i - 1], bar)), [grid.bars])
+
+  const cell = (bar: Bar) => (
+    <BarCell
+      key={bar.index}
+      bar={bar}
+      repeat={repeat[bar.index] ?? false}
+      mode={mode}
+      style={style}
+      keyRef={keyRef}
+      showHarmony={showHarmony}
+      inLoop={loop !== null && bar.index >= loop.from && bar.index <= loop.to}
+      label={t.practice.bar}
+      onActivate={activate}
+    />
+  )
+
   return (
     <div
       ref={rootRef}
@@ -176,21 +299,21 @@ export function SmartGrid({ grid, mode, style = 'pop', keyRef, showHarmony = fal
       }}
       onPointerDown={onPointerDown}
       onPointerUp={onPointerUp}
-      className="grid grid-cols-2 gap-2 sm:grid-cols-4"
+      className={free ? 'flex flex-wrap gap-2' : 'space-y-1.5'}
     >
-      {grid.bars.map((bar) => (
-        <BarCell
-          key={bar.index}
-          bar={bar}
-          mode={mode}
-          style={style}
-          keyRef={keyRef}
-          showHarmony={showHarmony}
-          inLoop={loop !== null && bar.index >= loop.from && bar.index <= loop.to}
-          label={t.practice.bar}
-          onActivate={activate}
-        />
-      ))}
+      {free
+        ? grid.bars.map(cell)
+        : rows.map((row, r) => (
+            <div key={row.bars[0].index} data-testid="grid-row" data-row={r}>
+              {row.section && (
+                <h3 className="mt-3 mb-1 text-sm font-semibold text-amber-200">
+                  [{row.section.letter}] {t.practice.sections[row.section.label]}
+                  {row.section.number !== null ? ` ${row.section.number}` : ''}
+                </h3>
+              )}
+              <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">{row.bars.map(cell)}</div>
+            </div>
+          ))}
     </div>
   )
 }

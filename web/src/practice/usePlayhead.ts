@@ -21,7 +21,8 @@ const defaultRaf = (callback: FrameRequestCallback) => requestAnimationFrame(cal
 const defaultCancel = (handle: number) => cancelAnimationFrame(handle)
 
 /**
- * Lights the bar being played by writing `data-current` on its element, once per change.
+ * Lights the bar being played by writing `data-current` on its element, once per change, and
+ * moves that bar's playhead line across it (and keeps its row on screen).
  * Everything happens in a requestAnimationFrame loop outside React: no state, no re-render,
  * and nothing at all is written while the bar stays the same.
  *
@@ -47,6 +48,9 @@ export function usePlayhead(
     for (const lit of container.querySelectorAll('[data-current]')) lit.removeAttribute('data-current')
 
     let shown = -1
+    let line: HTMLElement | null = null // the playhead line of the bar being played
+    let lineLeft = ''
+    let row: Element | null = null
     let handle = 0
     let last: number | null = null
     let stride = 1
@@ -54,11 +58,32 @@ export function usePlayhead(
     const gaps: number[] = []
 
     const paint = () => {
-      const index = grid.barAtMs(transport.currentTimeMs())
-      if (index === shown) return
-      if (shown >= 0) container.querySelector(`[data-bar="${shown}"]`)?.removeAttribute('data-current')
-      if (index >= 0) container.querySelector(`[data-bar="${index}"]`)?.setAttribute('data-current', 'true')
-      shown = index
+      const ms = transport.currentTimeMs()
+      const index = grid.barAtMs(ms)
+      if (index !== shown) {
+        if (shown >= 0) container.querySelector(`[data-bar="${shown}"]`)?.removeAttribute('data-current')
+        const cell = index >= 0 ? container.querySelector<HTMLElement>(`[data-bar="${index}"]`) : null
+        cell?.setAttribute('data-current', 'true')
+        if (line) line.hidden = true
+        line = cell?.querySelector<HTMLElement>('[data-playhead]') ?? null
+        if (line) line.hidden = false
+        lineLeft = ''
+        // keep the row being played on screen, but only scroll when the row changes
+        const nextRow = cell?.closest('[data-row]') ?? null
+        if (nextRow && nextRow !== row) nextRow.scrollIntoView?.({ block: 'nearest' })
+        row = nextRow
+        shown = index
+      }
+      if (line && index >= 0) {
+        const start = grid.barStartMs(index)
+        const span = grid.barEndMs(index) - start
+        const fraction = span > 0 ? Math.min(Math.max((ms - start) / span, 0), 1) : 0
+        const left = `${Math.round(fraction * 1000) / 10}%`
+        if (left !== lineLeft) {
+          line.style.left = left // the line moves across the bar; nothing else is written
+          lineLeft = left
+        }
+      }
     }
 
     const adapt = (now: number) => {

@@ -215,4 +215,40 @@ describe('cleaning up', () => {
     expect(document.querySelectorAll('[data-current="true"]')).toHaveLength(1)
     expect(current()).toBe('2')
   })
+
+  it('moves a line across the bar being played', () => {
+    const frames = fakeFrames()
+    const transport = fakeTransport({ ms: 1500 }) // a quarter into bar 0 (1000-3000)
+    render(<Harness transport={transport} frames={frames} />)
+    frames.step()
+    const line = document.querySelector<HTMLElement>('[data-bar="0"] [data-playhead]')!
+    expect(line.style.left).toBe('25%')
+    expect(line.hidden).toBe(false)
+    transport.position.ms = 2500
+    frames.step()
+    expect(line.style.left).toBe('75%')
+    transport.position.ms = 3500
+    frames.step()
+    expect(line.hidden).toBe(true)
+    expect(document.querySelector<HTMLElement>('[data-bar="1"] [data-playhead]')!.hidden).toBe(false)
+  })
+
+  it('current row scrolls into view only when the row changes', () => {
+    const scroll = vi.fn()
+    Element.prototype.scrollIntoView = scroll
+    const frames = fakeFrames()
+    const transport = fakeTransport({ ms: 1500 })
+    render(<Harness transport={transport} frames={frames} />)
+    frames.step()
+    expect(scroll).toHaveBeenCalledTimes(1)
+    expect(scroll).toHaveBeenLastCalledWith({ block: 'nearest' })
+    transport.position.ms = 3500 // bar 1, same row
+    frames.step()
+    transport.position.ms = 7500 // bar 3, same row
+    frames.step()
+    expect(scroll).toHaveBeenCalledTimes(1)
+    transport.position.ms = 9500 // bar 4: the second row
+    frames.step()
+    expect(scroll).toHaveBeenCalledTimes(2)
+  })
 })

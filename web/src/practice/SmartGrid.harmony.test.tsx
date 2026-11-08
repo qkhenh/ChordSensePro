@@ -95,7 +95,8 @@ describe('editing one chord', () => {
     label.mockClear()
     const edited = events.map((e, i) => (i === 2 ? { ...e, chord: g7.chord, symbol: 'G7' } : e))
     rerender(ui({ grid: gridFor(meta, edited) }))
-    expect(new Set(label.mock.calls.map(([n]) => n))).toEqual(new Set([3]))
+    // bar 3 changes, and bar 4 stops being "%" of it: those two, nothing else
+    expect(new Set(label.mock.calls.map(([n]) => n))).toEqual(new Set([3, 4]))
     label.mockRestore()
   })
 })
