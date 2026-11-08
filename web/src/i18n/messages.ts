@@ -177,6 +177,7 @@ const vi = {
       loopShort: (from: number, to: number) => `ô ${from}–${to}`,
     },
     bar: (n: number, chords: string) => (chords ? `Ô nhịp ${n}: ${chords}` : `Ô nhịp ${n}`),
+    overview: { label: 'Toàn bài và vòng lặp', start: 'Điểm bắt đầu vòng lặp', end: 'Điểm kết thúc vòng lặp' },
     piano: { title: 'Piano', soon: 'Khung piano (thế bấm hợp âm, nghe hợp âm) sẽ có ở phần tiếp theo.' },
     rhythm: {
       chipMenu: 'Sửa nhịp của bài',
@@ -411,6 +412,7 @@ const en: Messages = {
       loopShort: (from, to) => `bars ${from}–${to}`,
     },
     bar: (n, chords) => (chords ? `Bar ${n}: ${chords}` : `Bar ${n}`),
+    overview: { label: 'Whole song and loop', start: 'Loop start', end: 'Loop end' },
     piano: { title: 'Piano', soon: 'The piano panel (voicings, hearing a chord) comes in the next part.' },
     rhythm: {
       chipMenu: "Correct the song's rhythm",
