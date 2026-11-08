@@ -1,10 +1,10 @@
 # context.md — Trạng thái hiện tại của dự án
 
-> Cập nhật cuối mỗi task. Cập nhật lần cuối: **2026-11-06**. Branch: `tienkee`.
+> Cập nhật cuối mỗi task. Cập nhật lần cuối: **2026-11-08**. Branch: `tienkee`.
 > Kế hoạch đầy đủ: [implementation-plan.md](implementation-plan.md). Quyết định/quy tắc: [../memory/memory.md](../memory/memory.md).
 
 ## Giai đoạn
-**M1–M4 hoàn tất; đang làm "Rhythm & Structure + DAW Practice Layout" (Part A–B phía DE); M5 (AI thật) chưa bắt đầu.** Kiểm chứng 2026-11-06 sau luật ô lẻ đứng riêng: `DE` pytest 2532 passed / 1 skipped, ruff check + format sạch (157 file); `web` vitest 1554 test / 60 file, lint sạch (phía web chưa đổi từ sau M4, trừ sửa fixture cho schema 1.1).
+**M1–M4 hoàn tất; đang làm "Rhythm & Structure + DAW Practice Layout" (Part A–B phía DE); M5 (AI thật) chưa bắt đầu.** Kiểm chứng lại 2026-11-08 (không đổi mã từ `3bed78c`): `DE` pytest 2532 passed / 1 skipped, ruff check + format sạch (157 file); `web` vitest 1554 test / 60 file, lint sạch (phía web chưa đổi từ sau M4, trừ sửa fixture cho schema 1.1).
 
 **Rhythm & Structure (từ 2026-10-28)** — spec [docs/superpowers/specs/2026-10-28-rhythm-structure-and-practice-layout-design.md](../../docs/superpowers/specs/2026-10-28-rhythm-structure-and-practice-layout-design.md), kế hoạch [docs/superpowers/plans/2026-10-28-rhythm-structure-and-practice-layout.md](../../docs/superpowers/plans/2026-10-28-rhythm-structure-and-practice-layout.md) (có Amendment A sau spike; thứ tự chạy 6 → 20 → 7 → 8 → 21 → 9 → 10 → 11…).
 - ✅ Task 1 — contract schema **1.1**: `RhythmAnalysis`, `MeterSegment`, `SongSection`, `RhythmEdits`; fixture + `openapi.json` + `schema.d.ts` sinh lại (`1fe2736`).
@@ -60,7 +60,7 @@ Baseline 1.0:
 ## Đang làm dở
 - Kế hoạch Rhythm: xong tới Task 20, Task 7 chưa bắt đầu. Mã `DE/src/rhythm/` chưa được engine/API gọi tới, chart mới vẫn đi qua `beat_tracker.py` (librosa, 4/4).
 - **Phiên 2026-11-06 dừng ở đây** — đã đo bộ giải mã trên nhạc thật của owner (bảng + kết luận: memory.md "2026-11-06 · NFR · Bộ giải mã nhịp trên nhạc thật"). Nhạc của owner: `G:\My Drive\Desktop\Music\Spotiflac` (Kind of Blue ở `Miles Davis\Kind Of Blue\`; "Văn Mai Hương - Một Ngàn Nỗi Đau.flac" là bài 4/4 có giang tấu 6/8 từ ~1:57). Đo lại: chuyển FLAC → WAV 44.1 kHz mono **ra ngoài repo** rồi `rtk uv run python scripts/probe_rhythm.py <wav>...` (từ `DE/`).
-- **Đang chờ owner trả lời** (hỏi 2026-11-06): (a) Một Ngàn Nỗi Đau: giây bắt đầu/kết thúc chính xác của đoạn 6/8 và đoạn "đổi nhịp gì đó", nhịp gì; khi vào 6/8 đếm 6 móc đơn cùng tốc độ với 4 phách trước hay chậm hơn ⇒ để biến bài này thành bài chuẩn thứ hai trong `eval_rhythm.py` (như "Đại lộ mặt trời"); (b) đồng ý **sửa lỗi swing trước Task 7** không.
+- **Đang chờ owner trả lời** (hỏi 2026-11-06, đến 2026-11-08 chưa có trả lời): (a) Một Ngàn Nỗi Đau: giây bắt đầu/kết thúc chính xác của đoạn 6/8 và đoạn "đổi nhịp gì đó", nhịp gì; khi vào 6/8 đếm 6 móc đơn cùng tốc độ với 4 phách trước hay chậm hơn ⇒ để biến bài này thành bài chuẩn thứ hai trong `eval_rhythm.py` (như "Đại lộ mặt trời"); (b) đồng ý **sửa lỗi swing trước Task 7** không.
 - **Đề xuất của Claude cho bước kế tiếp**: sửa lỗi swing → nhịp ghép: `beat_division` (`DE/src/rhythm/meter.py`) coi móc đơn swing (chia ba) là nhịp ghép ⇒ All Blues ra **9/8** (đúng: 3/4 hoặc 6/8) không có alternative, mọi bài 4/4 swing bị gợi ý "hoặc 12/8?". TDD bằng bài tổng hợp có swing, kiểm lại trên All Blues + So What. Sau đó Task 7. Lỗi vạch ô nhảy pha (ô lẻ 5/4, 2/4 giữa 4/4) để người dùng sửa tay (Task 12/17).
 
 ## Blockers
