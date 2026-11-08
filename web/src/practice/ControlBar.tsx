@@ -244,6 +244,7 @@ export function ControlBar(p: Props) {
             <input
               type="range"
               aria-label={t.practice.songVolume}
+              title={t.practice.songVolume}
               min={0}
               max={1}
               step={0.05}
