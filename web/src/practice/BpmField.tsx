@@ -12,9 +12,10 @@ interface Props {
   readOnlyHint?: string
 }
 
-const BUTTON = 'rounded-md bg-slate-700 px-2 py-0.5 text-slate-100 hover:bg-slate-600 disabled:opacity-40'
+const BUTTON =
+  'inline-flex h-8 items-center rounded-lg border border-white/10 bg-white/5 px-2 text-xs font-semibold text-slate-200 hover:bg-white/10 disabled:opacity-40'
 
-/** BPM by −/+ (Shift: 0.1), the wheel, a vertical drag (1 BPM per 4 px), typing or Tap. */
+/** BPM by ↑/↓ or the wheel (Shift: 0.1), a vertical drag (1 BPM per 4 px), typing or Tap. */
 export function BpmField({ value, onChange, onTap, readOnly = false, readOnlyHint }: Props) {
   const { t } = useI18n()
   const [draft, setDraft] = useState<string | null>(null)
@@ -33,9 +34,6 @@ export function BpmField({ value, onChange, onTap, readOnly = false, readOnlyHin
 
   return (
     <span className="flex items-center gap-1">
-      <button type="button" aria-label={m.bpmDown} disabled={readOnly} onClick={(e) => step(-1, e.shiftKey)} className={BUTTON}>
-        −
-      </button>
       <input
         type="text"
         inputMode="decimal"
@@ -45,11 +43,18 @@ export function BpmField({ value, onChange, onTap, readOnly = false, readOnlyHin
         value={draft ?? String(value)}
         onChange={(event) => !readOnly && setDraft(event.target.value)}
         onBlur={commit}
-        onKeyDown={(event) => event.key === 'Enter' && commit()}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter') commit()
+          else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {
+            event.preventDefault()
+            setDraft(null)
+            step(event.key === 'ArrowUp' ? 1 : -1, event.shiftKey)
+          }
+        }}
         onWheel={(event) => {
           if (event.deltaY !== 0) step(event.deltaY < 0 ? 1 : -1, event.shiftKey)
         }}
-        className="w-14 rounded border border-slate-600 bg-slate-900 px-1.5 py-0.5 text-center font-mono text-sm font-semibold text-white read-only:text-slate-300"
+        className="w-12 bg-transparent text-center font-mono text-sm font-semibold text-white outline-none read-only:text-slate-300"
       />
       <span
         aria-label={m.bpmDrag}
@@ -75,9 +80,6 @@ export function BpmField({ value, onChange, onTap, readOnly = false, readOnlyHin
       >
         ⇕
       </span>
-      <button type="button" aria-label={m.bpmUp} disabled={readOnly} onClick={(e) => step(1, e.shiftKey)} className={BUTTON}>
-        +
-      </button>
       {!readOnly && (
         <button type="button" onClick={onTap} className={BUTTON}>
           {m.tap}

@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { Profiler } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { AnalysisMetadata, RhythmEdits } from '../api/types'
+import type { AnalysisMetadata } from '../api/types'
 import { gridFor, type Grid } from '../grid/grid'
 import { I18nProvider } from '../i18n/I18nProvider'
 import type { BeatSource } from '../metronome/beats'
@@ -10,11 +10,14 @@ import { scheduleClick } from '../metronome/click'
 import type { PlaybackClock, SchedulerOptions } from '../metronome/scheduler'
 import type { Rate, Transport } from '../transport/types'
 import { resetAudioContext } from './audio'
-import { ControlBar, type RhythmControl } from './ControlBar'
+import { BeatLights } from './BeatLights'
+import { ControlBar } from './ControlBar'
 import { PracticeController } from './controller'
 import type { Entitlements, Feature } from './entitlements'
 import { useChordMode } from './useChordMode'
 import { useHarmonyView } from './useHarmonyView'
+import { meterName } from './meters'
+import type { LoopRegion } from './useLoopRegion'
 import { useMetronome } from './useMetronome'
 
 interface FakeScheduler {
@@ -83,14 +86,6 @@ const controller = new PracticeController(
 
 const ALL: Entitlements = { speed: true, songSyncMetronome: true, countIn: true, loopSpeed: true, editCloud: true }
 const FREE: Entitlements = { speed: false, songSyncMetronome: false, countIn: false, loopSpeed: true, editCloud: false }
-const EMPTY_EDITS: RhythmEdits = {
-  meter: null,
-  tempo_scale: 1,
-  shift_beats: 0,
-  meter_changes: [],
-  manual_grid: null,
-  sections: null,
-}
 
 interface HarnessProps {
   grid?: Grid
@@ -99,9 +94,9 @@ interface HarnessProps {
   playing?: boolean
   canPlay?: boolean
   noTransport?: boolean
-  loop?: { from: number; to: number } | null
+  loop?: Partial<LoopRegion>
   entitlements?: Entitlements
-  rhythm?: RhythmControl
+  pianoOpen?: boolean
   volume?: number
   speedLocked?: boolean
   withVolume?: boolean
@@ -111,8 +106,11 @@ const calls = {
   toggle: vi.fn(),
   rate: vi.fn(),
   volume: vi.fn(),
-  clearLoop: vi.fn(),
   restart: vi.fn(),
+  step: vi.fn(),
+  piano: vi.fn(),
+  loopToggle: vi.fn(),
+  loopSet: vi.fn(),
   locked: vi.fn<(f: Feature) => void>(),
 }
 let commits = 0
@@ -127,6 +125,8 @@ function Harness(p: HarnessProps) {
   })
   const [mode, setMode] = useChordMode()
   const harmony = useHarmonyView()
+  const loop: LoopRegion = { range: null, enabled: false, setRange: calls.loopSet, toggle: calls.loopToggle, clear: vi.fn(), ...p.loop }
+  const shown = metronome.mode === 'song' ? metronome.songMeter : metronome.meter
   return (
     <I18nProvider>
       <Profiler id="bar" onRender={() => (commits += 1)}>
@@ -134,28 +134,28 @@ function Harness(p: HarnessProps) {
           transport={p.noTransport ? null : (transport as unknown as Transport)}
           playing={p.playing ?? false}
           canPlay={p.canPlay ?? true}
-          durationMs={125_000}
           rate={p.rate ?? 1}
           onToggle={calls.toggle}
           onRate={calls.rate}
           onRestart={calls.restart}
+          onStep={calls.step}
           volume={p.volume ?? 1}
           onVolume={p.withVolume ? calls.volume : undefined}
           speedLocked={p.speedLocked ?? false}
-          loop={p.loop ?? null}
-          onClearLoop={calls.clearLoop}
+          loop={loop}
           chordMode={mode}
           onChordMode={setMode}
           harmony={harmony}
           metronome={metronome}
           entitlements={p.entitlements ?? ALL}
           onLocked={calls.locked}
-          keyLabel="C"
-          meterChip={<span data-testid="chip">4/4</span>}
-          rhythm={p.rhythm}
+          display={<BeatLights pulses={shown.numerator} accents={[0]} label="Đèn phách" handle={metronome.lightsRef} />}
+          pianoOpen={p.pianoOpen ?? false}
+          onPiano={calls.piano}
         />
       </Profiler>
       <output data-testid="mode">{mode}</output>
+      <output data-testid="song-meter">{meterName(metronome.songMeter)}</output>
       <output data-testid="harmony">{`${harmony.style}/${harmony.showHarmony}`}</output>
       <button
         type="button"
@@ -193,43 +193,37 @@ afterEach(() => {
 })
 
 const enable = () => userEvent.click(screen.getByRole('switch', { name: 'Metronome' }))
-const openMore = () => userEvent.click(screen.getByRole('button', { name: 'Thêm tuỳ chọn metronome' }))
+const openMore = () => userEvent.click(screen.getByRole('button', { name: 'Cài đặt metronome' }))
+const openChords = () => userEvent.click(screen.getByRole('button', { name: 'Hiển thị hợp âm' }))
+const openSpeed = () => userEvent.click(screen.getByRole('button', { name: 'Tốc độ phát' }))
 const bpm = () => screen.getByRole('textbox', { name: 'BPM' })
 
 // --- layout -------------------------------------------------------------------------
 
 describe('layout', () => {
-  it('expanded row is a row under the bar and remembers being open', async () => {
-    const first = render(<Harness />)
-    expect(screen.queryByTestId('control-row-2')).not.toBeInTheDocument()
-    await openMore()
-    const row2 = screen.getByTestId('control-row-2')
-    const main = screen.getByTestId('control-row-1')
-    expect(main.nextElementSibling).toBe(row2) // directly under the bar, not a popover
-    expect(row2.closest('[role="dialog"], [role="menu"]')).toBeNull()
-    expect(screen.getByRole('button', { name: 'Thêm tuỳ chọn metronome' })).toHaveAttribute('aria-expanded', 'true')
-    expect(localStorage.getItem('chordsense.controlBarOpen')).toBe('1')
-    first.unmount()
-    render(<Harness />)
-    expect(screen.getByTestId('control-row-2')).toBeInTheDocument()
+  it('one row of icon buttons, each with a label, in the system colours', () => {
+    render(<Harness withVolume />)
+    const row = screen.getByTestId('control-row-1')
+    for (const button of within(row).getAllByRole('button')) expect(button).toHaveAccessibleName()
+    expect(row.innerHTML).not.toMatch(/teal-/)
+    expect(row.querySelectorAll('svg.lucide').length).toBeGreaterThanOrEqual(8)
   })
 
-  it('still opens when storage is blocked', async () => {
-    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
-      throw new Error('blocked')
-    })
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new Error('blocked')
-    })
+  it('settings live in popovers, not on the bar', () => {
     render(<Harness />)
-    await openMore()
-    expect(screen.getByTestId('control-row-2')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Cơ bản' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('radio', { name: 'Tự đặt' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '0.75×' })).not.toBeInTheDocument()
   })
 
-  it('shows the key and the meter chip it is given', () => {
-    render(<Harness />)
-    expect(within(screen.getByTestId('control-row-1')).getByText('C')).toBeInTheDocument()
-    expect(screen.getByTestId('chip')).toBeInTheDocument()
+  it('piano button reports open/closed', async () => {
+    const { rerender } = render(<Harness />)
+    const piano = screen.getByRole('button', { name: 'Khung piano' })
+    expect(piano).toHaveAttribute('aria-pressed', 'false')
+    await userEvent.click(piano)
+    expect(calls.piano).toHaveBeenCalledTimes(1)
+    rerender(<Harness pianoOpen />)
+    expect(screen.getByRole('button', { name: 'Khung piano' })).toHaveAttribute('aria-pressed', 'true')
   })
 })
 
@@ -254,66 +248,37 @@ describe('play button', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Về đầu bài' }))
     expect(calls.restart).toHaveBeenCalledTimes(1)
   })
-})
 
-describe('clock', () => {
-  beforeEach(() => vi.useFakeTimers())
-
-  it('shows position and length, refreshed four times a second without re-rendering', () => {
-    transport.pos = 0
+  it('step buttons move one bar', async () => {
     render(<Harness />)
-    const clock = screen.getByTestId('clock')
-    expect(clock).toHaveTextContent('0:00 / 2:05')
-    const before = commits
-    transport.pos = 65_900
-    act(() => {
-      vi.advanceTimersByTime(250)
-    })
-    expect(clock).toHaveTextContent('1:05 / 2:05')
-    act(() => {
-      vi.advanceTimersByTime(2000)
-    })
-    expect(commits).toBe(before)
-  })
-
-  it('writes to the page at most four times a second', () => {
-    render(<Harness />)
-    const clock = screen.getByTestId('clock')
-    const write = vi.spyOn(clock, 'textContent', 'set')
-    for (let i = 1; i <= 8; i++) {
-      transport.pos = i * 1000
-      act(() => {
-        vi.advanceTimersByTime(125)
-      })
-    }
-    expect(write.mock.calls.length).toBeLessThanOrEqual(4)
-  })
-
-  it('stops when the bar goes away', () => {
-    const { unmount } = render(<Harness />)
-    unmount()
-    expect(vi.getTimerCount()).toBe(0)
+    await userEvent.click(screen.getByRole('button', { name: 'Lùi một ô' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Tới một ô' }))
+    expect(calls.step.mock.calls).toEqual([[-1], [1]])
   })
 })
 
 describe('speed', () => {
   it('lists 0.5×, 0.75× and 1× with the current one pressed', async () => {
     render(<Harness rate={0.75} />)
+    expect(screen.getByRole('button', { name: 'Tốc độ phát' })).toHaveTextContent('0.75×')
+    await openSpeed()
     expect(screen.getByRole('button', { name: '0.75×' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('button', { name: '1×' })).toHaveAttribute('aria-pressed', 'false')
     await userEvent.click(screen.getByRole('button', { name: '0.5×' }))
     expect(calls.rate).toHaveBeenCalledWith(0.5)
   })
 
-  it('is switched off, with the reason, for a source that cannot change speed', () => {
+  it('is switched off, with the reason, for a source that cannot change speed', async () => {
     transport.capabilities.rate = false
     render(<Harness />)
+    await openSpeed()
     for (const name of ['0.5×', '0.75×', '1×']) expect(screen.getByRole('button', { name })).toBeDisabled()
-    expect(screen.getByRole('group', { name: 'Tốc độ' })).toHaveAttribute('title', expect.stringMatching(/không hỗ trợ đổi tốc độ/i))
+    expect(screen.getByText(/không hỗ trợ đổi tốc độ/i)).toBeInTheDocument()
   })
 
-  it('marks the slower speeds as Pro on the Free plan', () => {
+  it('marks the slower speeds as Pro on the Free plan', async () => {
     render(<Harness speedLocked />)
+    await openSpeed()
     expect(screen.getByRole('button', { name: /0\.5×/ })).toHaveTextContent('Pro')
     expect(screen.getByRole('button', { name: '1×' })).not.toHaveTextContent('Pro')
   })
@@ -334,28 +299,38 @@ describe('song volume', () => {
   })
 })
 
-// --- loop (was LoopControls) ----------------------------------------------------------
+// --- loop ---------------------------------------------------------------------------
 
 describe('loop', () => {
-  it('names the looped bars counting from 1 and clears on request', async () => {
-    render(<Harness loop={{ from: 8, to: 15 }} />)
-    expect(screen.getByText('ô 9–16')).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Xoá loop' }))
-    expect(calls.clearLoop).toHaveBeenCalledTimes(1)
+  it('loop button toggles the region and shows its bars', async () => {
+    transport.pos = 7000
+    const { rerender } = render(<Harness />)
+    const button = screen.getByRole('button', { name: 'Vòng lặp' })
+    expect(button).toHaveAttribute('aria-pressed', 'false')
+    await userEvent.click(button)
+    expect(calls.loopToggle).toHaveBeenCalledWith(7000)
+    rerender(<Harness loop={{ range: { from: 8, to: 16 }, enabled: true }} />)
+    expect(screen.getByRole('button', { name: 'Vòng lặp' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('ô 9–17')).toBeInTheDocument()
+  })
+
+  it('keeps showing the range, dimmed, while the loop is off', () => {
+    render(<Harness loop={{ range: { from: 8, to: 16 }, enabled: false }} />)
+    expect(screen.getByText('ô 9–17')).toHaveClass('text-slate-500')
   })
 
   it('explains how to choose a loop when there is none', () => {
     render(<Harness />)
-    expect(screen.queryByRole('button', { name: 'Xoá loop' })).not.toBeInTheDocument()
-    expect(screen.getByText('Loop')).toHaveAttribute('title', expect.stringMatching(/kéo/i))
+    expect(screen.getByRole('button', { name: 'Vòng lặp' })).toHaveAttribute('title', expect.stringMatching(/kéo/i))
   })
 })
 
 // --- chord display (was ChordModeToggle, HarmonyToggle) --------------------------------
 
-describe('chord mode', () => {
-  it('starts on Precise and marks the active choice', () => {
+describe('chord mode', async () => {
+  it('starts on Precise and marks the active choice', async () => {
     render(<Harness />)
+    await openChords()
     expect(screen.getByTestId('mode')).toHaveTextContent('precise')
     expect(screen.getByRole('button', { name: 'Chi tiết' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('button', { name: 'Cơ bản' })).toHaveAttribute('aria-pressed', 'false')
@@ -363,17 +338,20 @@ describe('chord mode', () => {
 
   it('switches on click and remembers the choice after a reload', async () => {
     const first = render(<Harness />)
+    await openChords()
     await userEvent.click(screen.getByRole('button', { name: 'Cơ bản' }))
     expect(screen.getByTestId('mode')).toHaveTextContent('basic')
     expect(localStorage.getItem('chordsense.chordMode')).toBe('basic')
     first.unmount()
     render(<Harness />)
+    await openChords()
     expect(screen.getByTestId('mode')).toHaveTextContent('basic')
   })
 
-  it('ignores a stored value it does not know', () => {
+  it('ignores a stored value it does not know', async () => {
     localStorage.setItem('chordsense.chordMode', 'jazz')
     render(<Harness />)
+    await openChords()
     expect(screen.getByTestId('mode')).toHaveTextContent('precise')
   })
 
@@ -385,14 +363,16 @@ describe('chord mode', () => {
       throw new Error('blocked')
     })
     render(<Harness />)
+    await openChords()
     await userEvent.click(screen.getByRole('button', { name: 'Cơ bản' }))
     expect(screen.getByTestId('mode')).toHaveTextContent('basic')
   })
 })
 
-describe('harmony view', () => {
-  it('starts on pop with the harmony line off', () => {
+describe('harmony view', async () => {
+  it('starts on pop with the harmony line off', async () => {
     render(<Harness />)
+    await openChords()
     expect(screen.getByTestId('harmony')).toHaveTextContent('pop/false')
     expect(screen.getByRole('button', { name: 'Pop' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('button', { name: 'Hòa âm' })).toHaveAttribute('aria-pressed', 'false')
@@ -400,10 +380,12 @@ describe('harmony view', () => {
 
   it('remembers both choices after a reload', async () => {
     const first = render(<Harness />)
+    await openChords()
     await userEvent.click(screen.getByRole('button', { name: 'Jazz' }))
     await userEvent.click(screen.getByRole('button', { name: 'Hòa âm' }))
     first.unmount()
     render(<Harness />)
+    await openChords()
     expect(screen.getByTestId('harmony')).toHaveTextContent('jazz/true')
   })
 
@@ -415,6 +397,7 @@ describe('harmony view', () => {
       throw new Error('blocked')
     })
     render(<Harness />)
+    await openChords()
     await userEvent.click(screen.getByRole('button', { name: 'Jazz' }))
     expect(screen.getByTestId('harmony')).toHaveTextContent('jazz/false')
   })
@@ -515,6 +498,7 @@ describe('song sync', () => {
     expect(screen.getByRole('radio', { name: /Theo bài/ })).toBeChecked()
     first.unmount()
     render(<Harness />)
+    await openMore()
     expect(screen.getByRole('radio', { name: 'Tự đặt' })).toBeChecked()
   })
 
@@ -606,18 +590,18 @@ describe('following the rhythm map', () => {
   it('song mode shows the meter of the bar being played, and changes it only when a bar changes it', async () => {
     transport.pos = 0
     render(<Harness grid={changing} songSync />)
-    const meterSelect = screen.getByRole('combobox', { name: 'Loại nhịp' })
-    expect(meterSelect).toHaveValue('4/4')
+    const meterSelect = screen.getByTestId('song-meter')
+    expect(meterSelect).toHaveTextContent('4/4')
     await enable()
     const onBeat = latest().opts.onBeat!
     const before = commits
     act(() => onBeat({ ms: 1000, accent: false, pulse: 2, pulses: 4, accents: [0] }))
     expect(commits).toBe(before) // not a downbeat: nothing to re-render
     act(() => onBeat({ ms: 2000, accent: true, pulse: 0, pulses: 3, accents: [0] }))
-    expect(meterSelect).toHaveValue('3/4')
+    expect(meterSelect).toHaveTextContent('3/4')
     const after = commits
     act(() => onBeat({ ms: 3500, accent: true, pulse: 0, pulses: 4, accents: [0] }))
-    expect(meterSelect).toHaveValue('4/4')
+    expect(meterSelect).toHaveTextContent('4/4')
     act(() => onBeat({ ms: 5500, accent: true, pulse: 0, pulses: 4, accents: [0] }))
     expect(commits).toBe(after + 1) // a second 4/4 bar re-renders nothing
   })
@@ -682,6 +666,7 @@ describe('aligning the clicks by ear', () => {
     expect(localStorage.getItem('chordsense.metronomeOffsetMs')).toBe('80')
     first.unmount()
     render(<Harness />)
+    await openMore()
     expect(shown()).toHaveTextContent('+80 ms')
     await userEvent.click(screen.getByRole('button', { name: 'Đặt lại căn chỉnh' }))
     expect(shown()).toHaveTextContent(/^0 ms$/)
@@ -751,16 +736,14 @@ describe('tempo', () => {
     expect(bpm()).toHaveValue(shown)
   })
 
-  it('bpm plus minus shift wheel drag and typing', async () => {
+  it('bpm arrow keys, wheel, drag and typing', async () => {
     render(<Harness />)
-    const up = screen.getByRole('button', { name: 'Tăng BPM' })
-    const down = screen.getByRole('button', { name: 'Giảm BPM' })
-    fireEvent.click(up)
+    fireEvent.keyDown(bpm(), { key: 'ArrowUp' })
     expect(bpm()).toHaveValue('121')
-    fireEvent.click(up, { shiftKey: true })
+    fireEvent.keyDown(bpm(), { key: 'ArrowUp', shiftKey: true })
     expect(bpm()).toHaveValue('121.1')
-    fireEvent.click(down, { shiftKey: true })
-    fireEvent.click(down)
+    fireEvent.keyDown(bpm(), { key: 'ArrowDown', shiftKey: true })
+    fireEvent.keyDown(bpm(), { key: 'ArrowDown' })
     expect(bpm()).toHaveValue('120')
     fireEvent.wheel(bpm(), { deltaY: -100 })
     expect(bpm()).toHaveValue('121')
@@ -777,6 +760,12 @@ describe('tempo', () => {
     expect(bpm()).toHaveValue('117.9')
     await typeBpm('96,5')
     expect(bpm()).toHaveValue('96.5')
+  })
+
+  it('has no − / + buttons on the bar', () => {
+    render(<Harness />)
+    expect(screen.queryByRole('button', { name: 'Tăng BPM' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Giảm BPM' })).not.toBeInTheDocument()
   })
 
   it('tap sets bpm', async () => {
@@ -802,63 +791,37 @@ describe('tempo', () => {
     expect(bpm()).toHaveValue('120')
     expect(bpm()).toHaveAttribute('readonly')
     expect(bpm()).toHaveAttribute('title', expect.stringMatching(/Tempo lấy theo bài/))
-    expect(screen.getByRole('button', { name: 'Tăng BPM' })).toBeDisabled()
     fireEvent.wheel(bpm(), { deltaY: -100 })
+    fireEvent.keyDown(bpm(), { key: 'ArrowUp' })
     expect(bpm()).toHaveValue('120')
   })
 
-  it('×2 and ÷2 save the tempo scale as a rhythm edit in song mode', async () => {
-    const update = vi.fn<RhythmControl['update']>()
-    render(<Harness songSync rhythm={{ update }} />)
-    await userEvent.click(screen.getByRole('button', { name: 'Tempo gấp đôi' }))
-    expect(update.mock.calls[0][0](EMPTY_EDITS).tempo_scale).toBe(2)
-    expect(update.mock.calls[0][0]({ ...EMPTY_EDITS, tempo_scale: 2 }).tempo_scale).toBe(2)
-    await userEvent.click(screen.getByRole('button', { name: 'Tempo giảm nửa' }))
-    expect(update.mock.calls[1][0]({ ...EMPTY_EDITS, tempo_scale: 2 }).tempo_scale).toBe(1)
-    expect(update.mock.calls[1][0](EMPTY_EDITS).tempo_scale).toBe(0.5)
-  })
-
-  it('×2 and ÷2 wait for rhythm edits to be available', () => {
-    render(<Harness songSync />)
-    expect(screen.getByRole('button', { name: 'Tempo gấp đôi' })).toBeDisabled()
-  })
 })
 
 describe('meter', () => {
   const meter = () => screen.getByRole('combobox', { name: 'Loại nhịp' })
 
-  it('offers the common meters', () => {
+  it('offers the common meters in the metronome settings', async () => {
     render(<Harness />)
+    await openMore()
     const options = within(meter()).getAllByRole('option').map((o) => o.textContent)
     expect(options).toEqual(['2/4', '3/4', '4/4', '5/4', '6/8', '7/8', '12/8'])
     expect(meter()).toHaveValue('4/4')
   })
 
   it('meter select in manual mode changes only the click', async () => {
-    const update = vi.fn<RhythmControl['update']>()
-    render(<Harness rhythm={{ update }} />)
+    render(<Harness />)
     await enable()
+    await openMore()
     await userEvent.selectOptions(meter(), '3/4')
     expect(latest().source.beatsBetween(0, 3000).map((b) => b.accent)).toEqual([true, false, false, true, false, false])
-    expect(update).not.toHaveBeenCalled()
     expect(screen.getByTestId('beat-lights').children).toHaveLength(3)
   })
 
-  it('meter select in song mode saves a rhythm edit', async () => {
-    const update = vi.fn<RhythmControl['update']>()
-    render(<Harness songSync rhythm={{ update }} />)
-    await enable()
-    const running = latest()
-    await userEvent.selectOptions(meter(), '6/8')
-    expect(update).toHaveBeenCalledTimes(1)
-    expect(update.mock.calls[0][0](EMPTY_EDITS)).toEqual({ ...EMPTY_EDITS, meter: { numerator: 6, denominator: 8 } })
-    expect(latest()).toBe(running) // the click keeps following the song until the edit lands
-  })
-
-  it('in song mode waits for rhythm edits to be available', () => {
+  it('in song mode the meter is the song\'s: the settings have no meter select', async () => {
     render(<Harness songSync />)
-    expect(meter()).toBeDisabled()
-    expect(meter()).toHaveAttribute('title', expect.stringMatching(/sửa được/))
+    await openMore()
+    expect(screen.queryByRole('combobox', { name: 'Loại nhịp' })).not.toBeInTheDocument()
   })
 })
 
@@ -914,6 +877,7 @@ describe('count-in', () => {
 
   it('counts in the chosen meter, with its accents', async () => {
     render(<Harness />)
+    await openMore()
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Loại nhịp' }), '6/8')
     fireEvent.click(countIn())
     vi.useFakeTimers()

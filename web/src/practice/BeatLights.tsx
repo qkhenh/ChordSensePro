@@ -1,7 +1,7 @@
 import { useImperativeHandle, useLayoutEffect, useRef, type Ref } from 'react'
 import type { BeatLightsHandle } from './useMetronome'
 
-const LIGHT = 'h-2.5 w-2.5 rounded-full bg-slate-700 data-[accent=true]:bg-amber-400/50 data-[current=true]:bg-teal-300'
+const LIGHT = 'h-2 w-2 rounded-full bg-white/15 data-[accent=true]:bg-brand-purple-light/70 data-[current=true]:bg-brand-cyan-light'
 
 interface Props {
   /** Lights shown before the first click: the pulses of the meter in use. */
@@ -12,7 +12,7 @@ interface Props {
 }
 
 /**
- * One light per pulse of the bar being clicked, accents amber and the current pulse teal. The
+ * One light per pulse of the bar being clicked, accents purple and the current pulse cyan. The
  * metronome lights them through `handle` straight in the DOM: React never renders per beat, and
  * it never owns the lights (so a re-render cannot undo what the metronome lit).
  */

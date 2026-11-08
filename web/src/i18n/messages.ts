@@ -179,6 +179,16 @@ const vi = {
       loopShort: (from: number, to: number) => `ô ${from}–${to}`,
     },
     bar: (n: number, chords: string) => (chords ? `Ô nhịp ${n}: ${chords}` : `Ô nhịp ${n}`),
+    header: {
+      stepBack: 'Lùi một ô',
+      stepForward: 'Tới một ô',
+      loop: 'Vòng lặp',
+      speed: 'Tốc độ phát',
+      metronomeSettings: 'Cài đặt metronome',
+      chordDisplay: 'Hiển thị hợp âm',
+      harmonyHint: 'Hòa âm: số La Mã và thang âm dưới mỗi hợp âm',
+      piano: 'Khung piano',
+    },
     overview: { label: 'Toàn bài và vòng lặp', start: 'Điểm bắt đầu vòng lặp', end: 'Điểm kết thúc vòng lặp' },
     piano: { title: 'Piano', soon: 'Khung piano (thế bấm hợp âm, nghe hợp âm) sẽ có ở phần tiếp theo.' },
     rhythm: {
@@ -416,6 +426,16 @@ const en: Messages = {
       loopShort: (from, to) => `bars ${from}–${to}`,
     },
     bar: (n, chords) => (chords ? `Bar ${n}: ${chords}` : `Bar ${n}`),
+    header: {
+      stepBack: 'One bar back',
+      stepForward: 'One bar forward',
+      loop: 'Loop',
+      speed: 'Playback speed',
+      metronomeSettings: 'Metronome settings',
+      chordDisplay: 'Chord display',
+      harmonyHint: 'Harmony: Roman numeral and scale under each chord',
+      piano: 'Piano panel',
+    },
     overview: { label: 'Whole song and loop', start: 'Loop start', end: 'Loop end' },
     piano: { title: 'Piano', soon: 'The piano panel (voicings, hearing a chord) comes in the next part.' },
     rhythm: {

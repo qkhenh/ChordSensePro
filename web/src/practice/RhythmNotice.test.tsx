@@ -10,7 +10,6 @@ import { I18nProvider } from '../i18n/I18nProvider'
 import { rhythmMap } from '../rhythm/map'
 import { apiError, http, HttpResponse, server } from '../test/server'
 import type { Transport } from '../transport/types'
-import { MeterChip } from './MeterChip'
 import { RhythmNotice } from './RhythmNotice'
 
 const fixtures = import.meta.glob<Chart>('../../../contracts/fixtures/charts/autumn_leaves_gm.chart.json', {
@@ -19,10 +18,6 @@ const fixtures = import.meta.glob<Chart>('../../../contracts/fixtures/charts/aut
 })
 const detected: Chart = Object.values(fixtures)[0]
 const EMPTY: RhythmEdits = { meter: null, tempo_scale: 1, shift_beats: 0, meter_changes: [], manual_grid: null, sections: null }
-const withAlternative: Chart = {
-  ...detected,
-  metadata: { ...detected.metadata, rhythm: { ...detected.metadata.rhythm!, alternative: { numerator: 12, denominator: 8 }, meter_confidence: 0.4 } },
-}
 const unknown: Chart = {
   ...detected,
   metadata: {
@@ -50,11 +45,6 @@ function wrap(children: ReactNode, queries = new QueryClient()) {
   )
 }
 
-const chip = (chart: Chart, edits: RhythmEdits | null = null) => {
-  const map = rhythmMap(chart.metadata, edits)
-  const grid = { barAtMs: () => 0, bars: map.status === 'bars' ? map.bars : [] }
-  return wrap(<MeterChip chart={chart} edits={edits} grid={grid as never} transport={transport as unknown as Transport} rhythm={rhythm} />)
-}
 const notice = (chart: Chart, queries?: QueryClient) =>
   wrap(<RhythmNotice chart={chart} map={rhythmMap(chart.metadata, null)} transport={transport as unknown as Transport} rhythm={rhythm} />, queries)
 
@@ -62,42 +52,6 @@ beforeEach(() => {
   rhythm.update.mockClear()
   rhythm.reset.mockClear()
   transport.pos = 0
-})
-
-describe('MeterChip', () => {
-  it('shows the meter of the song', () => {
-    chip(detected)
-    expect(screen.getByTestId('meter-chip')).toHaveTextContent('4/4')
-  })
-
-  it('alternative is offered and one click saves it', async () => {
-    chip(withAlternative)
-    await userEvent.click(screen.getByRole('button', { name: 'hoặc 12/8?' }))
-    expect(rhythm.update.mock.calls[0][0](EMPTY).meter).toEqual({ numerator: 12, denominator: 8 })
-  })
-
-  it('no alternative after the person chose', () => {
-    chip(withAlternative, { ...EMPTY, meter: { numerator: 4, denominator: 4 } })
-    expect(screen.queryByRole('button', { name: /hoặc/ })).not.toBeInTheDocument()
-  })
-
-  it('its menu offers every meter, ×2 / ÷2 and the AI rhythm', async () => {
-    chip(detected)
-    await userEvent.click(screen.getByRole('button', { name: 'Sửa nhịp của bài' }))
-    await userEvent.click(screen.getByRole('button', { name: '3/4' }))
-    expect(rhythm.update.mock.calls[0][0](EMPTY).meter).toEqual({ numerator: 3, denominator: 4 })
-    await userEvent.click(screen.getByRole('button', { name: 'Sửa nhịp của bài' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Tempo gấp đôi' }))
-    expect(rhythm.update.mock.calls[1][0](EMPTY).tempo_scale).toBe(2)
-    await userEvent.click(screen.getByRole('button', { name: 'Sửa nhịp của bài' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Về bản của AI (nhịp)' }))
-    expect(rhythm.reset).toHaveBeenCalledTimes(1)
-  })
-
-  it('shows nothing to correct while the rhythm is unknown', () => {
-    chip(unknown)
-    expect(screen.getByTestId('meter-chip')).toHaveTextContent('?')
-  })
 })
 
 describe('RhythmNotice', () => {

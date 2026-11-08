@@ -10,10 +10,11 @@ import { useRhythmEdits } from '../edit/useRhythmEdits'
 import { buildGrid } from '../grid/grid'
 import { useI18n } from '../i18n/context'
 import type { Rate, TransportError } from '../transport/types'
+import { defaultAccents } from '../rhythm/map'
 import { useTransport } from '../transport/useTransport'
 import { ensureAudioContext } from './audio'
 import { BarMenu } from './BarMenu'
-import { MeterChip } from './MeterChip'
+import { TransportDisplay } from './TransportDisplay'
 import { RhythmNotice } from './RhythmNotice'
 import { ControlBar } from './ControlBar'
 import { PracticeController } from './controller'
@@ -134,6 +135,7 @@ function Practice({ chart }: { chart: Chart }) {
   })
   const loop = useLoopRegion(grid, controller)
   const loopBars = loop.enabled ? loop.range : null
+  const lightsMeter = metronome.mode === 'song' ? metronome.songMeter : metronome.meter
 
   const start = useCallback(async () => {
     if (!transport) return
@@ -204,25 +206,36 @@ function Practice({ chart }: { chart: Chart }) {
             transport={transport}
             playing={state === 'playing'}
             canPlay={canPlay}
-            durationMs={transport?.durationMs() ?? chart.metadata.duration_ms}
             rate={rate}
             onToggle={toggle}
             onRate={changeRate}
             onRestart={() => controller?.seek(0)}
+            onStep={(delta) => controller?.stepBars(delta)}
             volume={songVolume}
             onVolume={setSongVolume}
             speedLocked={!entitlements.speed}
-            loop={loopBars}
-            onClearLoop={loop.clear}
+            loop={loop}
             chordMode={mode}
             onChordMode={setMode}
             harmony={harmonyView}
             metronome={metronome}
             entitlements={entitlements}
             onLocked={setLocked}
-            keyLabel={`${key.tonic} ${key.mode}`}
-            meterChip={<MeterChip chart={chart} edits={rhythm.edits} grid={grid} transport={transport} rhythm={rhythm} />}
-            rhythm={rhythm}
+            display={
+              <TransportDisplay
+                chart={chart}
+                edits={rhythm.edits}
+                grid={grid}
+                transport={transport}
+                durationMs={transport?.durationMs() ?? chart.metadata.duration_ms}
+                rhythm={rhythm}
+                lights={metronome.lightsRef}
+                pulses={lightsMeter.numerator}
+                accents={defaultAccents(lightsMeter)}
+              />
+            }
+            pianoOpen={pianoOpen}
+            onPiano={() => setPianoOpen(!pianoOpen)}
           />
           <RhythmNotice chart={chart} map={rhythm.map} transport={transport} rhythm={rhythm} />
           {locked && <UpgradePrompt feature={locked} onDismiss={() => setLocked(null)} />}
@@ -276,18 +289,12 @@ function Practice({ chart }: { chart: Chart }) {
         />
       </div>
 
-      <section data-testid="piano-dock" aria-label={t.practice.piano.title} className="mt-4 rounded-lg border border-white/10 bg-slate-900">
-        <button
-          type="button"
-          aria-expanded={pianoOpen}
-          onClick={() => setPianoOpen(!pianoOpen)}
-          className="flex w-full items-center justify-between px-3 py-2 text-sm text-slate-300 hover:bg-white/5"
-        >
-          {t.practice.piano.title}
-          <span aria-hidden="true">{pianoOpen ? '▴' : '▾'}</span>
-        </button>
-        {pianoOpen && <p className="px-3 pb-3 text-sm text-slate-500">{t.practice.piano.soon}</p>}
-      </section>
+      {pianoOpen && (
+        <section data-testid="piano-dock" aria-label={t.practice.piano.title} className="mt-4 rounded-xl border border-white/10 bg-white/5 px-3 py-3">
+          <h3 className="text-sm font-semibold text-slate-200">{t.practice.piano.title}</h3>
+          <p className="mt-1 text-sm text-slate-500">{t.practice.piano.soon}</p>
+        </section>
+      )}
 
       {menu && (
         <BarMenu

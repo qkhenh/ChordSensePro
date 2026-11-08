@@ -246,6 +246,7 @@ describe('practice controls', () => {
 
   it('changes the speed and keeps the pitch', async () => {
     const audio = await open('paid')
+    await userEvent.click(screen.getByRole('button', { name: 'Tốc độ phát' }))
     await userEvent.click(screen.getByRole('button', { name: '0.75×' }))
     expect(audio.playbackRate).toBe(0.75)
     expect(audio.preservesPitch).toBe(true)
@@ -269,7 +270,7 @@ describe('practice controls', () => {
     const audio = await open()
     const user = userEvent.setup()
     await user.pointer([{ keys: '[MouseLeft>]', target: cell(3) }, { target: cell(5) }, { keys: '[/MouseLeft]', target: cell(5) }])
-    await user.click(await screen.findByRole('button', { name: 'Xoá loop' }))
+    await user.click(await screen.findByRole('button', { name: 'Vòng lặp' })) // off: the range stays, playback goes on
     expect(screen.queryByText(/ô nhịp 3–5/i)).not.toBeInTheDocument()
     const end = grid.barEndMs(4)
     audio.currentTime = (end - 30) / 1000
@@ -291,6 +292,7 @@ describe('chord style and metronome', () => {
     const requests: string[] = []
     const record = ({ request }: { request: Request }) => void requests.push(request.url)
     server.events.on('request:start', record)
+    await userEvent.click(screen.getByRole('button', { name: 'Hiển thị hợp âm' }))
     await userEvent.click(screen.getByRole('button', { name: 'Cơ bản' }))
     server.events.removeListener('request:start', record)
     expect(names()).toContain(formatChord(override, 'basic', 'pop', edited.metadata.key))
@@ -327,7 +329,7 @@ describe('chord style and metronome', () => {
     serve(plain)
     renderChart(plain.id, 'paid')
     await screen.findByRole('group', { name: 'Lưới hợp âm' })
-    await userEvent.click(screen.getByRole('button', { name: 'Thêm tuỳ chọn metronome' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Cài đặt metronome' }))
     await waitFor(() => expect(screen.getByRole('radio', { name: 'Theo bài' })).toBeChecked())
   })
 
@@ -349,6 +351,7 @@ describe('plans', () => {
 
   it('keeps speed behind Pro for a free user and says so', async () => {
     const audio = await open('free')
+    await userEvent.click(screen.getByRole('button', { name: 'Tốc độ phát' }))
     await userEvent.click(screen.getByRole('button', { name: '0.75×' }))
     expect(await upgrade()).toHaveAttribute('href', '#upgrade')
     expect(audio.playbackRate).toBe(1)
@@ -357,7 +360,7 @@ describe('plans', () => {
 
   it('keeps the song-synced metronome and the count-in behind Pro, but not the manual one', async () => {
     await open('free')
-    await userEvent.click(screen.getByRole('button', { name: 'Thêm tuỳ chọn metronome' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Cài đặt metronome' }))
     await userEvent.click(screen.getByRole('radio', { name: /Theo bài/ }))
     expect(await upgrade()).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: 'Tự đặt' })).toBeChecked()
@@ -385,10 +388,11 @@ describe('plans', () => {
     }
     server.events.on('request:start', record)
     const audio = await open(role)
+    await userEvent.click(screen.getByRole('button', { name: 'Tốc độ phát' }))
     await userEvent.click(screen.getByRole('button', { name: '0.75×' }))
-    await userEvent.click(screen.getByRole('button', { name: 'Thêm tuỳ chọn metronome' }))
-    await userEvent.click(screen.getByRole('radio', { name: 'Theo bài' }))
     await userEvent.click(screen.getByRole('button', { name: /Đếm nhịp vào bài/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Cài đặt metronome' }))
+    await userEvent.click(screen.getByRole('radio', { name: 'Theo bài' }))
     server.events.removeListener('request:start', record)
     expect(audio.playbackRate).toBe(0.75)
     expect(screen.getByRole('radio', { name: 'Theo bài' })).toBeChecked()
