@@ -38,6 +38,7 @@ _EXPORTED = (
     api_schemas.ChartPage,
     api_schemas.AudioTicketOut,
     api_schemas.RhythmPatch,
+    api_schemas.WaveformPeaksOut,
 )
 
 

@@ -1581,6 +1581,29 @@
         ],
         "title": "UserOut",
         "type": "object"
+      },
+      "WaveformPeaksOut": {
+        "additionalProperties": false,
+        "description": "The loudest sample of every 1/rate_hz s of the chart's audio, scaled 0..255.",
+        "properties": {
+          "peaks": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Peaks",
+            "type": "array"
+          },
+          "rate_hz": {
+            "title": "Rate Hz",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rate_hz",
+          "peaks"
+        ],
+        "title": "WaveformPeaksOut",
+        "type": "object"
       }
     }
   },

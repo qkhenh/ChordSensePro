@@ -23,9 +23,11 @@ from src.api.schemas import (
     ChartSummaryOut,
     EventsPatch,
     RhythmPatch,
+    WaveformPeaksOut,
 )
 from src.identity.domain.errors import Forbidden
 from src.identity.domain.models import PRO_ROLES
+from src.rhythm.peaks import PEAKS_RATE_HZ, load_or_compute_peaks
 
 router = APIRouter(prefix="/charts", tags=["charts"])
 
@@ -215,6 +217,22 @@ async def _chunks(path: Path, first: int, last: int) -> AsyncIterator[bytes]:
             return
         offset += len(data)
         yield data
+
+
+@router.get("/{chart_id}/peaks")
+async def chart_peaks(chart_id: UUID, user: CurrentUser, c: IngestionDep) -> WaveformPeaksOut:
+    """Peaks of the stored WAV, cached per content hash; 404 when the chart has no audio of
+    ours (YouTube/SoundCloud) and neither the WAV nor a cached copy is left."""
+    chart = await c.charts.get(chart_id, user.id)
+    if chart is None or chart.source.playback.kind != "file":
+        raise HTTPException(404, "This chart has no stored audio")
+    content_hash = chart.source.content_hash
+    wav = c.settings.data_dir / "audio" / f"{content_hash}.wav"
+    cache = c.settings.data_dir / "peaks" / f"{content_hash}.json"
+    if not await asyncio.to_thread(cache.is_file) and not await asyncio.to_thread(wav.is_file):
+        raise HTTPException(404, "This chart has no stored audio")
+    peaks = await asyncio.to_thread(load_or_compute_peaks, wav, cache)
+    return WaveformPeaksOut(rate_hz=PEAKS_RATE_HZ, peaks=peaks)
 
 
 @router.post("/{chart_id}/audio-ticket")

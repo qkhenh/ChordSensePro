@@ -620,6 +620,16 @@ export interface components {
             name: string | null;
             role: components["schemas"]["Role"];
         };
+        /**
+         * WaveformPeaksOut
+         * @description The loudest sample of every 1/rate_hz s of the chart's audio, scaled 0..255.
+         */
+        WaveformPeaksOut: {
+            /** Peaks */
+            peaks: number[];
+            /** Rate Hz */
+            rate_hz: number;
+        };
     };
     responses: never;
     parameters: never;

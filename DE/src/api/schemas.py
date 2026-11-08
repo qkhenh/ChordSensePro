@@ -125,6 +125,13 @@ class AudioTicketOut(_Strict):
     expires_at: datetime
 
 
+class WaveformPeaksOut(_Strict):
+    """The loudest sample of every 1/rate_hz s of the chart's audio, scaled 0..255."""
+
+    rate_hz: int
+    peaks: list[int]
+
+
 class EventsPatch(_Strict):
     """A person's corrections: the whole override layer, applied on top of ``base_version``."""
 
