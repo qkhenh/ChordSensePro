@@ -6,7 +6,8 @@ import { useApiClient } from '../api/context'
 import { ApiError } from '../api/http'
 import type { Chart } from '../api/types'
 import { useChartEdits } from '../edit/useChartEdits'
-import { gridFor } from '../grid/grid'
+import { useRhythmEdits } from '../edit/useRhythmEdits'
+import { buildGrid } from '../grid/grid'
 import { useI18n } from '../i18n/context'
 import type { Rate, TransportError } from '../transport/types'
 import { useTransport } from '../transport/useTransport'
@@ -84,7 +85,11 @@ function Practice({ chart }: { chart: Chart }) {
     staleTime: Infinity, // peaks never change for a stored song
   })
   const edits = useChartEdits(chart)
-  const grid = useMemo(() => gridFor(chart.metadata, edits.effective), [chart.metadata, edits.effective])
+  const rhythm = useRhythmEdits(chart)
+  const grid = useMemo(
+    () => buildGrid(rhythm.map, chart.metadata.duration_ms, edits.effective),
+    [rhythm.map, chart.metadata.duration_ms, edits.effective],
+  )
   const [editingBar, setEditingBar] = useState<number | null>(null)
   const [attempt, setAttempt] = useState(0)
   const resumeAt = useRef<number | null>(null)
@@ -162,7 +167,7 @@ function Practice({ chart }: { chart: Chart }) {
     if (grid.bars[bar]?.chords.length) setEditingBar(bar)
   }
   const reload = async () => {
-    await edits.discard()
+    await Promise.all([edits.discard(), rhythm.discard()])
     await queries.invalidateQueries({ queryKey: ['chart', chart.id] })
   }
 
@@ -223,6 +228,7 @@ function Practice({ chart }: { chart: Chart }) {
           entitlements={entitlements}
           onLocked={setLocked}
           keyLabel={`${key.tonic} ${key.mode}`}
+          rhythm={rhythm}
         />
         {locked && <UpgradePrompt feature={locked} onDismiss={() => setLocked(null)} />}
         <WaveStrip
@@ -242,7 +248,7 @@ function Practice({ chart }: { chart: Chart }) {
         >
           {t.practice.edit.title}
         </button>
-        {edits.status === 'conflict' && (
+        {(edits.status === 'conflict' || rhythm.status === 'conflict') && (
           <div role="alert" className="rounded-lg bg-amber-500/10 px-3 py-2 text-amber-200">
             <p>{t.practice.edit.conflict}</p>
             <button type="button" onClick={() => void reload()} className="mt-1 underline">
@@ -250,8 +256,10 @@ function Practice({ chart }: { chart: Chart }) {
             </button>
           </div>
         )}
-        {edits.status === 'local-only' && <p className="text-sm text-slate-400">{t.practice.edit.localOnly}</p>}
-        {!edits.persistent && edits.overrides.length > 0 && <p className="text-sm text-slate-400">{t.practice.edit.notKept}</p>}
+        {(edits.status === 'local-only' || rhythm.status === 'local-only') && <p className="text-sm text-slate-400">{t.practice.edit.localOnly}</p>}
+        {((!edits.persistent && edits.overrides.length > 0) || (!rhythm.persistent && rhythm.edits !== null)) && (
+          <p className="text-sm text-slate-400">{t.practice.edit.notKept}</p>
+        )}
       </div>
 
       <div className="mt-6">

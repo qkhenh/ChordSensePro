@@ -92,6 +92,9 @@ export function useChartEdits(chart: Chart, edits: LocalEdits = deviceEdits): Ch
 
   const saveToAccount = useCallback(
     async (layer: EventOverride[]) => {
+      // a rhythm save may have moved the chart on since this hook last saw it
+      const cached = queries.getQueryData<Chart>(['chart', chart.id])?.version
+      version.current = Math.max(version.current, cached ?? version.current)
       if (baseRef.current !== null && baseRef.current !== version.current) {
         // The device layer was made on an older chart: sending it would erase newer edits.
         await keepOnDevice(layer, 'conflict', baseRef.current)
