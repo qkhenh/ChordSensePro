@@ -1,0 +1,1990 @@
+{
+ "_comment": "Shared rhythm-map golden (Task 11). web/src/rhythm/map.test.ts maps every case; DE/tests/unit/analysis_contract/test_rhythm_golden.py validates every metadata and edits. Expectations are hand-computed.",
+ "cases": [
+  {
+   "name": "legacy 4/4",
+   "metadata": {
+    "duration_ms": 4000,
+    "key": {
+     "tonic": "C",
+     "mode": "major",
+     "confidence": 0.9
+    },
+    "beat_grid": {
+     "tempo_bpm": 120.0,
+     "tempo_confidence": 0.9,
+     "time_signature": {
+      "numerator": 4,
+      "denominator": 4
+     },
+     "beats_per_bar": 4,
+     "first_beat_offset_ms": 0,
+     "downbeats_ms": null
+    },
+    "model_version": "golden",
+    "pipeline_version": "golden",
+    "rhythm": null,
+    "sections": []
+   },
+   "edits": null,
+   "expect": {
+    "status": "bars",
+    "source": "legacy",
+    "bars": [
+     {
+      "startMs": 0,
+      "endMs": 2000,
+      "meter": "4/4",
+      "pulses": [
+       0,
+       500,
+       1000,
+       1500
+      ],
+      "accents": [
+       0
+      ]
+     },
+     {
+      "startMs": 2000,
+      "endMs": 4000,
+      "meter": "4/4",
+      "pulses": [
+       2000,
+       2500,
+       3000,
+       3500
+      ],
+      "accents": [
+       0
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "legacy with downbeats_ms",
+   "metadata": {
+    "duration_ms": 5000,
+    "key": {
+     "tonic": "C",
+     "mode": "major",
+     "confidence": 0.9
+    },
+    "beat_grid": {
+     "tempo_bpm": 120.0,
+     "tempo_confidence": 0.9,
+     "time_signature": {
+      "numerator": 3,
+      "denominator": 4
+     },
+     "beats_per_bar": 3,
+     "first_beat_offset_ms": 500,
+     "downbeats_ms": [
+      500,
+      2000,
+      3600
+     ]
+    },
+    "model_version": "golden",
+    "pipeline_version": "golden",
+    "rhythm": null,
+    "sections": []
+   },
+   "edits": null,
+   "expect": {
+    "status": "bars",
+    "source": "legacy",
+    "bars": [
+     {
+      "startMs": 500,
+      "endMs": 2000,
+      "meter": "3/4",
+      "pulses": [
+       500,
+       1000,
+       1500
+      ],
+      "accents": [
+       0
+      ]
+     },
+     {
+      "startMs": 2000,
+      "endMs": 3600,
+      "meter": "3/4",
+      "pulses": [
+       2000,
+       2533,
+       3067
+      ],
+      "accents": [
+       0
+      ]
+     },
+     {
+      "startMs": 3600,
+      "endMs": 5000,
+      "meter": "3/4",
+      "pulses": [
+       3600,
+       4133,
+       4667
+      ],
+      "accents": [
+       0
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "detected 4/4 with AI sections",
+   "metadata": {
+    "duration_ms": 4000,
+    "key": {
+     "tonic": "C",
+     "mode": "major",
+     "confidence": 0.9
+    },
+    "beat_grid": {
+     "tempo_bpm": 120.0,
+     "tempo_confidence": 0.9,
+     "time_signature": {
+      "numerator": 4,
+      "denominator": 4
+     },
+     "beats_per_bar": 4,
+     "first_beat_offset_ms": 0,
+     "downbeats_ms": null
+    },
+    "model_version": "golden",
+    "pipeline_version": "golden",
+    "rhythm": {
+     "status": "detected",
+     "beats_ms": [
+      0,
+      500,
+      1000,
+      1500,
+      2000,
+      2500,
+      3000,
+      3500
+     ],
+     "downbeat_activation": [
+      1.0,
+      0.1,
+      0.1,
+      0.1,
+      1.0,
+      0.1,
+      0.1,
+      0.1
+     ],
+     "downbeats_ms": [
+      0,
+      2000
+     ],
+     "segments": [
+      {
+       "start_bar": 0,
+       "time_signature": {
+        "numerator": 4,
+        "denominator": 4
+       },
+       "beats_per_bar": 4,
+       "tempo_bpm": 120.0,
+       "accents": [
+        0
+       ]
+      }
+     ],
+     "meter_confidence": 0.8,
+     "alternative": null,
+     "detector": "golden"
+    },
+    "sections": [
+     {
+      "start_ms": 0,
+      "end_ms": 2000,
+      "label": "intro",
+      "number": null,
+      "confidence": null
+     },
+     {
+      "start_ms": 2000,
+      "end_ms": 4000,
+      "label": "verse",
+      "number": 1,
+      "confidence": null
+     }
+    ]
+   },
+   "edits": null,
+   "expect": {
+    "status": "bars",
+    "source": "ai",
+    "bars": [
+     {
+      "startMs": 0,
+      "endMs": 2000,
+      "meter": "4/4",
+      "pulses": [
+       0,
+       500,
+       1000,
+       1500
+      ],
+      "accents": [
+       0
+      ],
+      "section": {
+       "label": "intro",
+       "number": null,
+       "letter": "A"
+      }
+     },
+     {
+      "startMs": 2000,
+      "endMs": 4000,
+      "meter": "4/4",
+      "pulses": [
+       2000,
+       2500,
+       3000,
+       3500
+      ],
+      "accents": [
+       0
+      ],
+      "section": {
+       "label": "verse",
+       "number": 1,
+       "letter": "B"
+      }
+     }
+    ]
+   }
+  },
+  {
+   "name": "6/8 in dotted quarters",
+   "metadata": {
+    "duration_ms": 3600,
+    "key": {
+     "tonic": "C",
+     "mode": "major",
+     "confidence": 0.9
+    },
+    "beat_grid": {
+     "tempo_bpm": 120.0,
+     "tempo_confidence": 0.9,
+     "time_signature": {
+      "numerator": 4,
+      "denominator": 4
+     },
+     "beats_per_bar": 4,
+     "first_beat_offset_ms": 0,
+     "downbeats_ms": null
+    },
+    "model_version": "golden",
+    "pipeline_version": "golden",
+    "rhythm": {
+     "status": "detected",
+     "beats_ms": [
+      0,
+      600,
+      1200,
+      1800,
+      2400,
+      3000
+     ],
+     "downbeat_activation": [
+      1.0,
+      0.1,
+      1.0,
+      0.1,
+      1.0,
+      0.1
+     ],
+     "downbeats_ms": [
+      0,
+      1200,
+      2400
+     ],
+     "segments": [
+      {
+       "start_bar": 0,
+       "time_signature": {
+        "numerator": 6,
+        "denominator": 8
+       },
+       "beats_per_bar": 2,
+       "tempo_bpm": 100.0,
+       "accents": [
+        0,
+        3
+       ]
+      }
+     ],
+     "meter_confidence": 0.8,
+     "alternative": null,
+     "detector": "golden"
+    },
+    "sections": []
+   },
+   "edits": null,
+   "expect": {
+    "status": "bars",
+    "source": "ai",
+    "bars": [
+     {
+      "startMs": 0,
+      "endMs": 1200,
+      "meter": "6/8",
+      "pulses": [
+       0,
+       200,
+       400,
+       600,
+       800,
+       1000
+      ],
+      "accents": [
+       0,
+       3
+      ]
+     },
+     {
+      "startMs": 1200,
+      "endMs": 2400,
+      "meter": "6/8",
+      "pulses": [
+       1200,
+       1400,
+       1600,
+       1800,
+       2000,
+       2200
+      ],
+      "accents": [
+       0,
+       3
+      ]
+     },
+     {
+      "startMs": 2400,
+      "endMs": 3600,
+      "meter": "6/8",
+      "pulses": [
+       2400,
+       2600,
+       2800,
+       3000,
+       3200,
+       3400
+      ],
+      "accents": [
+       0,
+       3
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "12/8",
+   "metadata": {
+    "duration_ms": 4800,
+    "key": {
+     "tonic": "C",
+     "mode": "major",
+     "confidence": 0.9
+    },
+    "beat_grid": {
+     "tempo_bpm": 120.0,
+     "tempo_confidence": 0.9,
+     "time_signature": {
+      "numerator": 4,
+      "denominator": 4
+     },
+     "beats_per_bar": 4,
+     "first_beat_offset_ms": 0,
+     "downbeats_ms": null
+    },
+    "model_version": "golden",
+    "pipeline_version": "golden",
+    "rhythm": {
+     "status": "detected",
+     "beats_ms": [
+      0,
+      600,
+      1200,
+      1800,
+      2400,
+      3000,
+      3600,
+      4200
+     ],
+     "downbeat_activation": [
+      1.0,
+      0.1,
+      0.1,
+      0.1,
+      1.0,
+      0.1,
+      0.1,
+      0.1
+     ],
+     "downbeats_ms": [
+      0,
+      2400
+     ],
+     "segments": [
+      {
+       "start_bar": 0,
+       "time_signature": {
+        "numerator": 12,
+        "denominator": 8
+       },
+       "beats_per_bar": 4,
+       "tempo_bpm": 100.0,
+       "accents": [
+        0,
+        3,
+        6,
+        9
+       ]
+      }
+     ],
+     "meter_confidence": 0.8,
+     "alternative": null,
+     "detector": "golden"
+    },
+    "sections": []
+   },
+   "edits": null,
+   "expect": {
+    "status": "bars",
+    "source": "ai",
+    "bars": [
+     {
+      "startMs": 0,
+      "endMs": 2400,
+      "meter": "12/8",
+      "pulses": [
+       0,
+       200,
+       400,
+       600,
+       800,
+       1000,
+       1200,
+       1400,
+       1600,
+       1800,
+       2000,
+       2200
+      ],
+      "accents": [
+       0,
+       3,
+       6,
+       9
+      ]
+     },
+     {
+      "startMs": 2400,
+      "endMs": 4800,
+      "meter": "12/8",
+      "pulses": [
+       2400,
+       2600,
+       2800,
+       3000,
+       3200,
+       3400,
+       3600,
+       3800,
+       4000,
+       4200,
+       4400,
+       4600
+      ],
+      "accents": [
+       0,
+       3,
+       6,
+       9
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "7/8 with the model's groups",
+   "metadata": {
+    "duration_ms": 3500,
+    "key": {
+     "tonic": "C",
+     "mode": "major",
+     "confidence": 0.9
+    },
+    "beat_grid": {
+     "tempo_bpm": 120.0,
+     "tempo_confidence": 0.9,
+     "time_signature": {
+      "numerator": 4,
+      "denominator": 4
+     },
+     "beats_per_bar": 4,
+     "first_beat_offset_ms": 0,
+     "downbeats_ms": null
+    },
+    "model_version": "golden",
+    "pipeline_version": "golden",
+    "rhythm": {
+     "status": "detected",
+     "beats_ms": [
+      0,
+      250,
+      500,
+      750,
+      1000,
+      1250,
+      1500,
+      1750,
+      2000,
+      2250,
+      2500,
+      2750,
+      3000,
+      3250
+     ],
+     "downbeat_activation": [
+      1.0,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      1.0,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      0.1
+     ],
+     "downbeats_ms": [
+      0,
+      1750
+     ],
+     "segments": [
+      {
+       "start_bar": 0,
+       "time_signature": {
+        "numerator": 7,
+        "denominator": 8
+       },
+       "beats_per_bar": 7,
+       "tempo_bpm": 240.0,
+       "accents": [
+        0,
+        2,
+        4
+       ]
+      }
+     ],
+     "meter_confidence": 0.8,
+     "alternative": null,
+     "detector": "golden"
+    },
+    "sections": []
+   },
+   "edits": null,
+   "expect": {
+    "status": "bars",
+    "source": "ai",
+    "bars": [
+     {
+      "startMs": 0,
+      "endMs": 1750,
+      "meter": "7/8",
+      "pulses": [
+       0,
+       250,
+       500,
+       750,
+       1000,
+       1250,
+       1500
+      ],
+      "accents": [
+       0,
+       2,
+       4
+      ]
+     },
+     {
+      "startMs": 1750,
+      "endMs": 3500,
+      "meter": "7/8",
+      "pulses": [
+       1750,
+       2000,
+       2250,
+       2500,
+       2750,
+       3000,
+       3250
+      ],
+      "accents": [
+       0,
+       2,
+       4
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "one 3/4 bar inside 4/4",
+   "metadata": {
+    "duration_ms": 5500,
+    "key": {
+     "tonic": "C",
+     "mode": "major",
+     "confidence": 0.9
+    },
+    "beat_grid": {
+     "tempo_bpm": 120.0,
+     "tempo_confidence": 0.9,
+     "time_signature": {
+      "numerator": 4,
+      "denominator": 4
+     },
+     "beats_per_bar": 4,
+     "first_beat_offset_ms": 0,
+     "downbeats_ms": null
+    },
+    "model_version": "golden",
+    "pipeline_version": "golden",
+    "rhythm": {
+     "status": "detected",
+     "beats_ms": [
+      0,
+      500,
+      1000,
+      1500,
+      2000,
+      2500,
+      3000,
+      3500,
+      4000,
+      4500,
+      5000
+     ],
+     "downbeat_activation": [
+      1.0,
+      0.1,
+      0.1,
+      0.1,
+      1.0,
+      0.1,
+      0.1,
+      1.0,
+      0.1,
+      0.1,
+      0.1
+     ],
+     "downbeats_ms": [
+      0,
+      2000,
+      3500
+     ],
+     "segments": [
+      {
+       "start_bar": 0,
+       "time_signature": {
+        "numerator": 4,
+        "denominator": 4
+       },
+       "beats_per_bar": 4,
+       "tempo_bpm": 120.0,
+       "accents": [
+        0
+       ]
+      },
+      {
+       "start_bar": 1,
+       "time_signature": {
+        "numerator": 3,
+        "denominator": 4
+       },
+       "beats_per_bar": 3,
+       "tempo_bpm": 120.0,
+       "accents": [
+        0
+       ]
+      },
+      {
+       "start_bar": 2,
+       "time_signature": {
+        "numerator": 4,
+        "denominator": 4
+       },
+       "beats_per_bar": 4,
+       "tempo_bpm": 120.0,
+       "accents": [
+        0
+       ]
+      }
+     ],
+     "meter_confidence": 0.8,
+     "alternative": null,
+     "detector": "golden"
+    },
+    "sections": []
+   },
+   "edits": null,
+   "expect": {
+    "status": "bars",
+    "source": "ai",
+    "bars": [
+     {
+      "startMs": 0,
+      "endMs": 2000,
+      "meter": "4/4",
+      "pulses": [
+       0,
+       500,
+       1000,
+       1500
+      ],
+      "accents": [
+       0
+      ]
+     },
+     {
+      "startMs": 2000,
+      "endMs": 3500,
+      "meter": "3/4",
+      "pulses": [
+       2000,
+       2500,
+       3000
+      ],
+      "accents": [
+       0
+      ]
+     },
+     {
+      "startMs": 3500,
+      "endMs": 5500,
+      "meter": "4/4",
+      "pulses": [
+       3500,
+       4000,
+       4500,
+       5000
+      ],
+      "accents": [
+       0
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "tempo change",
+   "metadata": {
+    "duration_ms": 3600,
+    "key": {
+     "tonic": "C",
+     "mode": "major",
+     "confidence": 0.9
+    },
+    "beat_grid": {
+     "tempo_bpm": 120.0,
+     "tempo_confidence": 0.9,
+     "time_signature": {
+      "numerator": 4,
+      "denominator": 4
+     },
+     "beats_per_bar": 4,
+     "first_beat_offset_ms": 0,
+     "downbeats_ms": null
+    },
+    "model_version": "golden",
+    "pipeline_version": "golden",
+    "rhythm": {
+     "status": "detected",
+     "beats_ms": [
+      0,
+      500,
+      1000,
+      1500,
+      2000,
+      2400,
+      2800,
+      3200
+     ],
+     "downbeat_activation": [
+      1.0,
+      0.1,
+      0.1,
+      0.1,
+      1.0,
+      0.1,
+      0.1,
+      0.1
+     ],
+     "downbeats_ms": [
+      0,
+      2000
+     ],
+     "segments": [
+      {
+       "start_bar": 0,
+       "time_signature": {
+        "numerator": 4,
+        "denominator": 4
+       },
+       "beats_per_bar": 4,
+       "tempo_bpm": 120.0,
+       "accents": [
+        0
+       ]
+      },
+      {
+       "start_bar": 1,
+       "time_signature": {
+        "numerator": 4,
+        "denominator": 4
+       },
+       "beats_per_bar": 4,
+       "tempo_bpm": 150.0,
+       "accents": [
+        0
+       ]
+      }
+     ],
+     "meter_confidence": 0.8,
+     "alternative": null,
+     "detector": "golden"
+    },
+    "sections": []
+   },
+   "edits": null,
+   "expect": {
+    "status": "bars",
+    "source": "ai",
+    "bars": [
+     {
+      "startMs": 0,
+      "endMs": 2000,
+      "meter": "4/4",
+      "pulses": [
+       0,
+       500,
+       1000,
+       1500
+      ],
+      "accents": [
+       0
+      ]
+     },
+     {
+      "startMs": 2000,
+      "endMs": 3600,
+      "meter": "4/4",
+      "pulses": [
+       2000,
+       2400,
+       2800,
+       3200
+      ],
+      "accents": [
+       0
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "unknown",
+   "metadata": {
+    "duration_ms": 4000,
+    "key": {
+     "tonic": "C",
+     "mode": "major",
+     "confidence": 0.9
+    },
+    "beat_grid": {
+     "tempo_bpm": 120.0,
+     "tempo_confidence": 0.9,
+     "time_signature": {
+      "numerator": 4,
+      "denominator": 4
+     },
+     "beats_per_bar": 4,
+     "first_beat_offset_ms": 0,
+     "downbeats_ms": null
+    },
+    "model_version": "golden",
+    "pipeline_version": "golden",
+    "rhythm": {
+     "status": "unknown",
+     "beats_ms": [],
+     "downbeat_activation": [],
+     "downbeats_ms": [],
+     "segments": [],
+     "meter_confidence": 0.0,
+     "alternative": null,
+     "detector": "golden"
+    },
+    "sections": []
+   },
+   "edits": null,
+   "expect": {
+    "status": "unknown"
+   }
+  },
+  {
+   "name": "unknown with a manual grid",
+   "metadata": {
+    "duration_ms": 4000,
+    "key": {
+     "tonic": "C",
+     "mode": "major",
+     "confidence": 0.9
+    },
+    "beat_grid": {
+     "tempo_bpm": 120.0,
+     "tempo_confidence": 0.9,
+     "time_signature": {
+      "numerator": 4,
+      "denominator": 4
+     },
+     "beats_per_bar": 4,
+     "first_beat_offset_ms": 0,
+     "downbeats_ms": null
+    },
+    "model_version": "golden",
+    "pipeline_version": "golden",
+    "rhythm": {
+     "status": "unknown",
+     "beats_ms": [],
+     "downbeat_activation": [],
+     "downbeats_ms": [],
+     "segments": [],
+     "meter_confidence": 0.0,
+     "alternative": null,
+     "detector": "golden"
+    },
+    "sections": []
+   },
+   "edits": {
+    "meter": null,
+    "tempo_scale": 1,
+    "shift_beats": 0,
+    "meter_changes": [],
+    "manual_grid": {
+     "tempo_bpm": 120.0,
+     "first_downbeat_ms": 1000,
+     "time_signature": {
+      "numerator": 3,
+      "denominator": 4
+     }
+    },
+    "sections": null
+   },
+   "expect": {
+    "status": "bars",
+    "source": "manual",
+    "bars": [
+     {
+      "startMs": 1000,
+      "endMs": 2500,
+      "meter": "3/4",
+      "pulses": [
+       1000,
+       1500,
+       2000
+      ],
+      "accents": [
+       0
+      ]
+     },
+     {
+      "startMs": 2500,
+      "endMs": 4000,
+      "meter": "3/4",
+      "pulses": [
+       2500,
+       3000,
+       3500
+      ],
+      "accents": [
+       0
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "refit 4/4 to 3/4",
+   "metadata": {
+    "duration_ms": 6000,
+    "key": {
+     "tonic": "C",
+     "mode": "major",
+     "confidence": 0.9
+    },
+    "beat_grid": {
+     "tempo_bpm": 120.0,
+     "tempo_confidence": 0.9,
+     "time_signature": {
+      "numerator": 4,
+      "denominator": 4
+     },
+     "beats_per_bar": 4,
+     "first_beat_offset_ms": 0,
+     "downbeats_ms": null
+    },
+    "model_version": "golden",
+    "pipeline_version": "golden",
+    "rhythm": {
+     "status": "detected",
+     "beats_ms": [
+      0,
+      500,
+      1000,
+      1500,
+      2000,
+      2500,
+      3000,
+      3500,
+      4000,
+      4500,
+      5000,
+      5500
+     ],
+     "downbeat_activation": [
+      0.9,
+      0.1,
+      0.1,
+      0.8,
+      0.6,
+      0.1,
+      0.8,
+      0.1,
+      0.6,
+      0.8,
+      0.1,
+      0.1
+     ],
+     "downbeats_ms": [
+      0,
+      2000,
+      4000
+     ],
+     "segments": [
+      {
+       "start_bar": 0,
+       "time_signature": {
+        "numerator": 4,
+        "denominator": 4
+       },
+       "beats_per_bar": 4,
+       "tempo_bpm": 120.0,
+       "accents": [
+        0
+       ]
+      }
+     ],
+     "meter_confidence": 0.8,
+     "alternative": null,
+     "detector": "golden"
+    },
+    "sections": []
+   },
+   "edits": {
+    "meter": {
+     "numerator": 3,
+     "denominator": 4
+    },
+    "tempo_scale": 1,
+    "shift_beats": 0,
+    "meter_changes": [],
+    "manual_grid": null,
+    "sections": null
+   },
+   "expect": {
+    "status": "bars",
+    "source": "edited",
+    "bars": [
+     {
+      "startMs": 0,
+      "endMs": 1500,
+      "meter": "3/4",
+      "pulses": [
+       0,
+       500,
+       1000
+      ],
+      "accents": [
+       0
+      ]
+     },
+     {
+      "startMs": 1500,
+      "endMs": 3000,
+      "meter": "3/4",
+      "pulses": [
+       1500,
+       2000,
+       2500
+      ],
+      "accents": [
+       0
+      ]
+     },
+     {
+      "startMs": 3000,
+      "endMs": 4500,
+      "meter": "3/4",
+      "pulses": [
+       3000,
+       3500,
+       4000
+      ],
+      "accents": [
+       0
+      ]
+     },
+     {
+      "startMs": 4500,
+      "endMs": 6000,
+      "meter": "3/4",
+      "pulses": [
+       4500,
+       5000,
+       5500
+      ],
+      "accents": [
+       0
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "tempo x2",
+   "metadata": {
+    "duration_ms": 7500,
+    "key": {
+     "tonic": "C",
+     "mode": "major",
+     "confidence": 0.9
+    },
+    "beat_grid": {
+     "tempo_bpm": 120.0,
+     "tempo_confidence": 0.9,
+     "time_signature": {
+      "numerator": 4,
+      "denominator": 4
+     },
+     "beats_per_bar": 4,
+     "first_beat_offset_ms": 0,
+     "downbeats_ms": null
+    },
+    "model_version": "golden",
+    "pipeline_version": "golden",
+    "rhythm": {
+     "status": "detected",
+     "beats_ms": [
+      0,
+      1000,
+      2000,
+      3000,
+      4000,
+      5000,
+      6000,
+      7000
+     ],
+     "downbeat_activation": [
+      1.0,
+      0.2,
+      0.2,
+      0.2,
+      1.0,
+      0.2,
+      0.2,
+      0.2
+     ],
+     "downbeats_ms": [
+      0,
+      4000
+     ],
+     "segments": [
+      {
+       "start_bar": 0,
+       "time_signature": {
+        "numerator": 4,
+        "denominator": 4
+       },
+       "beats_per_bar": 4,
+       "tempo_bpm": 60.0,
+       "accents": [
+        0
+       ]
+      }
+     ],
+     "meter_confidence": 0.8,
+     "alternative": null,
+     "detector": "golden"
+    },
+    "sections": []
+   },
+   "edits": {
+    "meter": null,
+    "tempo_scale": 2,
+    "shift_beats": 0,
+    "meter_changes": [],
+    "manual_grid": null,
+    "sections": null
+   },
+   "expect": {
+    "status": "bars",
+    "source": "edited",
+    "bars": [
+     {
+      "startMs": 0,
+      "endMs": 2000,
+      "meter": "4/4",
+      "pulses": [
+       0,
+       500,
+       1000,
+       1500
+      ],
+      "accents": [
+       0
+      ]
+     },
+     {
+      "startMs": 2000,
+      "endMs": 4000,
+      "meter": "4/4",
+      "pulses": [
+       2000,
+       2500,
+       3000,
+       3500
+      ],
+      "accents": [
+       0
+      ]
+     },
+     {
+      "startMs": 4000,
+      "endMs": 6000,
+      "meter": "4/4",
+      "pulses": [
+       4000,
+       4500,
+       5000,
+       5500
+      ],
+      "accents": [
+       0
+      ]
+     },
+     {
+      "startMs": 6000,
+      "endMs": 7500,
+      "meter": "4/4",
+      "pulses": [
+       6000,
+       6500,
+       7000
+      ],
+      "accents": [
+       0
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "tempo x0.5",
+   "metadata": {
+    "duration_ms": 4000,
+    "key": {
+     "tonic": "C",
+     "mode": "major",
+     "confidence": 0.9
+    },
+    "beat_grid": {
+     "tempo_bpm": 120.0,
+     "tempo_confidence": 0.9,
+     "time_signature": {
+      "numerator": 4,
+      "denominator": 4
+     },
+     "beats_per_bar": 4,
+     "first_beat_offset_ms": 0,
+     "downbeats_ms": null
+    },
+    "model_version": "golden",
+    "pipeline_version": "golden",
+    "rhythm": {
+     "status": "detected",
+     "beats_ms": [
+      0,
+      250,
+      500,
+      750,
+      1000,
+      1250,
+      1500,
+      1750,
+      2000,
+      2250,
+      2500,
+      2750,
+      3000,
+      3250,
+      3500,
+      3750
+     ],
+     "downbeat_activation": [
+      1.0,
+      0.1,
+      0.5,
+      0.1,
+      0.7,
+      0.1,
+      0.5,
+      0.1,
+      1.0,
+      0.1,
+      0.5,
+      0.1,
+      0.7,
+      0.1,
+      0.5,
+      0.1
+     ],
+     "downbeats_ms": [
+      0,
+      1000,
+      2000,
+      3000
+     ],
+     "segments": [
+      {
+       "start_bar": 0,
+       "time_signature": {
+        "numerator": 4,
+        "denominator": 4
+       },
+       "beats_per_bar": 4,
+       "tempo_bpm": 240.0,
+       "accents": [
+        0
+       ]
+      }
+     ],
+     "meter_confidence": 0.8,
+     "alternative": null,
+     "detector": "golden"
+    },
+    "sections": []
+   },
+   "edits": {
+    "meter": null,
+    "tempo_scale": 0.5,
+    "shift_beats": 0,
+    "meter_changes": [],
+    "manual_grid": null,
+    "sections": null
+   },
+   "expect": {
+    "status": "bars",
+    "source": "edited",
+    "bars": [
+     {
+      "startMs": 0,
+      "endMs": 2000,
+      "meter": "4/4",
+      "pulses": [
+       0,
+       500,
+       1000,
+       1500
+      ],
+      "accents": [
+       0
+      ]
+     },
+     {
+      "startMs": 2000,
+      "endMs": 4000,
+      "meter": "4/4",
+      "pulses": [
+       2000,
+       2500,
+       3000,
+       3500
+      ],
+      "accents": [
+       0
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "shift +1",
+   "metadata": {
+    "duration_ms": 6000,
+    "key": {
+     "tonic": "C",
+     "mode": "major",
+     "confidence": 0.9
+    },
+    "beat_grid": {
+     "tempo_bpm": 120.0,
+     "tempo_confidence": 0.9,
+     "time_signature": {
+      "numerator": 4,
+      "denominator": 4
+     },
+     "beats_per_bar": 4,
+     "first_beat_offset_ms": 0,
+     "downbeats_ms": null
+    },
+    "model_version": "golden",
+    "pipeline_version": "golden",
+    "rhythm": {
+     "status": "detected",
+     "beats_ms": [
+      0,
+      500,
+      1000,
+      1500,
+      2000,
+      2500,
+      3000,
+      3500,
+      4000,
+      4500,
+      5000,
+      5500
+     ],
+     "downbeat_activation": [
+      1.0,
+      0.1,
+      0.1,
+      0.1,
+      1.0,
+      0.1,
+      0.1,
+      0.1,
+      1.0,
+      0.1,
+      0.1,
+      0.1
+     ],
+     "downbeats_ms": [
+      0,
+      2000,
+      4000
+     ],
+     "segments": [
+      {
+       "start_bar": 0,
+       "time_signature": {
+        "numerator": 4,
+        "denominator": 4
+       },
+       "beats_per_bar": 4,
+       "tempo_bpm": 120.0,
+       "accents": [
+        0
+       ]
+      }
+     ],
+     "meter_confidence": 0.8,
+     "alternative": null,
+     "detector": "golden"
+    },
+    "sections": []
+   },
+   "edits": {
+    "meter": null,
+    "tempo_scale": 1,
+    "shift_beats": 1,
+    "meter_changes": [],
+    "manual_grid": null,
+    "sections": null
+   },
+   "expect": {
+    "status": "bars",
+    "source": "edited",
+    "bars": [
+     {
+      "startMs": 500,
+      "endMs": 2500,
+      "meter": "4/4",
+      "pulses": [
+       500,
+       1000,
+       1500,
+       2000
+      ],
+      "accents": [
+       0
+      ]
+     },
+     {
+      "startMs": 2500,
+      "endMs": 4500,
+      "meter": "4/4",
+      "pulses": [
+       2500,
+       3000,
+       3500,
+       4000
+      ],
+      "accents": [
+       0
+      ]
+     },
+     {
+      "startMs": 4500,
+      "endMs": 6000,
+      "meter": "4/4",
+      "pulses": [
+       4500,
+       5000,
+       5500
+      ],
+      "accents": [
+       0
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "meter change at a beat",
+   "metadata": {
+    "duration_ms": 8000,
+    "key": {
+     "tonic": "C",
+     "mode": "major",
+     "confidence": 0.9
+    },
+    "beat_grid": {
+     "tempo_bpm": 120.0,
+     "tempo_confidence": 0.9,
+     "time_signature": {
+      "numerator": 4,
+      "denominator": 4
+     },
+     "beats_per_bar": 4,
+     "first_beat_offset_ms": 0,
+     "downbeats_ms": null
+    },
+    "model_version": "golden",
+    "pipeline_version": "golden",
+    "rhythm": {
+     "status": "detected",
+     "beats_ms": [
+      0,
+      500,
+      1000,
+      1500,
+      2000,
+      2500,
+      3000,
+      3500,
+      4000,
+      4500,
+      5000,
+      5500,
+      6000,
+      6500,
+      7000,
+      7500
+     ],
+     "downbeat_activation": [
+      1.0,
+      0.1,
+      0.1,
+      0.1,
+      1.0,
+      0.1,
+      0.1,
+      0.1,
+      1.0,
+      0.1,
+      0.1,
+      0.1,
+      1.0,
+      0.1,
+      0.1,
+      0.1
+     ],
+     "downbeats_ms": [
+      0,
+      2000,
+      4000,
+      6000
+     ],
+     "segments": [
+      {
+       "start_bar": 0,
+       "time_signature": {
+        "numerator": 4,
+        "denominator": 4
+       },
+       "beats_per_bar": 4,
+       "tempo_bpm": 120.0,
+       "accents": [
+        0
+       ]
+      }
+     ],
+     "meter_confidence": 0.8,
+     "alternative": null,
+     "detector": "golden"
+    },
+    "sections": []
+   },
+   "edits": {
+    "meter": null,
+    "tempo_scale": 1,
+    "shift_beats": 0,
+    "meter_changes": [
+     {
+      "at_ms": 2000,
+      "time_signature": {
+       "numerator": 3,
+       "denominator": 4
+      },
+      "beats_per_bar": 3
+     },
+     {
+      "at_ms": 3500,
+      "time_signature": {
+       "numerator": 4,
+       "denominator": 4
+      },
+      "beats_per_bar": 4
+     }
+    ],
+    "manual_grid": null,
+    "sections": null
+   },
+   "expect": {
+    "status": "bars",
+    "source": "edited",
+    "bars": [
+     {
+      "startMs": 0,
+      "endMs": 2000,
+      "meter": "4/4",
+      "pulses": [
+       0,
+       500,
+       1000,
+       1500
+      ],
+      "accents": [
+       0
+      ]
+     },
+     {
+      "startMs": 2000,
+      "endMs": 3500,
+      "meter": "3/4",
+      "pulses": [
+       2000,
+       2500,
+       3000
+      ],
+      "accents": [
+       0
+      ]
+     },
+     {
+      "startMs": 3500,
+      "endMs": 5500,
+      "meter": "4/4",
+      "pulses": [
+       3500,
+       4000,
+       4500,
+       5000
+      ],
+      "accents": [
+       0
+      ]
+     },
+     {
+      "startMs": 5500,
+      "endMs": 7500,
+      "meter": "4/4",
+      "pulses": [
+       5500,
+       6000,
+       6500,
+       7000
+      ],
+      "accents": [
+       0
+      ]
+     },
+     {
+      "startMs": 7500,
+      "endMs": 8000,
+      "meter": "4/4",
+      "pulses": [
+       7500
+      ],
+      "accents": [
+       0
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "name": "edited sections replace the AI ones",
+   "metadata": {
+    "duration_ms": 8000,
+    "key": {
+     "tonic": "C",
+     "mode": "major",
+     "confidence": 0.9
+    },
+    "beat_grid": {
+     "tempo_bpm": 120.0,
+     "tempo_confidence": 0.9,
+     "time_signature": {
+      "numerator": 4,
+      "denominator": 4
+     },
+     "beats_per_bar": 4,
+     "first_beat_offset_ms": 0,
+     "downbeats_ms": null
+    },
+    "model_version": "golden",
+    "pipeline_version": "golden",
+    "rhythm": {
+     "status": "detected",
+     "beats_ms": [
+      0,
+      500,
+      1000,
+      1500,
+      2000,
+      2500,
+      3000,
+      3500,
+      4000,
+      4500,
+      5000,
+      5500,
+      6000,
+      6500,
+      7000,
+      7500
+     ],
+     "downbeat_activation": [
+      1.0,
+      0.1,
+      0.1,
+      0.1,
+      1.0,
+      0.1,
+      0.1,
+      0.1,
+      1.0,
+      0.1,
+      0.1,
+      0.1,
+      1.0,
+      0.1,
+      0.1,
+      0.1
+     ],
+     "downbeats_ms": [
+      0,
+      2000,
+      4000,
+      6000
+     ],
+     "segments": [
+      {
+       "start_bar": 0,
+       "time_signature": {
+        "numerator": 4,
+        "denominator": 4
+       },
+       "beats_per_bar": 4,
+       "tempo_bpm": 120.0,
+       "accents": [
+        0
+       ]
+      }
+     ],
+     "meter_confidence": 0.8,
+     "alternative": null,
+     "detector": "golden"
+    },
+    "sections": [
+     {
+      "start_ms": 0,
+      "end_ms": 4000,
+      "label": "intro",
+      "number": null,
+      "confidence": null
+     },
+     {
+      "start_ms": 4000,
+      "end_ms": 8000,
+      "label": "verse",
+      "number": 1,
+      "confidence": null
+     }
+    ]
+   },
+   "edits": {
+    "meter": null,
+    "tempo_scale": 1,
+    "shift_beats": 0,
+    "meter_changes": [],
+    "manual_grid": null,
+    "sections": [
+     {
+      "start_ms": 0,
+      "end_ms": 2000,
+      "label": "intro",
+      "number": null,
+      "confidence": null
+     },
+     {
+      "start_ms": 2000,
+      "end_ms": 4000,
+      "label": "verse",
+      "number": 1,
+      "confidence": null
+     },
+     {
+      "start_ms": 4000,
+      "end_ms": 6000,
+      "label": "chorus",
+      "number": null,
+      "confidence": null
+     },
+     {
+      "start_ms": 6000,
+      "end_ms": 8000,
+      "label": "verse",
+      "number": 2,
+      "confidence": null
+     }
+    ]
+   },
+   "expect": {
+    "status": "bars",
+    "source": "edited",
+    "bars": [
+     {
+      "startMs": 0,
+      "endMs": 2000,
+      "meter": "4/4",
+      "pulses": [
+       0,
+       500,
+       1000,
+       1500
+      ],
+      "accents": [
+       0
+      ],
+      "section": {
+       "label": "intro",
+       "number": null,
+       "letter": "A"
+      }
+     },
+     {
+      "startMs": 2000,
+      "endMs": 4000,
+      "meter": "4/4",
+      "pulses": [
+       2000,
+       2500,
+       3000,
+       3500
+      ],
+      "accents": [
+       0
+      ],
+      "section": {
+       "label": "verse",
+       "number": 1,
+       "letter": "B"
+      }
+     },
+     {
+      "startMs": 4000,
+      "endMs": 6000,
+      "meter": "4/4",
+      "pulses": [
+       4000,
+       4500,
+       5000,
+       5500
+      ],
+      "accents": [
+       0
+      ],
+      "section": {
+       "label": "chorus",
+       "number": null,
+       "letter": "C"
+      }
+     },
+     {
+      "startMs": 6000,
+      "endMs": 8000,
+      "meter": "4/4",
+      "pulses": [
+       6000,
+       6500,
+       7000,
+       7500
+      ],
+      "accents": [
+       0
+      ],
+      "section": {
+       "label": "verse",
+       "number": 2,
+       "letter": "B"
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

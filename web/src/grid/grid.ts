@@ -1,4 +1,5 @@
 import type { AnalysisMetadata, ChordEvent } from '../api/types'
+import { legacySpans } from '../rhythm/map'
 
 /** A chord, or the part of a chord, that falls inside one bar. */
 export interface BarChord {
@@ -29,43 +30,9 @@ export interface Grid {
   barEndMs(index: number): number
 }
 
-interface Span {
-  startMs: number
-  endMs: number
-  /** Length a full bar would have here: beats are laid out on it even when the bar is cut short. */
-  nominalMs: number
-}
-
-/** Bar spans, either interpolated from the tempo or taken from the explicit downbeats. */
-function spansOf(meta: AnalysisMetadata): Span[] {
-  const { beat_grid: grid, duration_ms: duration } = meta
-  const barMs = (grid.beats_per_bar * 60_000) / grid.tempo_bpm
-  const spans: Span[] = []
-
-  const downbeats = (grid.downbeats_ms ?? []).filter((ms) => ms < duration)
-  if (downbeats.length > 0) {
-    let previous = barMs
-    downbeats.forEach((start, i) => {
-      const next = downbeats[i + 1]
-      const nominal = next === undefined ? previous : next - start
-      spans.push({ startMs: start, endMs: Math.min(next ?? duration, duration), nominalMs: nominal })
-      previous = nominal
-    })
-    return spans
-  }
-
-  for (let k = 0; ; k++) {
-    const startMs = Math.round(grid.first_beat_offset_ms + k * barMs)
-    if (startMs >= duration) break
-    const endMs = Math.min(Math.round(grid.first_beat_offset_ms + (k + 1) * barMs), duration)
-    spans.push({ startMs, endMs, nominalMs: barMs })
-  }
-  return spans
-}
-
 export function buildGrid(meta: AnalysisMetadata, events: readonly ChordEvent[]): Grid {
   const perBar = meta.beat_grid.beats_per_bar
-  const bars: Bar[] = spansOf(meta).map((span, index) => ({
+  const bars: Bar[] = legacySpans(meta).map((span, index) => ({
     index,
     startMs: span.startMs,
     endMs: span.endMs,
