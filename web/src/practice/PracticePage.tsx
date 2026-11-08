@@ -27,6 +27,7 @@ import { useChordMode } from './useChordMode'
 import { useHarmonyView } from './useHarmonyView'
 import { useMetronome } from './useMetronome'
 import { usePlayhead } from './usePlayhead'
+import { useLoopRegion } from './useLoopRegion'
 import { useShortcuts } from './useShortcuts'
 import { WaveStrip } from './WaveStrip'
 
@@ -131,7 +132,8 @@ function Practice({ chart }: { chart: Chart }) {
     rate,
     songSync: entitlements.songSyncMetronome,
   })
-  const [loopBars, setLoopBars] = useState<{ from: number; to: number } | null>(null)
+  const loop = useLoopRegion(grid, controller)
+  const loopBars = loop.enabled ? loop.range : null
 
   const start = useCallback(async () => {
     if (!transport) return
@@ -149,15 +151,6 @@ function Practice({ chart }: { chart: Chart }) {
 
   useShortcuts(controller, toggle)
 
-  const selectLoop = (a: number, b: number) => {
-    if (!controller?.loop.setFromBars(grid, a, b)) return
-    const last = grid.bars.length - 1
-    setLoopBars({ from: Math.max(Math.min(a, b), 0), to: Math.min(Math.max(a, b), last) })
-  }
-  const clearLoop = () => {
-    controller?.loop.clear()
-    setLoopBars(null)
-  }
   const changeRate = (next: Rate) => {
     if (next !== 1 && !entitlements.speed) {
       setLocked('speed')
@@ -220,7 +213,7 @@ function Practice({ chart }: { chart: Chart }) {
             onVolume={setSongVolume}
             speedLocked={!entitlements.speed}
             loop={loopBars}
-            onClearLoop={clearLoop}
+            onClearLoop={loop.clear}
             chordMode={mode}
             onChordMode={setMode}
             harmony={harmonyView}
@@ -277,7 +270,7 @@ function Practice({ chart }: { chart: Chart }) {
           rootRef={gridRef}
           loop={loopBars}
           onSeek={(ms) => controller?.seek(ms)}
-          onSelect={selectLoop}
+          onSelect={loop.setRange}
           onEdit={editBar}
           onMenu={(bar, at) => setMenu({ bar, at })}
         />
