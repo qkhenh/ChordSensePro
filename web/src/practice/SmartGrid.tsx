@@ -144,8 +144,10 @@ const BarCell = memo(function BarCell(props: CellProps) {
 
   return (
     <button {...common} className={`${CELL} ${showHarmony ? 'h-20' : 'h-16'}`}>
-      {bar.pulsesMs.slice(1).map((ms) => (
-        <span key={ms} data-pulse aria-hidden="true" style={{ left: `${at(bar, ms)}%` }} className="absolute top-0 bottom-0 w-px bg-white/10" />
+      {bar.pulsesMs.slice(1).map((ms, i) => (
+        // keyed by position: a new rhythm moves the lines instead of replacing them
+        // eslint-disable-next-line react/no-array-index-key
+        <span key={i} data-pulse aria-hidden="true" style={{ left: `${at(bar, ms)}%` }} className="absolute top-0 bottom-0 w-px bg-white/10" />
       ))}
       <span aria-hidden="true" className="absolute top-0.5 left-1.5 text-[10px] text-slate-500">
         {bar.index + 1}

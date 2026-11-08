@@ -74,7 +74,8 @@ function draw(ctx: CanvasRenderingContext2D, width: number, centerMs: number, sc
   }
 
   // faint bar and beat lines
-  for (const bar of scene.grid.bars) {
+  for (let b = Math.max(0, scene.grid.barAtMs(startMs)); b < scene.grid.bars.length; b++) {
+    const bar = scene.grid.bars[b]
     if (bar.endMs < startMs) continue
     if (bar.startMs > endMs) break
     ctx.fillStyle = PULSE_LINE
@@ -94,8 +95,17 @@ function draw(ctx: CanvasRenderingContext2D, width: number, centerMs: number, sc
 
   // large chord labels where each chord starts
   ctx.font = '600 20px system-ui, sans-serif'
-  for (const event of scene.events) {
-    if (event.start_ms < startMs - 200 || event.start_ms > endMs) continue
+  const events = scene.events
+  let lo = 0
+  let hi = events.length
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1
+    if (events[mid].start_ms < startMs - 200) lo = mid + 1
+    else hi = mid
+  }
+  for (let e = lo; e < events.length; e++) {
+    const event = events[e]
+    if (event.start_ms > endMs) break
     const text = scene.label(event)
     const at = x(event.start_ms)
     const w = ctx.measureText(text).width + 12
@@ -124,7 +134,22 @@ export function WaveStrip({ transport, grid, effectiveEvents, mode, style, keyRe
   const box = useRef<HTMLDivElement>(null)
   const scene = useRef<Scene>({ grid, events: effectiveEvents, peaks, label: () => '' })
   const dirty = useRef(true)
-  const widthNow = () => canvas.current?.clientWidth || FALLBACK_WIDTH
+  // Measured by a ResizeObserver, never read in the frame loop: reading clientWidth there forces a
+  // layout of the whole page on every frame after the grid changes (400 bars: hundreds of ms).
+  const width = useRef(0)
+  const widthNow = () => width.current || FALLBACK_WIDTH
+  useEffect(() => {
+    const element = canvas.current
+    if (!element) return
+    width.current = element.clientWidth
+    if (typeof ResizeObserver === 'undefined') return
+    const watch = new ResizeObserver((entries) => {
+      width.current = entries[0]?.contentRect.width ?? width.current
+      dirty.current = true
+    })
+    watch.observe(element)
+    return () => watch.disconnect()
+  }, [])
   const { handlers, draggingAt } = useWaveDrag({
     transport,
     durationMs: grid.durationMs,
@@ -136,7 +161,7 @@ export function WaveStrip({ transport, grid, effectiveEvents, mode, style, keyRe
   useEffect(() => {
     scene.current = {
       grid,
-      events: effectiveEvents,
+      events: [...effectiveEvents].sort((a, b) => a.start_ms - b.start_ms), // sorted once, searched every frame
       peaks,
       label: (event) => formatChord(event, mode, style, keyRef),
     }

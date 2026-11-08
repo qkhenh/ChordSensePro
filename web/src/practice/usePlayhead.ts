@@ -38,6 +38,8 @@ export function usePlayhead(
   const raf = options.raf ?? defaultRaf
   const cancel = options.cancel ?? defaultCancel
   const frameHook = useRef(options.onFrame)
+  /** The row on screen, by its number: kept across grid rebuilds so a rebuilt grid does not scroll. */
+  const shownRow = useRef<string | null>(null)
   useEffect(() => {
     frameHook.current = options.onFrame
   })
@@ -50,7 +52,6 @@ export function usePlayhead(
     let shown = -1
     let line: HTMLElement | null = null // the playhead line of the bar being played
     let lineLeft = ''
-    let row: Element | null = null
     let handle = 0
     let last: number | null = null
     let stride = 1
@@ -69,9 +70,10 @@ export function usePlayhead(
         if (line) line.hidden = false
         lineLeft = ''
         // keep the row being played on screen, but only scroll when the row changes
-        const nextRow = cell?.closest('[data-row]') ?? null
-        if (nextRow && nextRow !== row) nextRow.scrollIntoView?.({ block: 'nearest' })
-        row = nextRow
+        const nextRow = cell?.closest<HTMLElement>('[data-row]') ?? null
+        const rowKey = nextRow?.dataset.row ?? null
+        if (nextRow && rowKey !== shownRow.current) nextRow.scrollIntoView?.({ block: 'nearest' })
+        if (rowKey !== null) shownRow.current = rowKey
         shown = index
       }
       if (line && index >= 0) {
