@@ -51,3 +51,9 @@ Thumbs.db
 
 # superpowers workspace (ledgers, briefs)
 .superpowers/
+# AI Context (ceo-plugin)
+/AGENTS.md
+/CLAUDE.md
+
+.tmp/
+/HANDOVER_STATE.md
