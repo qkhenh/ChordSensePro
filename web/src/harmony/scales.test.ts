@@ -24,7 +24,7 @@ const keyOf = (text: string): KeyRef => {
   return { tonic: parseSymbol(tonic).root, mode: mode as KeyRef['mode'] }
 }
 
-const QUALITIES: ChordLabel['quality'][] = ['major', 'minor', 'dominant', 'diminished', 'suspended']
+const QUALITIES: ChordLabel['quality'][] = ['major', 'minor', 'dominant', 'diminished', 'sus2', 'sus4']
 const EXTENSIONS: ChordLabel['extension'][] = [
   'none', 'b5', '#5', 'maj7', 'min7', 'dom7', 'add9', 'b9', 'nat9', '#9', 'nat11', '#11', 'nat13', 'b13', 'alt',
 ]

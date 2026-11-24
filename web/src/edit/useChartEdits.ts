@@ -6,7 +6,8 @@ import { ApiError } from '../api/http'
 import type { Chart, ChordEvent, ChordLabel, EventOverride } from '../api/types'
 import { useAuth } from '../auth/context'
 import { applyOverrides } from '../grid/effective'
-import { chordSymbol, parseSymbol } from '../harmony/symbol'
+import { chordSymbol } from '../harmony/symbol'
+import { nearestValid } from '../harmony/vocabulary'
 import { entitlementsFor } from '../practice/entitlements'
 import { localEdits as deviceEdits, type LocalEdits } from './localEdits'
 
@@ -140,7 +141,8 @@ export function useChartEdits(chart: Chart, edits: LocalEdits = deviceEdits): Ch
       const shown = applyOverrides(chart.ai_events, current)
       const base = shown.find((event) => event.event_id === eventId)
       if (!base) throw new Error(`no chord event ${eventId}`)
-      const label = parseSymbol(chordSymbol(chord)) // the label its symbol names: no major+min7 and the like
+      const [quality, extension] = nearestValid(chord.quality, chord.extension) // a real chord only: no major+min7 and the like
+      const label: ChordLabel = { ...chord, quality, extension }
       const event: ChordEvent = { ...base, chord: label, symbol: chordSymbol(label), is_user_edited: true }
       const op = chart.ai_events.some((e) => e.event_id === eventId) ? 'set' : 'insert'
       const next = [...current.filter((o) => o.event_id !== eventId), { event_id: eventId, op, event } as EventOverride]

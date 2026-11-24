@@ -218,7 +218,7 @@ describe('edits that follow each other quickly', () => {
 describe('a chord made from the pickers', () => {
   it('is stored as the chord its symbol names, not as a label the contract would never produce', async () => {
     const { result, edits } = setup('free')
-    await act(() => result.current.setChord(target.event_id, { root: 'D', quality: 'major', extension: 'dom7', bass: null }))
+    await act(() => result.current.setChord(target.event_id, { root: 'D', quality: 'major', extension: 'min7', bass: null }))
     const saved = (await edits.load(chart.id))!.overrides[0].event!
     expect(saved.symbol).toBe('D7')
     expect(saved.chord).toEqual({ root: 'D', quality: 'dominant', extension: 'dom7', bass: null })

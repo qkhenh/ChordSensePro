@@ -3,7 +3,7 @@ import type { ChordLabel } from '../api/types'
 import { formatChord } from './chord'
 
 const ROOTS: ChordLabel['root'][] = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
-const QUALITIES: ChordLabel['quality'][] = ['major', 'minor', 'dominant', 'diminished', 'suspended']
+const QUALITIES: ChordLabel['quality'][] = ['major', 'minor', 'dominant', 'diminished', 'sus2', 'sus4']
 const EXTENSIONS: ChordLabel['extension'][] = [
   'none', 'b5', '#5', 'maj7', 'min7', 'dom7', 'add9', 'b9', 'nat9', '#9', 'nat11', '#11', 'nat13', 'b13', 'alt',
 ]
@@ -15,7 +15,7 @@ const event = (symbol: string, root: ChordLabel['root'], quality: ChordLabel['qu
 
 describe('precise', () => {
   it('shows the symbol exactly as analysed', () => {
-    expect(formatChord(event('G9sus4', 'G', 'suspended', 'nat9'), 'precise')).toBe('G9sus4')
+    expect(formatChord(event('G9sus4', 'G', 'sus4', 'nat9'), 'precise')).toBe('G9sus4')
     expect(formatChord(event('Bm7b5', 'B', 'diminished', 'min7'), 'precise')).toBe('Bm7b5')
   })
 })
@@ -28,8 +28,8 @@ describe('basic', () => {
     ['G7', 'G', 'dominant', 'dom7', null, 'G'],
     ['Bm7b5', 'B', 'diminished', 'min7', null, 'Bdim'],
     ['Caug', 'C', 'major', '#5', null, 'C'],
-    ['G9sus4', 'G', 'suspended', 'nat9', null, 'G'],
-    ['Dsus2', 'D', 'suspended', 'none', null, 'D'],
+    ['G9sus4', 'G', 'sus4', 'nat9', null, 'G'],
+    ['Dsus2', 'D', 'sus2', 'none', null, 'D'],
     ['Em', 'E', 'minor', 'none', null, 'Em'],
     ['F#dim', 'F#', 'diminished', 'none', null, 'F#dim'],
     ['C/E', 'C', 'major', 'none', 'E', 'C/E'],
@@ -80,7 +80,7 @@ describe('jazz style', () => {
     ['Bm7b5', 'B', 'diminished', 'min7', 'Bø'],
     ['Bdim7', 'B', 'diminished', 'dom7', 'B°7'],
     ['Bdim', 'B', 'diminished', 'none', 'B°'],
-    ['Cmmaj7', 'C', 'minor', 'maj7', 'C-Δ7'],
+    ['Cm(maj7)', 'C', 'minor', 'maj7', 'C-(Δ7)'],
     ['G7', 'G', 'dominant', 'dom7', 'G7'],
   ] as const)('%s reads as %s', (symbol, root, quality, extension, expected) => {
     expect(jazz(symbol, root, quality, extension)).toBe(expected)

@@ -6,12 +6,9 @@ import type { KeyRef } from '../harmony/pitch'
 import { SHARP_ROOTS } from '../harmony/pitch'
 import { spellRoot } from '../harmony/spell'
 import { chordSymbol, InvalidSymbol, parseSymbol } from '../harmony/symbol'
+import { EXTENSIONS, QUALITIES, isValidCombo, nearestValid } from '../harmony/vocabulary'
 import { useI18n } from '../i18n/context'
 
-const QUALITIES: ChordLabel['quality'][] = ['major', 'minor', 'dominant', 'diminished', 'suspended']
-const EXTENSIONS: ChordLabel['extension'][] = [
-  'none', 'b5', '#5', 'maj7', 'min7', 'dom7', 'add9', 'b9', 'nat9', '#9', 'nat11', '#11', 'nat13', 'b13', 'alt',
-]
 const FOCUSABLE = 'button:not([disabled]), input, select, [href], [tabindex]:not([tabindex="-1"])'
 
 interface Props {
@@ -164,8 +161,8 @@ function Editor({ event, keyRef, onApply, onReset, onClose }: Omit<Props, 'event
 
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {select(t.practice.edit.root, draft.root, SHARP_ROOTS, (r) => spellRoot(r, keyRef), (root) => pick({ ...draft, root, bass: draft.bass === root ? null : draft.bass }))}
-        {select(t.practice.edit.quality, draft.quality, QUALITIES, (q) => q, (quality) => pick({ ...draft, quality }))}
-        {select(t.practice.edit.extension, draft.extension, EXTENSIONS, (e) => e, (extension) => pick({ ...draft, extension }))}
+        {select(t.practice.edit.quality, draft.quality, QUALITIES, (q) => q, (quality) => pick({ ...draft, quality, extension: nearestValid(quality, draft.extension)[1] }))}
+        {select(t.practice.edit.extension, draft.extension, EXTENSIONS.filter((e) => isValidCombo(draft.quality, e)), (e) => e, (extension) => pick({ ...draft, extension }))}
         {select(
           t.practice.edit.bass,
           draft.bass ?? '',

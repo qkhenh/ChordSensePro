@@ -39,7 +39,8 @@ const TRIAD: Record<ChordLabel['quality'], Tone[]> = {
   dominant: [[0, 1], [4, 3], [7, 5]],
   minor: [[0, 1], [3, 3], [7, 5]],
   diminished: [[0, 1], [3, 3], [6, 5]],
-  suspended: [[0, 1], [5, 4], [7, 5]],
+  sus2: [[0, 1], [2, 2], [7, 5]],
+  sus4: [[0, 1], [5, 4], [7, 5]],
 }
 
 export function chordTones(chord: ChordLabel): Tone[] {
@@ -125,7 +126,8 @@ function chooseScales(chord: ChordLabel, key: KeyRef): [ScaleName, ScaleName[]] 
       if (extension === 'min7') return ['Locrian', ['Locrian ♮2']]
       if (extension === 'none' && degree === 11) return ['Locrian', ['Diminished (W-H)']]
       return ['Diminished (W-H)', []]
-    case 'suspended':
+    case 'sus2':
+    case 'sus4':
       return ['Mixolydian', ['Dorian']]
     case 'minor':
       if (degree === 4) return ['Phrygian', ['Aeolian']] // iii

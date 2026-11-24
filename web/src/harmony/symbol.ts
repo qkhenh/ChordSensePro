@@ -1,4 +1,5 @@
 import type { ChordLabel } from '../api/types'
+import { CHORD_SUFFIX, validCombos } from './vocabulary'
 
 type Root = ChordLabel['root']
 type Quality = ChordLabel['quality']
@@ -20,30 +21,9 @@ const ROOT_BY_TEXT: ReadonlyMap<string, Root> = new Map<string, Root>([
   ...Object.entries(FLATS),
 ])
 
-const QUALITIES: readonly Quality[] = ['major', 'minor', 'dominant', 'diminished', 'suspended']
-const EXTENSIONS: readonly Extension[] = [
-  'none', 'b5', '#5', 'maj7', 'min7', 'dom7', 'add9', 'b9', 'nat9', '#9', 'nat11', '#11', 'nat13', 'b13', 'alt',
-]
-
-const QUALITY_TEXT: Record<Quality, string> = { major: '', minor: 'm', dominant: '', diminished: 'dim', suspended: 'sus' }
-const EXTENSION_TEXT: Record<Extension, string> = {
-  none: '', b5: 'b5', '#5': 'aug', maj7: 'maj7', min7: '7', dom7: '7', add9: 'add9', b9: '7b9',
-  nat9: '9', '#9': '7#9', nat11: '11', '#11': '7#11', nat13: '13', b13: '7b13', alt: '7alt',
-}
-
 /** What follows the root. Same text as `chord_symbol` in DE/src/analysis_contract/models.py. */
 function suffixOf(quality: Quality, extension: Extension): string {
-  if (quality === 'diminished') {
-    if (extension === 'min7') return 'm7b5' // half-diminished
-    if (extension === 'dom7') return 'dim7'
-  }
-  if (quality === 'major') {
-    if (extension === 'nat9') return 'maj9'
-    if (extension === 'nat11') return 'maj11'
-    if (extension === 'nat13') return 'maj13'
-    if (extension === '#11') return 'maj7#11'
-  }
-  return QUALITY_TEXT[quality] + EXTENSION_TEXT[extension]
+  return CHORD_SUFFIX.get(`${quality}|${extension}`) ?? `[${quality}+${extension}]`
 }
 
 export function chordSymbol(chord: Pick<ChordLabel, 'root' | 'quality' | 'extension' | 'bass'>): string {
@@ -51,32 +31,12 @@ export function chordSymbol(chord: Pick<ChordLabel, 'root' | 'quality' | 'extens
   return chord.bass ? `${base}/${chord.bass}` : base
 }
 
-/**
- * Several labels can share a suffix (`G7` is dominant+dom7 and major+dom7): the canonical one is
- * dominant for any `7…` suffix, `m7` is minor+min7, `sus7` is suspended+dom7, otherwise the first
- * (major before minor…). Same choice as DE/src/analysis_contract/symbols.py.
- */
-function suffixTable(): Map<string, [Quality, Extension]> {
-  const found = new Map<string, [Quality, Extension][]>()
-  for (const quality of QUALITIES) {
-    for (const extension of EXTENSIONS) {
-      const suffix = suffixOf(quality, extension)
-      found.set(suffix, [...(found.get(suffix) ?? []), [quality, extension]])
-    }
-  }
-  const table = new Map<string, [Quality, Extension]>()
-  for (const [suffix, options] of found) {
-    const dominant = options.find(([q]) => q === 'dominant')
-    if (suffix === '7') table.set(suffix, ['dominant', 'dom7'])
-    else if (suffix === 'm7') table.set(suffix, ['minor', 'min7'])
-    else if (suffix === 'sus7') table.set(suffix, ['suspended', 'dom7'])
-    else if (suffix.startsWith('7') && dominant) table.set(suffix, dominant)
-    else table.set(suffix, options[0])
-  }
-  return table
-}
-
-const SUFFIXES = suffixTable()
+/** The suffixes of the real chords plus the pre-1.2 spellings `sus` (sus4) and `sus7` (7sus4). Same as symbols.py. */
+const SUFFIXES: ReadonlyMap<string, [Quality, Extension]> = new Map<string, [Quality, Extension]>([
+  ...validCombos().map(([q, e]): [string, [Quality, Extension]] => [suffixOf(q, e), [q, e]]),
+  ['sus', ['sus4', 'none']],
+  ['sus7', ['sus4', 'dom7']],
+])
 
 export function parseSymbol(text: string): ChordLabel {
   const reject = (why: string): never => {

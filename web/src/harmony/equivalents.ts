@@ -1,7 +1,8 @@
 import type { ChordLabel } from '../api/types'
 import { SHARP_ROOTS } from './pitch'
 import { chordTones } from './scales'
-import { parseSymbol, chordSymbol } from './symbol'
+import { chordSymbol } from './symbol'
+import { validCombos } from './vocabulary'
 
 export interface Equivalent {
   chord: ChordLabel
@@ -11,11 +12,6 @@ export interface Equivalent {
 }
 
 const MAX_RESULTS = 12
-const QUALITIES: ChordLabel['quality'][] = ['major', 'minor', 'dominant', 'diminished', 'suspended']
-const EXTENSIONS: ChordLabel['extension'][] = [
-  'none', 'b5', '#5', 'maj7', 'min7', 'dom7', 'add9', 'b9', 'nat9', '#9', 'nat11', '#11', 'nat13', 'b13', 'alt',
-]
-
 interface Candidate {
   chord: ChordLabel
   symbol: string
@@ -42,15 +38,10 @@ function allCandidates(): Candidate[] {
   if (candidates) return candidates
   const found: Candidate[] = []
   for (const root of SHARP_ROOTS) {
-    for (const quality of QUALITIES) {
-      for (const extension of EXTENSIONS) {
-        for (const bass of [null, ...SHARP_ROOTS.filter((b) => b !== root)]) {
-          const chord: ChordLabel = { root, quality, extension, bass }
-          const symbol = chordSymbol(chord)
-          const canonical = parseSymbol(symbol)
-          if (canonical.quality !== quality || canonical.extension !== extension) continue
-          found.push({ chord, symbol, pitches: describe(chord).pitches })
-        }
+    for (const [quality, extension] of validCombos()) {
+      for (const bass of [null, ...SHARP_ROOTS.filter((b) => b !== root)]) {
+        const chord: ChordLabel = { root, quality, extension, bass }
+        found.push({ chord, symbol: chordSymbol(chord), pitches: describe(chord).pitches })
       }
     }
   }

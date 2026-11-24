@@ -55,10 +55,10 @@ export interface components {
             options: components["schemas"]["AnalysisOptions"];
             /**
              * Schema Version
-             * @default 1.1
+             * @default 1.2
              * @enum {string}
              */
-            schema_version: "1.0" | "1.1";
+            schema_version: "1.0" | "1.1" | "1.2";
             source_kind: components["schemas"]["SourceKind"];
             /**
              * Source Url
@@ -82,7 +82,7 @@ export interface components {
              * Schema Version
              * @enum {string}
              */
-            schema_version: "1.0" | "1.1";
+            schema_version: "1.0" | "1.1" | "1.2";
         };
         /** AnalyzeUrlRequest */
         AnalyzeUrlRequest: {
@@ -261,7 +261,10 @@ export interface components {
          * @enum {string}
          */
         ChordExtension: "none" | "b5" | "#5" | "maj7" | "min7" | "dom7" | "add9" | "b9" | "nat9" | "#9" | "nat11" | "#11" | "nat13" | "b13" | "alt";
-        /** ChordLabelDTO */
+        /**
+         * ChordLabelDTO
+         * @description A real chord: (quality, extension) must be one of ``VALID_COMBOS`` (schema 1.2).
+         */
         ChordLabelDTO: {
             /** @default null */
             bass: components["schemas"]["RootNote"] | null;
@@ -272,10 +275,12 @@ export interface components {
         };
         /**
          * ChordQuality
-         * @description 5 chord qualities — 'aug' excluded, mapped to major + sharp5.
+         * @description 6 chord qualities — 'aug' excluded, mapped to major + sharp5.
+         *
+         *     Enum order == quality_id in the database / exported dataset (do not reorder).
          * @enum {string}
          */
-        ChordQuality: "major" | "minor" | "dominant" | "diminished" | "suspended";
+        ChordQuality: "major" | "minor" | "dominant" | "diminished" | "sus2" | "sus4";
         /** Confidence */
         Confidence: {
             /** Extension */

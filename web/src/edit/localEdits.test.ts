@@ -76,3 +76,29 @@ describe('LocalEdits and the chart version', () => {
     expect(await new LocalEdits(kv).load('c1')).toEqual({ overrides: layer, baseVersion: null })
   })
 })
+
+describe('local edits with legacy chords', () => {
+  it('local edits with legacy chords load: suspended is read as sus4', async () => {
+    const kv = memoryKv()
+    const legacy = {
+      overrides: [
+        {
+          event_id: 'e1',
+          op: 'replace',
+          event: {
+            event_id: 'e1', start_ms: 0, end_ms: 1000, confidence: 1, symbol: 'Csus7',
+            chord: { root: 'C', quality: 'suspended', extension: 'dom7', bass: null },
+          },
+        },
+        { event_id: 'e2', op: 'delete', event: null },
+      ],
+      baseVersion: 2,
+    }
+    await kv.set('c1', legacy)
+    const loaded = await new LocalEdits(kv).load('c1')
+    expect(loaded?.baseVersion).toBe(2)
+    expect(loaded?.overrides[0].event?.chord.quality).toBe('sus4')
+    expect(loaded?.overrides[0].event?.symbol).toBe('C7sus4')
+    expect(loaded?.overrides[1]).toEqual({ event_id: 'e2', op: 'delete', event: null })
+  })
+})

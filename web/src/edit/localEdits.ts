@@ -1,4 +1,5 @@
 import type { EventOverride } from '../api/types'
+import { upgradeStoredEvent } from '../harmony/vocabulary'
 
 export interface KeyValueStore {
   get(key: string): Promise<unknown>
@@ -35,6 +36,10 @@ export function idbStore(): KeyValueStore | null {
   }
 }
 
+/** Chords stored before schema 1.2 (`suspended`, impossible pairs) are read as their 1.2 chord. */
+const upgradeOverrides = (overrides: readonly EventOverride[]): EventOverride[] =>
+  (overrides ?? []).map((o) => (o.event ? { ...o, event: upgradeStoredEvent(o.event) } : o))
+
 /** An override layer and the chart version it was made on (null: made without an account chart). */
 export interface StoredEdits {
   overrides: EventOverride[]
@@ -60,8 +65,11 @@ export class LocalEdits {
     if (this.store) {
       try {
         const stored = await this.store.get(chartId)
-        if (Array.isArray(stored)) return { overrides: stored as EventOverride[], baseVersion: null } // an earlier build
-        if (stored && typeof stored === 'object') return stored as StoredEdits
+        if (Array.isArray(stored)) return { overrides: upgradeOverrides(stored as EventOverride[]), baseVersion: null } // an earlier build
+        if (stored && typeof stored === 'object') {
+          const edits = stored as StoredEdits
+          return { ...edits, overrides: upgradeOverrides(edits.overrides) }
+        }
         return this.memory.get(chartId) ?? null
       } catch {
         this.fail()

@@ -30,7 +30,7 @@ const meta = (duration = 16_000): AnalysisMetadata => ({
   sections: [],
 })
 
-const chord = (id: string, start: number, end: number, symbol: string, quality: 'major' | 'minor' | 'suspended', extension: ChordEvent['chord']['extension'] = 'none'): ChordEvent => ({
+const chord = (id: string, start: number, end: number, symbol: string, quality: 'major' | 'minor' | 'sus4', extension: ChordEvent['chord']['extension'] = 'none'): ChordEvent => ({
   event_id: id,
   start_ms: start,
   end_ms: end,
@@ -42,7 +42,7 @@ const chord = (id: string, start: number, end: number, symbol: string, quality: 
 
 const events = [
   chord('a', 0, 2000, 'Gm', 'minor'),
-  chord('b', 2000, 3000, 'G9sus4', 'suspended', 'nat9'),
+  chord('b', 2000, 3000, 'G9sus4', 'sus4', 'nat9'),
   chord('c', 3000, 6000, 'G', 'major'),
 ]
 
