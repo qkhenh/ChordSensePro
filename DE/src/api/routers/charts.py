@@ -27,11 +27,13 @@ from src.api.schemas import (
 )
 from src.identity.domain.errors import Forbidden
 from src.identity.domain.models import PRO_ROLES
+from src.rhythm.analyzer import build_analyzers
 from src.rhythm.peaks import PEAKS_RATE_HZ, load_or_compute_peaks
 
 router = APIRouter(prefix="/charts", tags=["charts"])
 
 MAX_PAGE = 100
+REDETECT_TIMEOUT_S = 240.0
 
 
 def _encode_cursor(updated_at: datetime, chart_id: UUID) -> str:
@@ -179,6 +181,59 @@ async def patch_rhythm(
             "The chart was changed elsewhere",
             version=latest.version if latest else chart.version,
         )
+    return saved
+
+
+@router.post("/{chart_id}/rhythm/redetect", response_model=Chart)
+async def redetect_rhythm(chart_id: UUID, user: CurrentUser, c: IngestionDep) -> Chart | Response:
+    chart = await c.charts.get(chart_id, user.id)
+    if chart is None or chart.source.playback.kind != "file":
+        raise HTTPException(404, "This chart has no stored audio")
+    path = c.settings.data_dir / "audio" / f"{chart.source.content_hash}.wav"
+    if await asyncio.to_thread(_size_of, path) is None:
+        raise HTTPException(404, "This chart has no stored audio")
+    engine_analyzer = getattr(getattr(c.executor, "_engine", None), "_rhythm_analyzer", None)
+    rhythm_analyzer, structure_analyzer = (
+        (engine_analyzer, None) if engine_analyzer is not None else build_analyzers()
+    )
+    if rhythm_analyzer is None:
+        return error_response(
+            503,
+            "rhythm_unavailable",
+            "Rhythm detection is not available on this server",
+        )
+    try:
+        rhythm = await asyncio.wait_for(
+            asyncio.to_thread(rhythm_analyzer.analyze, path),
+            timeout=REDETECT_TIMEOUT_S,
+        )
+    except TimeoutError:
+        return error_response(
+            503,
+            "rhythm_unavailable",
+            "Rhythm detection timed out",
+        )
+    sections = ()
+    if structure_analyzer is not None and rhythm.status == "detected":
+        try:
+            sections = await asyncio.wait_for(
+                asyncio.to_thread(
+                    structure_analyzer.analyze, path, rhythm, chart.metadata.duration_ms
+                ),
+                timeout=REDETECT_TIMEOUT_S,
+            )
+        except TimeoutError:
+            sections = ()
+    saved = await c.charts.replace_analysis_rhythm(
+        chart_id,
+        user.id,
+        rhythm=rhythm,
+        sections=sections,
+        model_version=f"fixture-rhythm-{rhythm_analyzer.version}",
+        now=datetime.now(UTC),
+    )
+    if saved is None:
+        raise HTTPException(404, "Chart not found")
     return saved
 
 

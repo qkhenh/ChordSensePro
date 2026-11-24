@@ -526,8 +526,15 @@
             "type": "string"
           },
           "tempo_bpm": {
-            "title": "Tempo Bpm",
-            "type": "number"
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tempo Bpm"
           },
           "title": {
             "title": "Title",

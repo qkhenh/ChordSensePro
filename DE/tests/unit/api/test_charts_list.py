@@ -140,6 +140,19 @@ class TestList:
         api = await make_api()
         assert (await api.client.get(LIST)).status_code == 401
 
+    async def test_unknown_rhythm_chart_has_none_tempo_in_library_list(self, make_api):
+        from src.rhythm.meter import unknown_rhythm
+
+        api = await make_api()
+        headers, owner = await signup(api)
+        chart = await add_chart(api, owner, title="Rubato Intro")
+        meta = chart.metadata.model_copy(update={"rhythm": unknown_rhythm("beat_this-final0")})
+        await api.ingestion.charts.add(chart.model_copy(update={"metadata": meta}))
+
+        page = (await api.client.get(LIST, headers=headers)).json()
+        assert len(page["items"]) == 1
+        assert page["items"][0]["tempo_bpm"] is None
+
 
 class TestEtag:
     async def test_the_chart_carries_a_validator_and_is_not_cached_blindly(self, make_api):

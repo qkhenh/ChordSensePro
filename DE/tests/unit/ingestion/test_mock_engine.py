@@ -11,11 +11,14 @@ from src.analysis_contract.models import (
     AnalysisResult,
     BeatGrid,
     JobStage,
+    MeterSegment,
+    RhythmAnalysis,
     SourceKind,
     TimeSignature,
 )
 from src.analysis_contract.ports import AnalysisError
 from src.ingestion.infrastructure.mock_engine import FIXTURES_DIR, MockAnalysisEngine
+from src.rhythm.meter import unknown_rhythm
 
 FIXTURE_NAMES = sorted(p.name.removesuffix(".result.json") for p in FIXTURES_DIR.glob("*.json"))
 
@@ -202,3 +205,67 @@ async def test_a_measured_result_says_so_in_its_model_version():
     result = await engine.analyze(request("song"), ignore)
     assert result.metadata.model_version == engine.model_version
     assert MockAnalysisEngine(FIXTURES_DIR).model_version == "fixture-model-0.1"
+
+
+class _FakeRhythmAnalyzer:
+    version = "beat_this-final0+decoder-3"
+
+    def __init__(self, rhythm: RhythmAnalysis) -> None:
+        self._rhythm = rhythm
+
+    def analyze(self, _audio_path: str) -> RhythmAnalysis:
+        return self._rhythm
+
+
+def _detected_rhythm() -> RhythmAnalysis:
+    beats = tuple(3747 + k * 833 for k in range(64))
+    downbeats = beats[::4]
+    return RhythmAnalysis(
+        status="detected",
+        beats_ms=beats,
+        downbeat_activation=tuple(0.95 if i % 4 == 0 else 0.05 for i in range(len(beats))),
+        downbeats_ms=downbeats,
+        segments=(
+            MeterSegment(
+                start_bar=0,
+                time_signature=TimeSignature(numerator=4, denominator=4),
+                beats_per_bar=4,
+                tempo_bpm=72.0,
+                accents=(0,),
+            ),
+        ),
+        meter_confidence=0.88,
+        detector="beat_this-final0",
+    )
+
+
+async def test_upload_gets_detected_rhythm_and_chords_relaid_on_detected_downbeats():
+    rhythm = _detected_rhythm()
+    engine = MockAnalysisEngine(
+        FIXTURES_DIR,
+        rhythm_analyzer=_FakeRhythmAnalyzer(rhythm),  # type: ignore[arg-type]
+        duration_reader=lambda _p: 60_000,
+    )
+    assert engine.model_version == "fixture-rhythm-beat_this-final0+decoder-3"
+    result = await engine.analyze(request("song"), ignore)
+    assert result.metadata.rhythm == rhythm
+    assert result.metadata.beat_grid.tempo_bpm == 72.0
+    assert result.metadata.beat_grid.first_beat_offset_ms == 3747
+    assert result.metadata.sections == ()
+    assert result.chord_events[0].start_ms == 0
+    assert result.chord_events[1].start_ms == rhythm.downbeats_ms[1]
+    assert result.chord_events[-1].end_ms == 60_000
+
+
+async def test_unknown_rhythm_keeps_chords_and_fixture_grid_while_storing_unknown_rhythm():
+    unk = unknown_rhythm("beat_this-final0")
+    engine = MockAnalysisEngine(
+        FIXTURES_DIR,
+        rhythm_analyzer=_FakeRhythmAnalyzer(unk),  # type: ignore[arg-type]
+        duration_reader=lambda _p: 60_000,
+    )
+    result = await engine.analyze(request("song"), ignore)
+    assert result.metadata.rhythm == unk
+    assert result.metadata.duration_ms == 60_000
+    assert result.chord_events[0].start_ms == 0
+    assert result.chord_events[-1].end_ms == 60_000

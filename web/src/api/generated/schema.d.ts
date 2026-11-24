@@ -225,7 +225,7 @@ export interface components {
             /** Source Kind */
             source_kind: string;
             /** Tempo Bpm */
-            tempo_bpm: number;
+            tempo_bpm: number | null;
             /** Title */
             title: string;
             /**

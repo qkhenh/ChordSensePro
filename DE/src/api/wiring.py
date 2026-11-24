@@ -31,18 +31,17 @@ from src.ingestion.settings import IngestSettings
 
 
 def _mock_engine(settings: IngestSettings) -> MockAnalysisEngine:
-    """The mock engine, with tempo and bars measured from the audio when librosa is installed."""
-    try:
-        import soundfile
+    """The mock engine, measuring rhythm and bars from the audio when the analyzer exists."""
+    from src.rhythm.analyzer import build_analyzers, read_duration_ms, warm_up
 
-        from src.ingestion.infrastructure.beat_tracker import detect_beat_grid, warm_up
-    except ImportError:  # the optional `beats` extra is not installed: pure fixtures
+    rhythm, _structure = build_analyzers()
+    if rhythm is None:
         return MockAnalysisEngine(stage_delay_ms=settings.mock_stage_delay_ms)
-    Thread(target=warm_up, name="beat-tracker-warm-up", daemon=True).start()
+    Thread(target=warm_up, args=(rhythm,), name="rhythm-analyzer-warm-up", daemon=True).start()
     return MockAnalysisEngine(
         stage_delay_ms=settings.mock_stage_delay_ms,
-        beat_detector=detect_beat_grid,
-        duration_reader=lambda path: round(soundfile.info(path).duration * 1000),
+        rhythm_analyzer=rhythm,
+        duration_reader=read_duration_ms,
     )
 
 

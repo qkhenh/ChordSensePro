@@ -108,7 +108,7 @@ class ChartSummaryOut(_Strict):
     source_kind: str
     playback_kind: str
     duration_ms: int
-    tempo_bpm: float
+    tempo_bpm: float | None
     key: str
     is_customized: bool
     version: int

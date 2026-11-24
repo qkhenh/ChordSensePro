@@ -171,3 +171,102 @@ async def test_chord_edit_and_rhythm_edit_share_the_version(make_api):
     )
     assert r.status_code == 409
     assert r.json()["version"] == 2
+
+
+class _FakeRedetectAnalyzer:
+    version = "beat_this-final0+decoder-3"
+
+    def analyze(self, _path):
+        return RhythmAnalysis(
+            status="detected",
+            beats_ms=(2969, 3747, 4536, 5339, 6156, 6907, 7728, 8552, 9382, 10186),
+            downbeat_activation=(0.0, 0.98, 0.0, 0.1, 0.0, 0.99, 0.0, 0.1, 0.0, 0.99),
+            downbeats_ms=(3747, 6907, 10186),
+            segments=[
+                {
+                    "start_bar": 0,
+                    "time_signature": {"numerator": 4, "denominator": 4},
+                    "beats_per_bar": 4,
+                    "tempo_bpm": 72.0,
+                    "accents": [0],
+                }
+            ],
+            meter_confidence=0.88,
+            detector="beat_this-final0",
+        )
+
+
+def _write_stored_wav(api, chart) -> None:
+    audio_dir = api.data_dir / "audio"
+    audio_dir.mkdir(parents=True, exist_ok=True)
+    (audio_dir / f"{chart.source.content_hash}.wav").write_bytes(b"RIFF....WAVEfmt ")
+
+
+async def test_redetect_replaces_rhythm_keeps_edit_layers_and_bumps_version(make_api, monkeypatch):
+    from src.api.routers import charts as charts_router
+
+    monkeypatch.setattr(charts_router, "build_analyzers", lambda: (_FakeRedetectAnalyzer(), None))
+    api = await make_api()
+    headers, owner = await pro(api)
+    chart = await add_chart(api, owner)
+    _write_stored_wav(api, chart)
+    # Apply both chord and rhythm edits first
+    await api.client.patch(
+        f"/api/v1/charts/{chart.id}/events",
+        headers=headers,
+        json={"base_version": 1, "overrides": [edit(chart, quality="minor")]},
+    )
+    await api.client.patch(
+        url(chart), headers=headers, json=body({"shift_beats": 1}, base_version=2)
+    )
+
+    r = await api.client.post(f"{url(chart)}/redetect", headers=headers)
+    assert r.status_code == 200
+    saved = r.json()
+    assert saved["version"] == 4
+    assert saved["metadata"]["rhythm"]["status"] == "detected"
+    assert saved["metadata"]["rhythm"]["beats_ms"][0] == 2969
+    assert saved["metadata"]["rhythm"]["downbeats_ms"][0] == 3747
+    assert saved["metadata"]["beat_grid"]["tempo_bpm"] == 72.0
+    assert len(saved["overrides"]) == 1
+    assert saved["rhythm_edits"]["shift_beats"] == 1
+
+
+async def test_free_user_may_redetect(make_api, monkeypatch):
+    from src.api.routers import charts as charts_router
+
+    monkeypatch.setattr(charts_router, "build_analyzers", lambda: (_FakeRedetectAnalyzer(), None))
+    api = await make_api()
+    headers, owner = await signup(api)
+    chart = await add_chart(api, owner)
+    _write_stored_wav(api, chart)
+
+    r = await api.client.post(f"{url(chart)}/redetect", headers=headers)
+    assert r.status_code == 200
+    assert r.json()["metadata"]["rhythm"]["status"] == "detected"
+
+
+async def test_redetect_no_wav_is_404(make_api, monkeypatch):
+    from src.api.routers import charts as charts_router
+
+    monkeypatch.setattr(charts_router, "build_analyzers", lambda: (_FakeRedetectAnalyzer(), None))
+    api = await make_api()
+    headers, owner = await signup(api)
+    chart = await add_chart(api, owner)
+
+    r = await api.client.post(f"{url(chart)}/redetect", headers=headers)
+    assert r.status_code == 404
+
+
+async def test_redetect_no_analyzer_is_503(make_api, monkeypatch):
+    from src.api.routers import charts as charts_router
+
+    monkeypatch.setattr(charts_router, "build_analyzers", lambda: (None, None))
+    api = await make_api()
+    headers, owner = await signup(api)
+    chart = await add_chart(api, owner)
+    _write_stored_wav(api, chart)
+
+    r = await api.client.post(f"{url(chart)}/redetect", headers=headers)
+    assert r.status_code == 503
+    assert r.json()["code"] == "rhythm_unavailable"

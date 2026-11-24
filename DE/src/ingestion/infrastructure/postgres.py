@@ -14,12 +14,15 @@ from src.analysis_contract.models import (
     JobError,
     JobStage,
     JobState,
+    RhythmAnalysis,
     RhythmEdits,
+    SongSection,
     SourceKind,
 )
 from src.ingestion.domain.job import Job
 from src.ingestion.domain.ports import ChartSummary
 from src.persistence.tables import analyses, charts, jobs, source_fingerprints
+from src.rhythm.analyzer import legacy_beat_grid
 
 _FINAL = (JobState.DONE.value, JobState.FAILED.value)
 _UNFINISHED = (JobState.QUEUED.value, JobState.PROCESSING.value)
@@ -160,6 +163,7 @@ class PgChartRepository:
                 c.source["playback"]["kind"].astext.label("playback_kind"),
                 cast(c.metadata["duration_ms"].astext, Integer).label("duration_ms"),
                 cast(c.metadata["beat_grid"]["tempo_bpm"].astext, Float).label("tempo_bpm"),
+                c.metadata["rhythm"]["status"].astext.label("rhythm_status"),
                 (c.metadata["key"]["tonic"].astext + " " + c.metadata["key"]["mode"].astext).label(
                     "key"
                 ),
@@ -183,7 +187,7 @@ class PgChartRepository:
                 source_kind=SourceKind(r.source_kind),
                 playback_kind=r.playback_kind,
                 duration_ms=r.duration_ms,
-                tempo_bpm=r.tempo_bpm,
+                tempo_bpm=None if r.rhythm_status == "unknown" else r.tempo_bpm,
                 key=r.key,
                 is_customized=r.is_customized,
                 version=r.version,
@@ -234,6 +238,43 @@ class PgChartRepository:
                 rhythm_edits=_rhythm_json(edits),
                 is_customized=or_(func.jsonb_array_length(c.overrides) > 0, edits is not None),
                 version=expected_version + 1,
+                updated_at=now,
+            )
+            .returning(c.id)
+        )
+        async with self._engine.begin() as conn:
+            swapped = (await conn.execute(stmt)).first()
+        return await self.get(chart_id, owner_id) if swapped else None
+
+    async def replace_analysis_rhythm(
+        self,
+        chart_id: UUID,
+        owner_id: UUID,
+        *,
+        rhythm: RhythmAnalysis,
+        sections: tuple[SongSection, ...],
+        model_version: str,
+        now: datetime,
+    ) -> Chart | None:
+        current = await self.get(chart_id, owner_id)
+        if current is None:
+            return None
+        grid = legacy_beat_grid(rhythm) or current.metadata.beat_grid
+        metadata = current.metadata.model_copy(
+            update={
+                "beat_grid": grid,
+                "rhythm": rhythm,
+                "sections": sections,
+                "model_version": model_version,
+            }
+        )
+        c = charts.c
+        stmt = (
+            update(charts)
+            .where(c.id == chart_id, c.owner_id == owner_id)
+            .values(
+                metadata=metadata.model_dump(mode="json"),
+                version=c.version + 1,
                 updated_at=now,
             )
             .returning(c.id)

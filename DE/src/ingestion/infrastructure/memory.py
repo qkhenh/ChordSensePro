@@ -4,15 +4,29 @@ from dataclasses import replace
 from datetime import datetime
 from uuid import UUID
 
-from src.analysis_contract.models import AnalysisResult, Chart, EventOverride, JobState, RhythmEdits
+from src.analysis_contract.models import (
+    AnalysisResult,
+    Chart,
+    EventOverride,
+    JobState,
+    RhythmAnalysis,
+    RhythmEdits,
+    SongSection,
+)
 from src.ingestion.domain.job import Job
 from src.ingestion.domain.ports import ChartSummary
+from src.rhythm.analyzer import legacy_beat_grid
 
 _FINAL = (JobState.DONE, JobState.FAILED)
 
 
 def _summary(chart: Chart) -> ChartSummary:
     meta = chart.metadata
+    tempo_bpm = (
+        None
+        if meta.rhythm is not None and meta.rhythm.status == "unknown"
+        else meta.beat_grid.tempo_bpm
+    )
     return ChartSummary(
         id=chart.id,
         title=chart.title,
@@ -20,7 +34,7 @@ def _summary(chart: Chart) -> ChartSummary:
         source_kind=chart.source.kind,
         playback_kind=chart.source.playback.kind,
         duration_ms=meta.duration_ms,
-        tempo_bpm=meta.beat_grid.tempo_bpm,
+        tempo_bpm=tempo_bpm,
         key=f"{meta.key.tonic.value} {meta.key.mode}",
         is_customized=chart.is_customized,
         version=chart.version,
@@ -106,6 +120,38 @@ class InMemoryChartRepository:
             update={
                 "rhythm_edits": edits,
                 "is_customized": bool(chart.overrides) or edits is not None,
+                "version": chart.version + 1,
+                "updated_at": now,
+            }
+        )
+        self._charts[chart_id] = updated
+        return updated
+
+    async def replace_analysis_rhythm(
+        self,
+        chart_id: UUID,
+        owner_id: UUID,
+        *,
+        rhythm: RhythmAnalysis,
+        sections: tuple[SongSection, ...],
+        model_version: str,
+        now: datetime,
+    ) -> Chart | None:
+        chart = await self.get(chart_id, owner_id)
+        if chart is None:
+            return None
+        grid = legacy_beat_grid(rhythm) or chart.metadata.beat_grid
+        metadata = chart.metadata.model_copy(
+            update={
+                "beat_grid": grid,
+                "rhythm": rhythm,
+                "sections": sections,
+                "model_version": model_version,
+            }
+        )
+        updated = chart.model_copy(
+            update={
+                "metadata": metadata,
                 "version": chart.version + 1,
                 "updated_at": now,
             }

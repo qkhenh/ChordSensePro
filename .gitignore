@@ -57,3 +57,6 @@ Thumbs.db
 
 .tmp/
 /HANDOVER_STATE.md
+
+# Local model evaluation (friend's ONNX model + test audio) — never commit
+/Test/

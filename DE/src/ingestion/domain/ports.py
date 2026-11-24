@@ -14,7 +14,9 @@ from src.analysis_contract.models import (
     EventOverride,
     JobProgress,
     PlaybackSource,
+    RhythmAnalysis,
     RhythmEdits,
+    SongSection,
     SourceKind,
 )
 from src.ingestion.domain.job import Job
@@ -46,7 +48,7 @@ class ChartSummary:
     source_kind: SourceKind
     playback_kind: str
     duration_ms: int
-    tempo_bpm: float
+    tempo_bpm: float | None
     key: str
     is_customized: bool
     version: int
@@ -95,6 +97,20 @@ class ChartRepository(Protocol):
 
         Chord and rhythm saves share ``version``. Same None contract as ``replace_overrides``.
         """
+        ...
+
+    async def replace_analysis_rhythm(
+        self,
+        chart_id: UUID,
+        owner_id: UUID,
+        *,
+        rhythm: RhythmAnalysis,
+        sections: tuple[SongSection, ...],
+        model_version: str,
+        now: datetime,
+    ) -> Chart | None:
+        """Replace the AI rhythm and sections on an existing chart, bumping ``version`` and
+        ``updated_at`` while keeping ``overrides`` and ``rhythm_edits``."""
         ...
 
 
