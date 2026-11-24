@@ -11,6 +11,7 @@ __pycache__/
 venv/
 env/
 *.onnx
+*.onnx.data
 *.pt
 *.pth
 *.bin
@@ -20,6 +21,11 @@ runs/
 checkpoints/
 outputs/
 .cache/
+.pytest_cache/
+
+# AI results (models too large for git — use Google Drive / DVC)
+AI/results/
+AI/songs/
 
 # LaTeX
 *.aux
@@ -60,3 +66,10 @@ Thumbs.db
 
 # Local model evaluation (friend's ONNX model + test audio) — never commit
 /Test/
+
+# Personal / local-only material (friend's); the report, notes and diagrams stay tracked
+paper/
+
+# Local model weights and AI venv
+/model/
+AI/.venv/
