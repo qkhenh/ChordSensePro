@@ -20,6 +20,12 @@ audio = [
     "yt-dlp>=2024.11.18",
     "demucs>=4.0.0",
 ]
+# Link downloads: yt-dlp needs a JavaScript runtime (deno binary from PyPI) plus yt-dlp-ejs for YouTube.
+media = [
+    "yt-dlp>=2024.11.18",
+    "yt-dlp-ejs>=0.3.0",
+    "deno>=2.0.0",
+]
 beats = [
     "librosa>=0.10.2",
     "soundfile>=0.12.1",
@@ -133,6 +139,7 @@ extend-immutable-calls = ["fastapi.Depends"]
 markers = [
     "integration: needs PostgreSQL (skipped without TEST_DATABASE_URL)",
     "redis: needs Redis (skipped without TEST_REDIS_URL)",
+    "network: downloads from the public internet (skipped without RUN_NETWORK_TESTS=1)",
 ]
 asyncio_mode = "auto"
 testpaths = ["tests"]

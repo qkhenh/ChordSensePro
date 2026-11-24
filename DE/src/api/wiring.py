@@ -17,11 +17,12 @@ from src.identity.infrastructure.postgres import PgUsageRepository, PgUserReposi
 from src.identity.settings import AuthSettings
 from src.ingestion.application.demo import DemoCatalog, wav_duration_ms
 from src.ingestion.application.executor import JobExecutor
+from src.ingestion.application.fetcher import SafeFetcher
 from src.ingestion.application.submission import SubmissionService
 from src.ingestion.infrastructure.ai_engine import HttpAnalysisEngine
 from src.ingestion.infrastructure.events import InMemoryJobEvents
 from src.ingestion.infrastructure.ffmpeg import FfmpegNormalizer
-from src.ingestion.infrastructure.media import FakeMediaResolver
+from src.ingestion.infrastructure.media import FakeMediaResolver, RealMediaResolver, YtDlpClient
 from src.ingestion.infrastructure.mock_engine import MockAnalysisEngine
 from src.ingestion.infrastructure.postgres import (
     PgAnalysisCache,
@@ -110,14 +111,22 @@ def build_ingestion(
         timeout_errors = (TimeoutError, SoftTimeLimitExceeded)
     else:
         events = InMemoryJobEvents()
+    resolver = (
+        RealMediaResolver(
+            SafeFetcher(max_bytes=settings.max_upload_bytes),
+            max_duration_ms=settings.max_duration_ms,
+            ytdlp=YtDlpClient(max_bytes=settings.max_upload_bytes),
+        )
+        if settings.media_resolver == "real"
+        else FakeMediaResolver(None)
+    )
     executor = JobExecutor(
         jobs=jobs,
         charts=charts,
         cache=cache,
         engine=analysis,
         normalizer=normalizer,
-        # Both "real" and "fake" use the fake resolver until RealMediaResolver lands (Task 9).
-        resolver=FakeMediaResolver(None),
+        resolver=resolver,
         quota=container.quota,
         events=events,
         settings=settings,
