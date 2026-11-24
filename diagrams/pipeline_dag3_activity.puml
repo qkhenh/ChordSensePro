@@ -23,8 +23,8 @@ start
 :aggregate_attempts: read today's chord_attempts\nand compute accuracy per (user, chord);
 note right: chord_attempts (PostgreSQL)
 :rolling_accuracy: average today's accuracy with\nthe two previous days of the same (user, chord);
-while (Another (user, chord) row?) is ([yes])
+while () is ([(user, chord) row left])
   :update_mastery: recompute the mastery level\nand upsert user_chord_mastery;
-endwhile ([no])
+endwhile ([all rows done])
 stop
 @enduml

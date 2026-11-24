@@ -1,6 +1,9 @@
 @startuml activity_diagram
-' UML 2.5 activity diagram — Learning Flow: ingest a song, practise it, correct a chord.
-' Partitions (swimlanes) follow the real components of the build of 2026-11-25.
+' UML 2.5 activity diagram — Learning Flow: analyze a song, practice it, correct a chord.
+' Business-level view (Ambler / Microsoft activity diagram guidelines): three swimlanes
+' (fewer than five), start at the top left, decision diamonds without text, every flow
+' leaving a decision guarded with a complete, non-overlapping set of guards, each fork
+' paired with a join. Technical steps of the analysis are in the sequence diagram.
 skinparam dpi 200
 skinparam shadowing false
 skinparam defaultFontName Helvetica
@@ -18,79 +21,65 @@ skinparam swimlane {
 
 |Musician|
 start
-:Choose a source\n(file, link or demo track);
+:Choose a song\n(file, link or demo);
 
-|Web Client|
-:Check file type and size;
-if (Source acceptable?) then ([no])
+|Web Application|
+:Check the file type and size;
+if () then ([not accepted])
   :Show the reason;
   stop
-else ([yes])
+else ([accepted])
 endif
-:Submit the source;
+:Send the analysis request;
 
-|API Server|
-:Validate source, apply SSRF guard\nand consume one daily analysis;
-if (Request accepted?) then ([no: 413 / 415 / 422 / 429])
-  |Web Client|
-  :Show the error\n(quota reset time or reason);
+|Server|
+:Check the daily quota\nand the source;
+if () then ([refused])
+  |Web Application|
+  :Show the refusal\nand the quota reset time;
   stop
-else ([yes])
-  |API Server|
-  :Create job (queued)\nand answer 202 with job ID;
+else ([accepted])
+  |Server|
+  :Create the analysis job;
 endif
 
 fork
-  |Web Client|
-  :Follow job progress\n(WebSocket, polling every 2 s as fallback);
+  |Web Application|
+  :Show the analysis progress;
 fork again
-  |Job Executor|
-  if (Source is a link?) then ([yes])
-    :Resolve and download audio\n(yt-dlp or SSRF-safe fetcher);
-  else ([no])
-  endif
-  :Normalize to canonical WAV\n(ffmpeg) and hash content;
-  if (Result cached for this hash\nand model version?) then ([yes])
-    :Reuse cached result\nand refund the analysis;
-  else ([no])
-    :Detect beats, bar lines and meter\n(Beat This! + rhythm decoder);
-    |AI Model Service|
-    :Recognize chord segments\n(POST /predict, model v5.1);
-    |Job Executor|
-    :Snap chords to beats\nand estimate the key;
-  endif
-  if (Analysis succeeded\nwithin the deadline?) then ([no])
-    :Mark job failed\nand refund the analysis;
-  else ([yes])
-    :Store chart and cached result;\nkeep WAV for playback;
-    :Mark job done;
+  |Server|
+  :Analyze the song\n(chords, beats, key);
+  if () then ([failed])
+    :Refund the analysis;
+  else ([succeeded])
+    :Save the chart\nto the library;
   endif
 end fork
 
-|Web Client|
-if (Job done?) then ([no])
-  :Show the error and suggest\nanother source;
+|Web Application|
+if () then ([job failed])
+  :Show the error;
   stop
-else ([yes])
+else ([job done])
 endif
-:Open Practice Workspace:\ngrid, waveform, Roman numerals;
+:Open the Practice Workspace;
 
 |Musician|
-while (Keep practising?) is ([yes])
-  :Play, loop a section,\nuse the metronome;
-  if (A chord is wrong?) then ([yes])
-    :Edit the chord;
-    |Web Client|
-    :Apply override and\nrecompute Roman numeral;
-    if (Paid user?) then ([no])
-      :Keep override on this device\n(IndexedDB);
-    else ([yes])
-      |API Server|
-      :Save override layer\nif base version matches;
+while () is ([continue practicing])
+  :Play and loop a section;
+  if () then ([a chord is wrong])
+    :Correct the chord;
+    |Web Application|
+    :Show the corrected chord;
+    if () then ([Free User])
+      :Keep the correction\non this device;
+    else ([Paid User])
+      |Server|
+      :Save the correction\nto the account;
     endif
-  else ([no])
+  else ([chords are right])
   endif
   |Musician|
-endwhile ([no])
+endwhile ([finished])
 stop
 @enduml

@@ -1,55 +1,49 @@
 % UML 2.5 use case diagram (2 of 2) — Education package and administration. Build of 2026-11-25.
-% All use cases of this diagram are planned. UC-04 is repeated only as the target of the
-% <<include>> from UC-10; it is specified in diagram 1.
-% Grid: use cases x=5.4, included use case x=12.4, actors x=0 (general actors x=-3.0),
-% secondary actors x=16.4; rows 1.7 cm apart.
-\documentclass[tikz, border=4mm]{standalone}
+% Every use case here is «planned». UC-04 is repeated only as the use case included by UC-10
+% (it is specified in diagram 1); the included use case sits to the right of its base.
+% Grid (cm): general actors x=-1.5, specialised actors x=0.3 below them; use cases x=5.0,
+% included use case x=11.0; rows 1.3 cm apart, one group per actor.
+\documentclass[tikz, border=3mm]{standalone}
 \input{uml-usecase-style.tex}
-
 \newcommand{\pl}{{\scriptsize\itshape\guillemotleft planned\guillemotright}\\}
 
 \begin{document}
 \begin{tikzpicture}
 
-% ---------------- use cases ----------------
-\node[planned] (UC08) at (5.4,  0.0) {\pl UC-08 Create Class and\\Enroll Students};
-\node[planned] (UC09) at (5.4, -1.7) {\pl UC-09 Publish Repertoire and\\Annotate Master Chart};
-\node[planned] (UC11) at (5.4, -3.4) {\pl UC-11 Monitor Practice\\Telemetry};
-\node[planned] (UC10) at (5.4, -5.4) {\pl UC-10 Join Class and Practice\\Assigned Repertoire};
-\node[planned] (UC12) at (5.4, -7.4) {\pl UC-12 Monitor Revenue\\and Usage};
-\node[planned] (UC13) at (5.4, -9.1) {\pl UC-13 Configure\\Subscription Policy};
-\node[planned] (UC14) at (5.4,-10.8) {\pl UC-14 Handle Feedback and\\Flag AI Quality};
-\node[planned] (UC15) at (5.4,-12.8) {\pl UC-15 Monitor\\Infrastructure};
-\node[planned] (UC16) at (5.4,-14.5) {\pl UC-16 Protect Gateway and\\Review Audit Logs};
-\node[planned] (UC17) at (5.4,-16.2) {\pl UC-17 Deploy or Roll Back\\AI Model};
+% ---------------- use cases, grouped by actor ----------------
+\node[planned] (UC08) at (5.0,  0.00) {\pl UC-08 Create a Class\\and Enroll Students};
+\node[planned] (UC09) at (5.0, -1.30) {\pl UC-09 Publish Repertoire and\\Annotate the Master Chart};
+\node[planned] (UC11) at (5.0, -2.60) {\pl UC-11 Monitor\\Practice Telemetry};
+\node[planned] (UC10) at (5.0, -4.00) {\pl UC-10 Join a Class and Practice\\the Assigned Repertoire};
+\node[uc]      (UC04) at (11.0,-4.00) {UC-04 Practice\\a Song};
 
-\node[uc]      (UC04) at (12.4,-5.4) {UC-04 A/B Loop and\\Practice Tools};
+\node[planned] (UC12) at (5.0, -5.70) {\pl UC-12 Monitor Revenue\\and Product Usage};
+\node[planned] (UC13) at (5.0, -7.00) {\pl UC-13 Configure the\\Subscription Policy};
+\node[planned] (UC14) at (5.0, -8.30) {\pl UC-14 Handle Feedback\\and Flag AI Quality};
+\node[planned] (UC15) at (5.0, -9.90) {\pl UC-15 Monitor Infrastructure\\and Compute Resources};
+\node[planned] (UC16) at (5.0,-11.20) {\pl UC-16 Protect the Gateway\\and Review Audit Logs};
+\node[planned] (UC17) at (5.0,-12.50) {\pl UC-17 Deploy or Roll Back\\an AI Model};
 
 % ---------------- system boundary ----------------
 \begin{scope}[on background layer]
-  \node[boundary, fit=(UC08)(UC17)(UC04), inner xsep=6mm, inner ysep=5mm,
-        label={[anchor=north, font=\sffamily\bfseries]north:ChordSense Pro}] (SYS) {};
+  \node[boundary, fit=(UC08)(UC17)(UC04), inner xsep=4mm, inner ysep=5mm,
+        label={[anchor=north, font=\sffamily\bfseries\footnotesize]north:ChordSense Pro}] (SYS) {};
 \end{scope}
 
-% ---------------- actors ----------------
-\actor{Teacher}{(0,-1.7)}{Teacher}{}
-\actor{Student}{(0,-5.4)}{Student}{}
-\actor{PM}{(0,-9.1)}{Music Platform\\Manager}{}
-\actor{IT}{(0,-14.5)}{IT\\Administrator}{}
+% ---------------- actors: each specialised actor below and to the right of its parent ----
+\actor{Paid}{(-1.5, 0.20)}{Paid User (Pro)}
+\actor{Teacher}{(0.3,-1.30)}{Teacher}
+\actor{Student}{(0.3,-4.00)}{Student}
+\actor{Reg}{(-1.5,-5.60)}{Registered User}
+\actor{PM}{(0.3,-7.00)}{Music Platform\\Manager}
+\actor{IT}{(0.3,-11.20)}{IT Administrator}
 
-\actor{Paid}{(-3.0,-3.55)}{Paid User\\(Pro)}{}
-\actor{Reg}{(-3.0,-11.8)}{Registered\\User}{}
+\draw[gen] (Teacher.west) -- (Paid-label.south);
+\draw[gen] (Student.west) -- (Paid-label.south);
+\draw[gen] (PM.west) -- (Reg-label.south);
+\draw[gen] (IT.west) -- (Reg-label.south);
 
-\actor{Mail}{(16.4, 0.0)}{E-mail Service}{system}
-\actor{AIS}{(16.4,-16.2)}{AI Model Service}{system}
-
-% ---------------- generalization (specific -> general) ----------------
-\draw[gen] (Teacher.west) -- (Paid.east);
-\draw[gen] (Student.west) -- (Paid.east);
-\draw[gen] (PM.west) -- (Reg.east);
-\draw[gen] (IT.west) -- (Reg.east);
-
-% ---------------- associations ----------------
+% ---------------- associations (no arrowheads) ----------------
 \draw[assoc] (Teacher.east) -- (UC08.west);
 \draw[assoc] (Teacher.east) -- (UC09.west);
 \draw[assoc] (Teacher.east) -- (UC11.west);
@@ -61,11 +55,8 @@
 \draw[assoc] (IT.east) -- (UC16.west);
 \draw[assoc] (IT.east) -- (UC17.west);
 
-\draw[assoc] (UC08.east) -- (Mail.west);
-\draw[assoc] (UC17.east) -- (AIS.west);
-
-% ---------------- include (base -> included) ----------------
-\draw[dep] (UC10.east) -- node[deplabel, above=0.5mm] {\guillemotleft include\guillemotright} (UC04.west);
+% ---------------- «include»: from the base use case to the included use case ----------------
+\draw[dep] (UC10.east) -- node[deplabel, above=0.4mm] {\guillemotleft include\guillemotright} (UC04.west);
 
 \end{tikzpicture}
 \end{document}

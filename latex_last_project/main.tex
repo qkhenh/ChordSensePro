@@ -1306,7 +1306,7 @@ Chapter~4 described the business problems that ChordSense Pro addresses, defined
 
 \subsubsection{Business Process Modeling}
 
-The primary business process in ChordSense Pro is the \textbf{Learning Flow}: a user imports a song, receives an AI-generated chord analysis, and then practices with the interactive workspace tools. The Activity Diagram in Figure~\ref{fig:activity-diagram} models this flow with one partition per participant of the current build (the musician, the web client, the API server, the Job Executor and the AI Model Service): source validation and quota, the asynchronous analysis running in parallel with progress reporting (fork and join), the cache shortcut, failure with refund, and the practice loop in which a corrected chord is saved to the account for a Paid user or kept on the device for a Free user.
+The primary business process in ChordSense Pro is the \textbf{Learning Flow}: a user imports a song, receives an AI-generated chord analysis, and then practices with the interactive workspace tools. The Activity Diagram in Figure~\ref{fig:activity-diagram} models this flow at the business level with three swimlanes: the Musician, the Web Application and the Server. It shows the checks before an analysis starts, the analysis running in parallel with the progress shown to the musician (fork and join), the refund when an analysis fails, and the practice loop in which a corrected chord is kept on the device for a Free User or saved to the account for a Paid User. The diagram follows the usual activity diagram conventions: one initial node at the top left, decision diamonds without text, every flow leaving a decision guarded by a complete and non-overlapping set of guards, merges where alternative flows meet, each fork paired with a join, and fewer than five swimlanes. The technical steps of the analysis are shown in the sequence diagram (Figure~\ref{fig:sequence-diagram}).
 
 \begin{figure}[H]
     \centering
@@ -1357,23 +1357,25 @@ The system has twenty-one use cases (UC-00 to UC-20), grouped as follows: core l
     \endhead
     \bottomrule
     \endlastfoot
-    UC-00 & Register & Partial & E-mail and password; no Google sign-up \\
-    UC-01 & Login & Partial & JWT access and rotating refresh tokens, logout; no Google, no lock-out, one Workspace for all roles \\
-    UC-02 & Ingest audio and analyze & Partial & Upload, link (yt-dlp, SSRF-safe fetcher), demo tracks; chord model v5.1, Beat This!; no recording \\
-    UC-03 & Web MIDI input & Planned & --- \\
-    UC-04 & A/B loop and practice tools & Partial & Grid, waveform, A--B loop, speed for Pro; no saved loops \\
-    UC-05 & Edit Marker & Partial & Equivalents, pickers, typed symbols, Reset to AI, versioned cloud saves; no fork \\
-    UC-06 & Microphone practice & Planned & --- \\
-    UC-07 & Playlist and library & Partial & Library list; no playlists \\
+    UC-00 & Register an Account & Partial & E-mail and password; no Google sign-up \\
+    UC-01 & Log In & Partial & JWT access and rotating refresh tokens, logout; no Google, no lock-out, one Workspace for all roles \\
+    UC-02 & Analyze a Song & Partial & Upload, link (yt-dlp, SSRF-safe fetcher), demo tracks; chord model v5.1, Beat This!; no recording \\
+    UC-03 & Detect Chords from a MIDI Instrument & Planned & --- \\
+    UC-04 & Practice a Song & Partial & Grid, waveform, A--B loop, speed for Pro; no saved loops \\
+    UC-05 & Edit a Chord & Partial & Equivalents, pickers, typed symbols, Reset to AI, versioned cloud saves; no fork \\
+    UC-06 & Practice with the Microphone & Planned & --- \\
+    UC-07 & Manage the Library and Playlists & Partial & Library list; no playlists \\
     UC-08--11 & Education package & Planned & Roles exist (Pro entitlements) \\
     UC-12--14 & Music Platform Manager & Planned & Role exists; static quota policy \\
     UC-15--17 & IT Administrator & Planned & Role exists \\
-    UC-18 & Metronome and rhythm engine & Partial & Manual and Song Sync modes, Tap, subdivisions, Count-in, calibration; no standalone page \\
-    UC-19 & Report chord error and feedback & Planned & --- \\
-    UC-20 & Correct the detected rhythm and sections & Implemented & Meter alternatives, bar and section edits, re-detection, background sections \\
+    UC-18 & Use the Metronome & Partial & Manual and Song Sync modes, Tap, subdivisions, Count-in, calibration; no standalone page \\
+    UC-19 & Report a Chord Error and Send Feedback & Planned & --- \\
+    UC-20 & Correct the Rhythm and Song Sections & Implemented & Meter alternatives, bar and section edits, re-detection, background sections \\
 \end{longtable}
 
-The use cases are drawn in two diagrams, one per group of actors. Figure~\ref{fig:usecase-diagram} covers learning and practice: a Paid User is a specialised Free User (UML generalization) and therefore takes part in every use case of the Free User, and chord editing, the metronome and rhythm correction extend the practice workspace (UC-04) at named extension points. Figure~\ref{fig:usecase-admin-diagram} covers the Education package and the two administrative roles; Teacher and Student specialise the Paid User, Music Platform Manager and IT Administrator specialise the Registered User, and UC-04 appears again only as the use case included by UC-10. Extending use cases (UC-05, UC-18, UC-20, UC-19) have no association of their own: they are reached from the base use case they extend.
+The use cases are drawn in two diagrams, one per group of actors, following common use case diagram conventions: actors are roles of people who use the system, drawn outside the system boundary, with the primary actors at the top left and a specialised actor below the actor it specialises; use cases are named with a strong verb and stacked in the order they happen; an extending use case is placed below the use case it extends and an included use case to the right of the use case that includes it; associations carry no arrowheads. The chord recognition model is a component of ChordSense Pro itself, and the streaming platforms and MIDI instruments are only channels through which the musician's songs and notes arrive; none of them has goals of its own in the system, so none is drawn as an actor (they appear in the deployment diagram, Figure~\ref{fig:architecture}).
+
+Figure~\ref{fig:usecase-diagram} covers learning and practice: a Paid User is a specialised Free User (UML generalization) and therefore takes part in every use case of the Free User, and chord editing, the metronome and rhythm correction extend UC-04 Practice a Song. Figure~\ref{fig:usecase-admin-diagram} covers the Education package and the two administrative roles; Teacher and Student specialise the Paid User, Music Platform Manager and IT Administrator specialise the Registered User, and UC-04 appears again only as the use case included by UC-10. Extending use cases (UC-05, UC-18, UC-20, UC-19) have no association of their own: they are reached from the base use case they extend.
 
 \begin{figure}[H]
     \centering
@@ -1395,11 +1397,11 @@ The use cases are drawn in two diagrams, one per group of actors. Figure~\ref{fi
 \setlength{\ucLeft}{28mm}
 
 \vspace{0.5em}
-\noindent\textbf{1/ UC-00: Register}
+\noindent\textbf{1/ UC-00: Register an Account}
 
 \begin{longtable}{|>{\bfseries}p{\ucLeft}|p{\dimexpr\linewidth-\ucLeft-2\tabcolsep-2\arrayrulewidth}|}
 \hline
-Name & Register \\ \hline
+Name & Register an Account \\ \hline
 ID & UC-00 \\ \hline
 Status & \textbf{Partial} --- e-mail and password sign-up is implemented; sign-up with Google (AF1) is planned. \\ \hline
 Actor & Primary: Guest \\ \hline
@@ -1444,15 +1446,15 @@ Exception Flow &
     \item The client shows each message next to its field
 \end{enumerate}
 \\ \hline
-\caption{UC\_00: Register}\label{tab:uc00}
+\caption{UC\_00: Register an Account}\label{tab:uc00}
 \end{longtable}
 
 \vspace{0.5em}
-\noindent\textbf{2/ UC-01: Login}
+\noindent\textbf{2/ UC-01: Log In}
 
 \begin{longtable}{|>{\bfseries}p{\ucLeft}|p{\dimexpr\linewidth-\ucLeft-2\tabcolsep-2\arrayrulewidth}|}
 \hline
-Name & Login \\ \hline
+Name & Log In \\ \hline
 ID & UC-01 \\ \hline
 Status & \textbf{Partial} --- e-mail/password login, token refresh and logout are implemented for every role; role-specific consoles, Google login and account lock-out are planned. \\ \hline
 Actor & Primary: every registered user (Free User, Paid User, Teacher, Student, Expert, Music Platform Manager, IT Administrator) \\ \hline
@@ -1507,18 +1509,18 @@ Exception Flow &
     \item Locking the account after 5 failed attempts is not implemented yet
 \end{enumerate}
 \\ \hline
-\caption{UC\_01: Login}\label{tab:uc01_login}
+\caption{UC\_01: Log In}\label{tab:uc01_login}
 \end{longtable}
 
 \vspace{0.5em}
-\noindent\textbf{3/ UC-02: Ingest Audio from Multiple Sources and Analyze}
+\noindent\textbf{3/ UC-02: Analyze a Song}
 
 \begin{longtable}{|>{\bfseries}p{\ucLeft}|p{\dimexpr\linewidth-\ucLeft-2\tabcolsep-2\arrayrulewidth}|}
 \hline
-Name & Ingest Audio from Multiple Sources and Analyze \\ \hline
+Name & Analyze a Song \\ \hline
 ID & UC-02 \\ \hline
 Status & \textbf{Partial} --- file upload, external link (YouTube, SoundCloud, direct URL) and built-in demo tracks are implemented with the real chord model; microphone recording and the Education pooled quota are planned. \\ \hline
-Actor & Primary: Free User, Paid User (Pro); Teacher and Student seats have the same entitlements. Secondary: AI Model Service (chord model v5.1), Media Platform (YouTube, SoundCloud, any public audio host) \\ \hline
+Actor & Primary: Free User, Paid User (Pro); Teacher and Student seats have the same entitlements \\ \hline
 Description & The user adds a song from a file, a link or a demo track. The server answers at once with a job ID and analyses the song asynchronously: the audio is normalised, chords come from the AI Model Service, beats, bar lines and meter from the Beat This! model and the rhythm decoder, and the key is estimated from the chords. Progress is pushed over WebSocket. On the development CPU the analysis takes about 0.45 seconds per second of audio (128.5 seconds for a 267-second song), so the earlier 90-second target is not met without a GPU. (HOTL) \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -1583,18 +1585,18 @@ Exception Flow &
     \item The job fails with \texttt{ai\_failure} (retryable) and the analysis is refunded
 \end{enumerate}
 \\ \hline
-\caption{UC\_02: Ingest Audio from Multiple Sources and Analyze}\label{tab:uc02}
+\caption{UC\_02: Analyze a Song}\label{tab:uc02}
 \end{longtable}
 
 \vspace{0.5em}
-\noindent\textbf{4/ UC-03: Connect MIDI Instrument and Detect Chords in Real Time (Web MIDI)}
+\noindent\textbf{4/ UC-03: Detect Chords from a MIDI Instrument}
 
 \begin{longtable}{|>{\bfseries}p{\ucLeft}|p{\dimexpr\linewidth-\ucLeft-2\tabcolsep-2\arrayrulewidth}|}
 \hline
-Name & Connect MIDI Instrument and Detect Chords in Real Time (Web MIDI) \\ \hline
+Name & Detect Chords from a MIDI Instrument \\ \hline
 ID & UC-03 \\ \hline
 Status & \textbf{Planned} --- Web MIDI input is specified for a later release; no code exists yet. \\ \hline
-Actor & Primary: Paid User (Pro). Secondary: MIDI Device (Digital Piano / MIDI Keyboard), Web MIDI API (browser) \\ \hline
+Actor & Primary: Paid User (Pro) \\ \hline
 Description & A Paid user connects a Digital Piano or MIDI keyboard (USB or Bluetooth) and grants the browser access through the Web MIDI API. The Client-Side Harmonic Engine listens to \texttt{noteOn} and \texttt{noteOff} messages, keeps the set of sounding notes, and infers the chord from its pitch-class structure in real time. Everything runs locally in the browser: there is zero network latency and no AI audio inference. The Free plan does not include this feature; a Free User who opens the MIDI tab sees an upgrade prompt. (HITL) \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -1647,15 +1649,15 @@ Exception Flow &
     \item System blocks the action on the client and shows the Pro upgrade prompt; the server would also deny any MIDI session save (HTTP~403)
 \end{enumerate}
 \\ \hline
-\caption{UC\_03: Connect MIDI Instrument and Detect Chords in Real Time (Web MIDI)}\label{tab:uc03}
+\caption{UC\_03: Detect Chords from a MIDI Instrument}\label{tab:uc03}
 \end{longtable}
 
 \vspace{0.5em}
-\noindent\textbf{5/ UC-04: A/B Loop and Practice Tools}
+\noindent\textbf{5/ UC-04: Practice a Song}
 
 \begin{longtable}{|>{\bfseries}p{\ucLeft}|p{\dimexpr\linewidth-\ucLeft-2\tabcolsep-2\arrayrulewidth}|}
 \hline
-Name & A/B Loop and Practice Tools \\ \hline
+Name & Practice a Song \\ \hline
 ID & UC-04 \\ \hline
 Status & \textbf{Partial} --- playback, the bar grid, the A--B loop, speed control and the Free/Pro gating are implemented; saved loop regions and opening the Chord Dictionary from a chord are planned. \\ \hline
 Actor & Primary: Free User (loop at normal speed), Paid User (Pro); Teacher and Student seats have the same entitlements \\ \hline
@@ -1707,15 +1709,15 @@ Exception Flow &
     \item System requests a new ticket and resumes from the same position; after a second failure it offers ``Retry''
 \end{enumerate}
 \\ \hline
-\caption{UC\_04: A/B Loop and Practice Tools}\label{tab:uc04_loop}
+\caption{UC\_04: Practice a Song}\label{tab:uc04_loop}
 \end{longtable}
 
 \vspace{0.5em}
-\noindent\textbf{6/ UC-05: Edit Marker --- Advanced Chord Editing and Forking}
+\noindent\textbf{6/ UC-05: Edit a Chord}
 
 \begin{longtable}{|>{\bfseries}p{\ucLeft}|p{\dimexpr\linewidth-\ucLeft-2\tabcolsep-2\arrayrulewidth}|}
 \hline
-Name & Edit Marker --- Advanced Chord Editing and Forking \\ \hline
+Name & Edit a Chord \\ \hline
 ID & UC-05 \\ \hline
 Status & \textbf{Partial} --- equivalent names, chord pickers, typed symbols, Reset to AI, device storage for Free users and versioned cloud saves for Paid users are implemented; forking, the Custom Chord Creator, the personal chord palette and the Teacher master layer are planned. \\ \hline
 Actor & Primary: Free User, Paid User (Pro); Teacher and Student seats have the same entitlements \\ \hline
@@ -1767,15 +1769,15 @@ Exception Flow &
     \item The endpoint answers HTTP~403; the client never sends it because Free edits stay on the device
 \end{enumerate}
 \\ \hline
-\caption{UC\_05: Edit Marker --- Advanced Chord Editing and Forking}\label{tab:uc05}
+\caption{UC\_05: Edit a Chord}\label{tab:uc05}
 \end{longtable}
 
 \vspace{0.5em}
-\noindent\textbf{7/ UC-06: Real-Time Practice Mode (Microphone)}
+\noindent\textbf{7/ UC-06: Practice with the Microphone}
 
 \begin{longtable}{|>{\bfseries}p{\ucLeft}|p{\dimexpr\linewidth-\ucLeft-2\tabcolsep-2\arrayrulewidth}|}
 \hline
-Name & Real-Time Practice Mode (Microphone) \\ \hline
+Name & Practice with the Microphone \\ \hline
 ID & UC-06 \\ \hline
 Status & \textbf{Planned} --- the microphone practice mode is specified for a later release; no code exists yet. \\ \hline
 Actor & Primary: Paid User (Pro) \\ \hline
@@ -1806,15 +1808,15 @@ Exception Flow &
     \item System warns the user, lowers the analysis rate, or switches to the best-effort server path (\texttt{POST /api/v1/recognize}) with an on-screen note that feedback will be delayed
 \end{enumerate}
 \\ \hline
-\caption{UC\_06: Real-Time Practice Mode (Microphone)}\label{tab:uc06}
+\caption{UC\_06: Practice with the Microphone}\label{tab:uc06}
 \end{longtable}
 
 \vspace{0.5em}
-\noindent\textbf{8/ UC-07: Manage Playlist and Library}
+\noindent\textbf{8/ UC-07: Manage the Library and Playlists}
 
 \begin{longtable}{|>{\bfseries}p{\ucLeft}|p{\dimexpr\linewidth-\ucLeft-2\tabcolsep-2\arrayrulewidth}|}
 \hline
-Name & Manage Playlist and Library \\ \hline
+Name & Manage the Library and Playlists \\ \hline
 ID & UC-07 \\ \hline
 Status & \textbf{Partial} --- the personal library (list and open) is implemented; playlists are planned. \\ \hline
 Actor & Primary: Free User, Paid User (Pro); Teacher and Student seats have the same entitlements \\ \hline
@@ -1844,18 +1846,18 @@ Alternative Flow &
     \item Create, rename, reorder and delete playlists are not available in the current version
 \end{enumerate}
 \\ \hline
-\caption{UC\_07: Manage Playlist and Library}\label{tab:uc07}
+\caption{UC\_07: Manage the Library and Playlists}\label{tab:uc07}
 \end{longtable}
 
 \vspace{0.5em}
-\noindent\textbf{9/ UC-08: Teacher --- Create Class and Enroll Students}
+\noindent\textbf{9/ UC-08: Create a Class and Enroll Students}
 
 \begin{longtable}{|>{\bfseries}p{\ucLeft}|p{\dimexpr\linewidth-\ucLeft-2\tabcolsep-2\arrayrulewidth}|}
 \hline
-Name & Teacher --- Create Class and Enroll Students \\ \hline
+Name & Create a Class and Enroll Students \\ \hline
 ID & UC-08 \\ \hline
 Status & \textbf{Planned} --- the Education package is specified for a later release; no code exists yet. The Teacher and Student roles exist in the role model and currently receive the Pro entitlements. \\ \hline
-Actor & Primary: Teacher. Secondary: Student, E-mail Service \\ \hline
+Actor & Primary: Teacher. Secondary: Student \\ \hline
 Description & A Teacher with an active Education subscription creates a class and fills the Student Seats (15 to 50, within the plan limit) by e-mail invitation, Class Code, or CSV import. The Teacher is the Master Admin of the class. \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -1903,15 +1905,15 @@ Exception Flow &
     \item Teacher resends the invitation
 \end{enumerate}
 \\ \hline
-\caption{UC\_08: Teacher --- Create Class and Enroll Students}\label{tab:uc08_class}
+\caption{UC\_08: Create a Class and Enroll Students}\label{tab:uc08_class}
 \end{longtable}
 
 \vspace{0.5em}
-\noindent\textbf{10/ UC-09: Teacher --- Publish Shared Repertoire and Annotate Master Chart}
+\noindent\textbf{10/ UC-09: Publish Repertoire and Annotate the Master Chart}
 
 \begin{longtable}{|>{\bfseries}p{\ucLeft}|p{\dimexpr\linewidth-\ucLeft-2\tabcolsep-2\arrayrulewidth}|}
 \hline
-Name & Teacher --- Publish Shared Repertoire and Annotate Master Chart \\ \hline
+Name & Publish Repertoire and Annotate the Master Chart \\ \hline
 ID & UC-09 \\ \hline
 Status & \textbf{Planned} --- the Education package is specified for a later release; no code exists yet. The Teacher and Student roles exist in the role model and currently receive the Pro entitlements. \\ \hline
 Actor & Primary: Teacher. Secondary: Student (recipient) \\ \hline
@@ -1960,18 +1962,18 @@ Exception Flow &
     \item System shows the job status and keeps the item as a draft until it is done
 \end{enumerate}
 \\ \hline
-\caption{UC\_09: Teacher --- Publish Shared Repertoire and Annotate Master Chart}\label{tab:uc09_repertoire}
+\caption{UC\_09: Publish Repertoire and Annotate the Master Chart}\label{tab:uc09_repertoire}
 \end{longtable}
 
 \vspace{0.5em}
-\noindent\textbf{11/ UC-10: Student --- Join Class and Practice Assigned Repertoire}
+\noindent\textbf{11/ UC-10: Join a Class and Practice the Assigned Repertoire}
 
 \begin{longtable}{|>{\bfseries}p{\ucLeft}|p{\dimexpr\linewidth-\ucLeft-2\tabcolsep-2\arrayrulewidth}|}
 \hline
-Name & Student --- Join Class and Practice Assigned Repertoire \\ \hline
+Name & Join a Class and Practice the Assigned Repertoire \\ \hline
 ID & UC-10 \\ \hline
 Status & \textbf{Planned} --- the Education package is specified for a later release; no code exists yet. The Teacher and Student roles exist in the role model and currently receive the Pro entitlements. \\ \hline
-Actor & Primary: Student. Secondary: Teacher, MIDI Device \\ \hline
+Actor & Primary: Student. Secondary: Teacher \\ \hline
 Description & A Student joins the Teacher's class by invitation or Class Code, opens the assigned songs on a laptop or tablet, and practices with the advanced A/B Loop, metronome, and Web MIDI or microphone input. Practice events are recorded for the Teacher's dashboard. \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -2027,15 +2029,15 @@ Exception Flow &
     \item System blocks the action; export is not part of Student Seats
 \end{enumerate}
 \\ \hline
-\caption{UC\_10: Student --- Join Class and Practice Assigned Repertoire}\label{tab:uc10_student}
+\caption{UC\_10: Join a Class and Practice the Assigned Repertoire}\label{tab:uc10_student}
 \end{longtable}
 
 \vspace{0.5em}
-\noindent\textbf{12/ UC-11: Teacher --- Monitor Practice Telemetry}
+\noindent\textbf{12/ UC-11: Monitor Practice Telemetry}
 
 \begin{longtable}{|>{\bfseries}p{\ucLeft}|p{\dimexpr\linewidth-\ucLeft-2\tabcolsep-2\arrayrulewidth}|}
 \hline
-Name & Teacher --- Monitor Practice Telemetry \\ \hline
+Name & Monitor Practice Telemetry \\ \hline
 ID & UC-11 \\ \hline
 Status & \textbf{Planned} --- the Education package is specified for a later release; no code exists yet. The Teacher and Student roles exist in the role model and currently receive the Pro entitlements. \\ \hline
 Actor & Primary: Teacher \\ \hline
@@ -2077,18 +2079,18 @@ Exception Flow &
     \item System denies the request (HTTP~403)
 \end{enumerate}
 \\ \hline
-\caption{UC\_11: Teacher --- Monitor Practice Telemetry}\label{tab:uc11_telemetry}
+\caption{UC\_11: Monitor Practice Telemetry}\label{tab:uc11_telemetry}
 \end{longtable}
 
 \vspace{0.5em}
-\noindent\textbf{13/ UC-12: Music Platform Manager --- Monitor Revenue and Product Usage}
+\noindent\textbf{13/ UC-12: Monitor Revenue and Product Usage}
 
 \begin{longtable}{|>{\bfseries}p{\ucLeft}|p{\dimexpr\linewidth-\ucLeft-2\tabcolsep-2\arrayrulewidth}|}
 \hline
-Name & Music Platform Manager --- Monitor Revenue and Product Usage \\ \hline
+Name & Monitor Revenue and Product Usage \\ \hline
 ID & UC-12 \\ \hline
 Status & \textbf{Planned} --- the Business Dashboard is specified for a later release; no code exists yet. The Music PM role exists in the role model; quota values come from a static policy. \\ \hline
-Actor & Primary: Music Platform Manager (Business and Content Admin). Secondary: Payment Provider \\ \hline
+Actor & Primary: Music Platform Manager (Business and Content Admin) \\ \hline
 Description & The Music PM reviews monthly recurring revenue (MRR) by plan (Pro, Education Classroom, Education Studio), subscriber counts of Free, Pro, and Education, churn rate, average revenue per user (ARPU), and customer lifetime value (LTV = ARPU $\times$ gross margin $\div$ churn rate), together with daily and monthly active users and the most used features. \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -2124,15 +2126,15 @@ Exception Flow &
     \item System denies the request (HTTP~403); these belong to the IT Administrator
 \end{enumerate}
 \\ \hline
-\caption{UC\_12: Music Platform Manager --- Monitor Revenue and Product Usage}\label{tab:uc12_revenue}
+\caption{UC\_12: Monitor Revenue and Product Usage}\label{tab:uc12_revenue}
 \end{longtable}
 
 \vspace{0.5em}
-\noindent\textbf{14/ UC-13: Music Platform Manager --- Configure Subscription Policy}
+\noindent\textbf{14/ UC-13: Configure the Subscription Policy}
 
 \begin{longtable}{|>{\bfseries}p{\ucLeft}|p{\dimexpr\linewidth-\ucLeft-2\tabcolsep-2\arrayrulewidth}|}
 \hline
-Name & Music Platform Manager --- Configure Subscription Policy \\ \hline
+Name & Configure the Subscription Policy \\ \hline
 ID & UC-13 \\ \hline
 Status & \textbf{Planned} --- the Business Dashboard is specified for a later release; no code exists yet. The Music PM role exists in the role model; quota values come from a static policy. \\ \hline
 Actor & Primary: Music Platform Manager \\ \hline
@@ -2179,15 +2181,15 @@ Exception Flow &
     \item System rejects the version and lists the errors
 \end{enumerate}
 \\ \hline
-\caption{UC\_13: Music Platform Manager --- Configure Subscription Policy}\label{tab:uc13_policy}
+\caption{UC\_13: Configure the Subscription Policy}\label{tab:uc13_policy}
 \end{longtable}
 
 \vspace{0.5em}
-\noindent\textbf{15/ UC-14: Music Platform Manager --- Handle User Feedback and Flag AI Quality}
+\noindent\textbf{15/ UC-14: Handle Feedback and Flag AI Quality}
 
 \begin{longtable}{|>{\bfseries}p{\ucLeft}|p{\dimexpr\linewidth-\ucLeft-2\tabcolsep-2\arrayrulewidth}|}
 \hline
-Name & Music Platform Manager --- Handle User Feedback and Flag AI Quality \\ \hline
+Name & Handle Feedback and Flag AI Quality \\ \hline
 ID & UC-14 \\ \hline
 Status & \textbf{Planned} --- the Business Dashboard is specified for a later release; no code exists yet. The Music PM role exists in the role model; quota values come from a static policy. \\ \hline
 Actor & Primary: Music Platform Manager. Secondary: Expert, IT Administrator \\ \hline
@@ -2231,18 +2233,18 @@ Exception Flow &
     \item The ticket is anonymized and kept for statistics
 \end{enumerate}
 \\ \hline
-\caption{UC\_14: Music Platform Manager --- Handle User Feedback and Flag AI Quality}\label{tab:uc14_feedback}
+\caption{UC\_14: Handle Feedback and Flag AI Quality}\label{tab:uc14_feedback}
 \end{longtable}
 
 \vspace{0.5em}
-\noindent\textbf{16/ UC-15: IT Administrator --- Monitor Infrastructure and Compute Resources}
+\noindent\textbf{16/ UC-15: Monitor Infrastructure and Compute Resources}
 
 \begin{longtable}{|>{\bfseries}p{\ucLeft}|p{\dimexpr\linewidth-\ucLeft-2\tabcolsep-2\arrayrulewidth}|}
 \hline
-Name & IT Administrator --- Monitor Infrastructure and Compute Resources \\ \hline
+Name & Monitor Infrastructure and Compute Resources \\ \hline
 ID & UC-15 \\ \hline
 Status & \textbf{Planned} --- the Operations Console is specified for a later release; no code exists yet. The IT Administrator role exists in the role model. \\ \hline
-Actor & Primary: IT Administrator (System Operations and Infrastructure Admin). Secondary: Celery/Redis Job Queue, GPU Worker Nodes \\ \hline
+Actor & Primary: IT Administrator (System Operations and Infrastructure Admin) \\ \hline
 Description & The IT Administrator monitors and maintains the technical systems: the PostgreSQL connection pool, the MongoDB staging store, the Redis cache, the GPU worker pool, the Celery queue length, RAM and CPU, and container health, and takes corrective action such as scaling workers. \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -2286,18 +2288,18 @@ Exception Flow &
     \item Console shows a connection failure and marks values as stale
 \end{enumerate}
 \\ \hline
-\caption{UC\_15: IT Administrator --- Monitor Infrastructure and Compute Resources}\label{tab:uc15_infra}
+\caption{UC\_15: Monitor Infrastructure and Compute Resources}\label{tab:uc15_infra}
 \end{longtable}
 
 \vspace{0.5em}
-\noindent\textbf{17/ UC-16: IT Administrator --- Protect the Gateway and Review Audit Logs}
+\noindent\textbf{17/ UC-16: Protect the Gateway and Review Audit Logs}
 
 \begin{longtable}{|>{\bfseries}p{\ucLeft}|p{\dimexpr\linewidth-\ucLeft-2\tabcolsep-2\arrayrulewidth}|}
 \hline
-Name & IT Administrator --- Protect the Gateway and Review Audit Logs \\ \hline
+Name & Protect the Gateway and Review Audit Logs \\ \hline
 ID & UC-16 \\ \hline
 Status & \textbf{Planned} --- the Operations Console is specified for a later release; no code exists yet. The IT Administrator role exists in the role model. \\ \hline
-Actor & Primary: IT Administrator. Secondary: PostgreSQL Database \\ \hline
+Actor & Primary: IT Administrator \\ \hline
 Description & The IT Administrator operates the API gateway protections: rate limiting (token bucket per tier, endpoint, and IP address), distribution of technical token quotas derived from the active subscription policy, defence against brute-force and scraping attacks, role assignment and suspension of abusive accounts, and review of the security and audit logs. Business values such as prices and plan quotas belong to the Music PM (UC-13). \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -2338,15 +2340,15 @@ Exception Flow &
     \item System rejects the attempt and raises an alert
 \end{enumerate}
 \\ \hline
-\caption{UC\_16: IT Administrator --- Protect the Gateway and Review Audit Logs}\label{tab:uc16_gateway}
+\caption{UC\_16: Protect the Gateway and Review Audit Logs}\label{tab:uc16_gateway}
 \end{longtable}
 
 \vspace{0.5em}
-\noindent\textbf{18/ UC-17: IT Administrator --- Deploy or Roll Back AI Model}
+\noindent\textbf{18/ UC-17: Deploy or Roll Back an AI Model}
 
 \begin{longtable}{|>{\bfseries}p{\ucLeft}|p{\dimexpr\linewidth-\ucLeft-2\tabcolsep-2\arrayrulewidth}|}
 \hline
-Name & IT Administrator --- Deploy or Roll Back AI Model \\ \hline
+Name & Deploy or Roll Back an AI Model \\ \hline
 ID & UC-17 \\ \hline
 Status & \textbf{Planned} --- the Operations Console is specified for a later release; no code exists yet. The IT Administrator role exists in the role model. \\ \hline
 Actor & Primary: IT Administrator \\ \hline
@@ -2378,18 +2380,18 @@ Alternative Flow &
     \item Error rate exceeds the limit; Administrator clicks ``Rollback''; system restores the previous model and saves an error report
 \end{enumerate}
 \\ \hline
-\caption{UC\_17: IT Administrator --- Deploy or Roll Back AI Model}\label{tab:uc17_model}
+\caption{UC\_17: Deploy or Roll Back an AI Model}\label{tab:uc17_model}
 \end{longtable}
 
 \vspace{0.5em}
-\noindent\textbf{19/ UC-18: Metronome and Rhythm Engine}
+\noindent\textbf{19/ UC-18: Use the Metronome}
 
 \begin{longtable}{|>{\bfseries}p{\ucLeft}|p{\dimexpr\linewidth-\ucLeft-2\tabcolsep-2\arrayrulewidth}|}
 \hline
-Name & Metronome and Rhythm Engine \\ \hline
+Name & Use the Metronome \\ \hline
 ID & UC-18 \\ \hline
 Status & \textbf{Partial} --- the metronome is implemented inside the Practice Workspace with Manual and Song Sync modes; a standalone metronome page is planned. \\ \hline
-Actor & Primary: Free User (Manual Mode), Paid User (Pro); Teacher and Student seats have the same entitlements. Secondary: Web Audio API \\ \hline
+Actor & Primary: Free User (Manual Mode), Paid User (Pro); Teacher and Student seats have the same entitlements \\ \hline
 Description & A metronome in the control bar of the Practice Workspace. Manual Mode uses a BPM and meter chosen by the user; Song Sync Mode clicks on the beats detected in the song itself (including pickup beats before the first bar, tempo changes and meter changes). Clicks are scheduled ahead on the Web Audio clock. Song Sync and Count-in are Pro features. \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -2438,15 +2440,15 @@ Exception Flow &
     \item System asks the user to click to enable sound
 \end{enumerate}
 \\ \hline
-\caption{UC\_18: Metronome and Rhythm Engine}\label{tab:uc18_metronome}
+\caption{UC\_18: Use the Metronome}\label{tab:uc18_metronome}
 \end{longtable}
 
 \vspace{0.5em}
-\noindent\textbf{20/ UC-19: Report Chord Error and Send Feedback}
+\noindent\textbf{20/ UC-19: Report a Chord Error and Send Feedback}
 
 \begin{longtable}{|>{\bfseries}p{\ucLeft}|p{\dimexpr\linewidth-\ucLeft-2\tabcolsep-2\arrayrulewidth}|}
 \hline
-Name & Report Chord Error and Send Feedback \\ \hline
+Name & Report a Chord Error and Send Feedback \\ \hline
 ID & UC-19 \\ \hline
 Status & \textbf{Planned} --- chord reports and feedback are specified for a later release; no code exists yet. \\ \hline
 Actor & Primary: Free User, Paid User (Pro), Teacher, Student. Secondary: Music Platform Manager \\ \hline
@@ -2501,18 +2503,18 @@ Exception Flow &
     \item System rejects the attachment and keeps the rest of the form
 \end{enumerate}
 \\ \hline
-\caption{UC\_19: Report Chord Error and Send Feedback}\label{tab:uc19_userfeedback}
+\caption{UC\_19: Report a Chord Error and Send Feedback}\label{tab:uc19_userfeedback}
 \end{longtable}
 
 \vspace{0.5em}
-\noindent\textbf{21/ UC-20: Correct the Detected Rhythm and Song Sections}
+\noindent\textbf{21/ UC-20: Correct the Rhythm and Song Sections}
 
 \begin{longtable}{|>{\bfseries}p{\ucLeft}|p{\dimexpr\linewidth-\ucLeft-2\tabcolsep-2\arrayrulewidth}|}
 \hline
-Name & Correct the Detected Rhythm and Song Sections \\ \hline
+Name & Correct the Rhythm and Song Sections \\ \hline
 ID & UC-20 \\ \hline
 Status & \textbf{Implemented} --- rhythm detection (Beat This! with the rhythm decoder), meter alternatives, bar and section editing, re-detection and background section detection (enabled with \texttt{STRUCTURE\_ENABLED}) are implemented. \\ \hline
-Actor & Primary: Free User (changes kept on the device), Paid User (Pro); Teacher and Student seats have the same entitlements (changes saved to the account). Secondary: Structure Model (All-In-One, background) \\ \hline
+Actor & Primary: Free User (changes kept on the device), Paid User (Pro); Teacher and Student seats have the same entitlements (changes saved to the account) \\ \hline
 Description & The analysis detects beats, bar lines, meter segments and, in the background, song sections (intro, verse, chorus, \ldots). Where the detector is unsure the interface says so and the user corrects the rhythm: accept the offered alternative meter, move beat~1, change the number of beats of a bar or the meter from a bar on, halve or double the tempo, tap the beat when the rhythm is unknown, edit sections, or ask the server to detect the rhythm again. Corrections are a rhythm edit layer over the AI rhythm, like chord overrides (UC-05). \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -2564,7 +2566,7 @@ Exception Flow &
     \item Re-detection answers HTTP~503 \texttt{rhythm\_unavailable}; the client says the server has no rhythm detector installed
 \end{enumerate}
 \\ \hline
-\caption{UC\_20: Correct the Detected Rhythm and Song Sections}\label{tab:uc20_rhythm}
+\caption{UC\_20: Correct the Rhythm and Song Sections}\label{tab:uc20_rhythm}
 \end{longtable}
 
 \subsection{Technology Decisions and Design Implications}

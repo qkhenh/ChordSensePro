@@ -1,66 +1,59 @@
 % UML 2.5 use case diagram (1 of 2) — learning and practice. Build of 2026-11-25.
-% Compile: lualatex usecase_learning.tex  (standalone PDF, included in the report).
-% Grid: column A x=5.4 (use cases started by a primary actor), column B x=11.6 (use cases
-% that extend the practice workspace); primary actors x=0, secondary actors x=16.8.
-\documentclass[tikz, border=4mm]{standalone}
+% Compile: lualatex usecase_learning.tex (standalone PDF, included in the report).
+% Grid (cm): actors x=0; column A x=4.2 (use cases an actor starts, in the order they
+% happen); column B x=10.0 and C x=13.9 (use cases that extend another, placed below it).
+% Rows 1.5 cm apart. Grey use cases are «planned» (not implemented in this build).
+\documentclass[tikz, border=3mm]{standalone}
 \input{uml-usecase-style.tex}
+\newcommand{\pl}{{\scriptsize\itshape\guillemotleft planned\guillemotright}\\}
 
 \begin{document}
 \begin{tikzpicture}
 
-% ---------------- column A ----------------
-\node[uc]      (UC00) at (5.4,  0.0) {UC-00 Register};
-\node[uc]      (UC01) at (5.4, -1.5) {UC-01 Login};
-\node[uc]      (UC07) at (5.4, -3.0) {UC-07 Manage Library\\and Playlists};
-\ucx{UC04}{(5.4,-5.0)}{2.75}{1.3}{UC-04 A/B Loop and\\Practice Tools}{edit chord\\metronome\\correct rhythm}
-\node[uc]      (UC02) at (5.4, -7.5) {UC-02 Ingest Audio\\and Analyze};
-\node[planned] (UC03) at (5.4, -9.0) {{\scriptsize\itshape\guillemotleft planned\guillemotright}\\UC-03 Detect Chords\\from MIDI Instrument};
-\node[planned] (UC06) at (5.4,-10.7) {{\scriptsize\itshape\guillemotleft planned\guillemotright}\\UC-06 Practice with\\Microphone};
+% ---------------- base use cases: column A, in time order ----------------
+\node[uc]      (UC00) at (4.2,  0.00) {UC-00 Register\\an Account};
+\node[uc]      (UC01) at (4.2, -1.50) {UC-01 Log In};
+\node[uc]      (UC02) at (4.2, -3.00) {UC-02 Analyze\\a Song};
+\node[uc]      (UC07) at (4.2, -4.50) {UC-07 Manage the\\Library and Playlists};
+\node[uc]      (UC04) at (4.2, -6.00) {UC-04 Practice\\a Song};
+\node[planned] (UC03) at (4.2, -7.50) {\pl UC-03 Detect Chords\\from a MIDI Instrument};
+\node[planned] (UC06) at (4.2, -9.00) {\pl UC-06 Practice\\with the Microphone};
 
-% ---------------- column B ----------------
-\node[planned] (UC19) at (11.6, -0.1) {{\scriptsize\itshape\guillemotleft planned\guillemotright}\\UC-19 Report Chord Error\\and Send Feedback};
-\ucx{UC05}{(11.6,-2.7)}{2.45}{1.05}{UC-05 Edit Chord\\(Edit Marker)}{report error}
-\node[uc]      (UC18) at (11.6, -4.6) {UC-18 Use Metronome};
-\node[uc]      (UC20) at (11.6, -6.0) {UC-20 Correct Rhythm\\and Song Sections};
+% ---------------- extending use cases: below the use case they extend ----------------
+\node[uc]      (UC05) at (10.0,-6.60) {UC-05 Edit\\a Chord};
+\node[uc]      (UC18) at (10.0,-7.60) {UC-18 Use\\the Metronome};
+\node[uc]      (UC20) at (10.0,-8.60) {UC-20 Correct the Rhythm\\and Song Sections};
+\node[planned] (UC19) at (13.9,-7.90) {\pl UC-19 Report a Chord\\Error and Send Feedback};
 
 % ---------------- system boundary ----------------
 \begin{scope}[on background layer]
-  \node[boundary, fit=(UC00)(UC06)(UC19)(UC20)(UC04)(UC05), inner xsep=6mm, inner ysep=5mm,
-        label={[anchor=north, font=\sffamily\bfseries]north:ChordSense Pro}] (SYS) {};
+  \node[boundary, fit=(UC00)(UC06)(UC19)(UC20), inner xsep=4mm, inner ysep=5mm,
+        label={[anchor=north, font=\sffamily\bfseries\footnotesize]north:ChordSense Pro}] (SYS) {};
 \end{scope}
 
-% ---------------- actors ----------------
-\actor{Guest}{(0, 0.0)}{Guest}{}
-\actor{Reg}{(0,-2.4)}{Registered\\User}{}
-\actor{Free}{(0,-5.6)}{Free User}{}
-\actor{Paid}{(0,-9.8)}{Paid User\\(Pro)}{}
+% ---------------- actors (primary actors top-left, specialised actor below its parent) ----
+\actor{Guest}{(0, 0.00)}{Guest}
+\actor{Reg}{(0,-1.50)}{Registered User}
+\actor{Free}{(0,-4.50)}{Free User}
+\actor{Paid}{(0,-8.25)}{Paid User (Pro)}
 
-\actor{AIS}{(16.8,-6.0)}{AI Model Service}{system}
-\actor{Media}{(16.8,-8.5)}{Media Platform\\(YouTube, SoundCloud)}{system}
-\actor{MIDI}{(16.8,-11.1)}{MIDI Device}{device}
+\draw[gen] ($(Free.north)+(0,0.05)$) -- ($(Reg-label.south)+(0,-0.05)$);
+\draw[gen] ($(Paid.north)+(0,0.05)$) -- ($(Free-label.south)+(0,-0.05)$);
 
-% ---------------- generalization (specific -> general) ----------------
-\draw[gen] ($(Paid.north)+(0,0.15)$) -- ($(Free-label.south)+(0,-0.05)$);
-\draw[gen] ($(Free.north)+(0,0.15)$) -- ($(Reg-label.south)+(0,-0.05)$);
-
-% ---------------- associations ----------------
+% ---------------- associations (no arrowheads) ----------------
 \draw[assoc] (Guest.east) -- (UC00.west);
 \draw[assoc] (Reg.east)   -- (UC01.west);
+\draw[assoc] (Free.east)  -- (UC02.west);
 \draw[assoc] (Free.east)  -- (UC07.west);
 \draw[assoc] (Free.east)  -- (UC04.west);
-\draw[assoc] (Free.east)  -- (UC02.west);
 \draw[assoc] (Paid.east)  -- (UC03.west);
 \draw[assoc] (Paid.east)  -- (UC06.west);
 
-\draw[assoc] (UC02.east) -- (AIS.west);
-\draw[assoc] (UC02.east) -- (Media.west);
-\draw[assoc] (UC03.east) -- (MIDI.west);
-
-% ---------------- extend (extending -> base, at a named extension point) ----------------
-\draw[dep] (UC05.south west) -- node[deplabel, sloped, above=0.5mm] {\guillemotleft extend\guillemotright\ (edit chord)} (UC04.north east);
-\draw[dep] (UC18.west) -- node[deplabel, sloped, above=0.5mm] {\guillemotleft extend\guillemotright\ (metronome)} (UC04.east);
-\draw[dep] (UC20.west) -- node[deplabel, sloped, below=0.5mm] {\guillemotleft extend\guillemotright\ (correct rhythm)} (UC04.south east);
-\draw[dep] (UC19.south) -- node[deplabel, right=1mm] {\guillemotleft extend\guillemotright\ (report error)} (UC05.north);
+% ---------------- «extend»: from the extending use case to the base use case ----------------
+\draw[dep] (UC05.west) -- node[deplabel, pos=0.35] {\guillemotleft extend\guillemotright} (UC04.east);
+\draw[dep] (UC18.west) -- node[deplabel, pos=0.30] {\guillemotleft extend\guillemotright} (UC04.-14);
+\draw[dep] (UC20.west) -- node[deplabel, pos=0.25] {\guillemotleft extend\guillemotright} (UC04.-30);
+\draw[dep] (UC19.north) -- node[deplabel, pos=0.5] {\guillemotleft extend\guillemotright} (UC05.east);
 
 \end{tikzpicture}
 \end{document}

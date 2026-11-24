@@ -23,23 +23,23 @@ skinparam note {
 start
 :pick_urls: take up to 20 pending rows\nof crawl_queue, mark them running;
 note right: crawl_queue (PostgreSQL)
-while (Another URL in the batch?) is ([yes])
-  if (URL already staged\nin raw_audio_jobs?) then ([yes])
+while () is ([URL left in the batch])
+  if () then ([already staged])
     :Mark row skipped;
-  else ([no])
-    if (Annotation URL declared?) then ([yes])
+  else ([not staged])
+    if () then ([annotation declared])
       :Download the annotation;
-    else ([no])
+    else ([no annotation])
     endif
     :Download audio with the AudioDispatcher\n(downloader chosen by source type);
-    if (Download succeeded?) then ([no])
+    if () then ([download failed])
       :Mark row failed\nand remove partial files;
-    else ([yes])
+    else ([downloaded])
       :Stage RawAudioJob (status pending);
       note right: raw_audio_jobs (MongoDB)\nWAV under DATA_DIR/tmp
     endif
   endif
-endwhile ([no])
+endwhile ([batch done])
 :send_summary (log and e-mail);
 :trigger dag_process_audio>
 stop
@@ -48,25 +48,25 @@ stop
 :dag_process_audio triggered<
 :reset_stale_jobs: jobs processing for\nmore than 30 min go back to pending;
 :pick_pending_jobs: take up to 20 pending\nRawAudioJobs, mark them processing;
-while (Another job in the batch?) is ([yes])
-  if (Song already in training_sections?) then ([yes])
+while () is ([job left in the batch])
+  if () then ([song already stored])
     :Mark job done;
-  else ([no])
+  else ([song not stored])
     :AlignmentCheckHandler: compare the WAV with\nthe annotation (duration, chroma offset);
     :SeparateHandler: Demucs htdemucs_ft\nharmonic stem (skipped for clean sources);
     :AnnotationHandler: parse chord labels\n(JAMS, JAAH, Harte, RWC, Hooktheory, ...);
     :LabelHandler: map labels to\nroot / quality / extension / bass ids;
     :SampleWriterHandler: write the 24 kHz stem\nand build section and chord rows;
-    if (Chain failed?) then ([yes])
+    if () then ([chain failed])
       :Mark job and crawl_queue row failed;
-    else ([no])
+    else ([chain succeeded])
       :Replace the song in training_sections\nand training_chords;
       note right: PostgreSQL
       :Mark job and crawl_queue row done;
     endif
     :Delete the temporary WAV directory;
   endif
-endwhile ([no])
+endwhile ([batch done])
 :send_summary (log and e-mail);
 stop
 @enduml

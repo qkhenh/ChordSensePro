@@ -1,7 +1,11 @@
 @startuml sequence_diagram
-' UML 2.5 sequence diagram — analysing an uploaded song (UC-02), build of 2026-11-25.
-' Solid arrow with filled head = synchronous call; open head (->>) = asynchronous message;
-' dashed arrow = reply.
+' UML 2.5 sequence diagram — analysing an uploaded song (UC-02 Analyze a Song). Build of 2026-11-25.
+' Conventions (Ambler / Microsoft sequence diagram guidelines): one initiating event; the human
+' actor at the far left, the reactive database at the far right; lifelines named ":Type";
+' messages between software parts written as operation signatures, messages to and from the
+' person in prose; filled arrow = synchronous call, open arrow (->>) = asynchronous message,
+' dashed arrow = reply (shown only where the returned value is used later);
+' alt fragments carry guards (PlantUML draws the square brackets).
 skinparam dpi 200
 skinparam shadowing false
 skinparam defaultFontName Helvetica
@@ -15,71 +19,70 @@ autonumber
 hide footbox
 
 actor "Musician" as U
-participant ":Web Client" as C
-participant ":API Server" as A
+participant ":WebClient" as C
+participant ":ApiServer" as A
 participant ":JobExecutor" as X
 participant ":Normalizer" as N
 participant ":RhythmAnalyzer" as R
-participant ":AI Model Service" as M
-database "PostgreSQL" as DB
+participant ":AIModelService" as M
+database ":PostgreSQL" as DB
 
-U -> C : choose audio file
+U -> C : choose an audio file
 activate C
-C -> A : POST /api/v1/analyze/file (multipart)
+C -> A : POST /analyze/file(file)
 activate A
-A -> A : check format, size and quota
-alt quota used up
+A -> A : checkUpload(file, user)
+alt daily quota used up
   A --> C : 429 quota_exceeded
   deactivate A
-  C --> U : show reset time and upgrade
+  C --> U : show the reset time and the upgrade offer
 else accepted
-  A -> DB : consume analysis, insert job (queued)
-  A ->> X : enqueue(job_id)
+  A -> DB : consume(user), add(job)
+  A ->> X : enqueue(jobId)
   activate X
-  A --> C : 202 {job_id}
+  A --> C : 202 (jobId)
   deactivate A
-  C -> A : open WS /api/v1/ws/jobs/{job_id}
+  C -> A : open WebSocket /ws/jobs/{jobId}
   activate A
 end
 
 X -> N : normalize(file)
 activate N
-N --> X : WAV 44.1 kHz mono, content hash
+N --> X : audio (WAV, contentHash)
 deactivate N
-X -> DB : find cached result (hash, model version)
-alt cached
+X -> DB : getCached(contentHash)
+alt cached result of this model version
   DB --> X : result
-  X -> DB : refund analysis
-else not cached
-  X ->> A : progress (beat_tracking)
-  A ->> C : progress event
-  X -> R : analyze(WAV)
+  X -> DB : refund(job)
+else no cached result
+  X ->> A : publish(progress: beat_tracking)
+  A ->> C : progress(beat_tracking)
+  X -> R : analyze(audio)
   activate R
-  R --> X : beats, downbeats, meter segments
+  R --> X : rhythm
   deactivate R
-  X ->> A : progress (recognizing)
-  A ->> C : progress event
-  X -> M : POST /predict (WAV)
+  X ->> A : publish(progress: recognizing)
+  A ->> C : progress(recognizing)
+  X -> M : POST /predict(audio)
   activate M
-  M --> X : chord segments
+  M --> X : chordSegments
   deactivate M
-  X -> X : snap chords to beats, estimate key
+  X -> X : toEvents(chordSegments, rhythm)
 end
 
 alt analysis succeeded
-  X -> DB : insert chart, cache result
-  X -> DB : job done (result_chart_id)
-  X ->> A : progress (done, chart_id)
-  A ->> C : done event
-  C -> A : GET /api/v1/charts/{chart_id}
-  A -> DB : select chart (owner only)
-  A --> C : chart
-  C --> U : open Practice Workspace
+  X -> DB : add(chart), put(result), markDone(jobId, chartId)
+  X ->> A : publish(progress: done, chartId)
+  A ->> C : progress(done, chartId)
+  C -> A : GET /charts/{chartId}
+  A -> DB : getChart(chartId, owner)
+  A --> C : 200 (chart)
+  C --> U : show the Practice Workspace
 else failed or past the deadline
-  X -> DB : refund analysis, job failed (error code)
-  X ->> A : progress (failed, error)
-  A ->> C : failed event
-  C --> U : show error and suggest another source
+  X -> DB : refund(job), markFailed(jobId, error)
+  X ->> A : publish(progress: failed, error)
+  A ->> C : progress(failed, error)
+  C --> U : show the error and suggest another source
 end
 deactivate X
 deactivate A
