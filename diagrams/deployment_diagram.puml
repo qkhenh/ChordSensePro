@@ -1,0 +1,81 @@
+@startuml deployment_diagram
+!pragma layout smetana
+' UML 2.5 deployment diagram — overall architecture of the build of 2026-11-25.
+' Nodes (devices / execution environments), deployed artifacts and components,
+' and the communication paths between them. Dashed node = optional (only when enabled).
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam node {
+  BackgroundColor #FFFFFF
+  BorderColor #1F2937
+}
+skinparam component {
+  BackgroundColor #FFFFFF
+  BorderColor #1F2937
+}
+skinparam artifact {
+  BackgroundColor #FFFFFF
+  BorderColor #1F2937
+}
+skinparam database {
+  BackgroundColor #FFFFFF
+  BorderColor #1F2937
+}
+
+node "User device" <<device>> {
+  node "Web browser" <<executionEnvironment>> {
+    artifact "web SPA bundle\n(React 19, Vite)" as SPA
+    component "Practice Workspace\n(Web Audio clock,\nHarmony Engine)" as WS
+    database "IndexedDB\n(Free users' edit layers)" as IDB
+  }
+}
+
+node "Application server" <<device>> {
+  node "Python 3.11 / uvicorn" <<executionEnvironment>> {
+    component "API (FastAPI)\nauth, users, analyze,\ncharts, demo, job WebSocket" as API
+    component "Ingestion\n(Submission, JobExecutor,\nInProcessJobRunner,\nStructureStage)" as ING
+    component "Rhythm\n(Beat This! + rhythm decoder)" as RHY
+    component "Identity\n(JWT, bcrypt, quota)" as IDN
+  }
+  artifact "ffmpeg / ffprobe" as FF
+  artifact "yt-dlp + deno" as YTDLP
+  folder "DATA_DIR\naudio/, peaks/, tmp/" as FILES
+}
+
+node "AI model server" <<device>> {
+  node "Python venv AI/.venv" <<executionEnvironment>> {
+    component "AI Model Service\n(FastAPI serve.py, port 8001)" as AIS
+    artifact "model_v5_1_fullsong_p3.onnx\n+ decoder" as MODEL
+  }
+}
+
+database "PostgreSQL 18\nschema app" <<database>> as PG
+
+node "Celery worker" <<executionEnvironment>> as CELERY #line.dashed {
+  component "Ingestion\n(JobExecutor, StructureStage)" as ING2
+}
+node "Redis" <<executionEnvironment>> as REDIS #line.dashed
+
+cloud "Media platforms\n(YouTube, SoundCloud,\npublic audio hosts)" as MEDIA
+
+SPA ..> WS : <<manifest>>
+MODEL ..> AIS : <<manifest>>
+WS -- IDB
+
+SPA -- API : HTTPS (REST/JSON)\nWebSocket (job progress)
+API -- IDN
+API -- ING
+ING -- RHY
+ING ..> FF : <<use>>
+ING ..> YTDLP : <<use>>
+ING -- FILES
+ING -- AIS : HTTP POST /predict
+API -- PG : asyncpg (SQL)
+YTDLP -- MEDIA : HTTPS
+ING -- MEDIA : HTTPS (SSRF-safe fetcher)
+
+API -- REDIS : job queue and progress\n(when INGEST_JOB_RUNNER=celery)
+REDIS -- CELERY
+ING2 -- PG
+ING2 -- AIS
+@enduml

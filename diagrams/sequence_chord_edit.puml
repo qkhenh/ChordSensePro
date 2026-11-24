@@ -1,0 +1,60 @@
+@startuml sequence_chord_edit
+' UML 2.5 sequence diagram — correcting a chord in the Practice Workspace (UC-05).
+' Paid users save the override layer under an optimistic version lock; Free users keep it
+' on the device. Build of 2026-11-25.
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam sequenceMessageAlign left
+skinparam ParticipantBackgroundColor #FFFFFF
+skinparam ParticipantBorderColor #1F2937
+skinparam DatabaseBackgroundColor #FFFFFF
+skinparam DatabaseBorderColor #1F2937
+skinparam LifeLineBorderColor #6B7280
+autonumber
+hide footbox
+
+actor "Musician" as U
+participant ":Practice Workspace" as W
+participant ":Harmony Engine" as H
+participant ":IndexedDB" as L
+participant ":API Server" as A
+database "PostgreSQL" as DB
+
+U -> W : choose "Edit chord" on a bar
+activate W
+W -> H : equivalents(chord), roman(chord, key)
+activate H
+H --> W : Exact / Partial names, Roman numeral
+deactivate H
+W --> U : edit dialog
+U -> W : pick, build or type a chord
+W -> H : parse and spell symbol in key
+activate H
+alt symbol not valid
+  H --> W : error
+  W --> U : message, chart unchanged
+else valid
+  H --> W : chord label, Roman numeral
+  deactivate H
+  W -> W : apply override, redraw edited bar
+  W --> U : new chord shown (< 50 ms)
+  alt Paid user
+    W -> A : PATCH /api/v1/charts/{id}/events\n{base_version, overrides}
+    activate A
+    A -> DB : update chart set overrides, version + 1\nwhere id, owner and version = base_version
+    alt version matches
+      DB --> A : updated chart
+      A --> W : 200 chart (new version)
+    else version moved on
+      DB --> A : no row
+      A --> W : 409 version_conflict {version}
+      W -> L : keep override on device
+      W --> U : notice with "Reload"
+    end
+    deactivate A
+  else Free user
+    W -> L : put override layer (chart id)
+  end
+end
+deactivate W
+@enduml

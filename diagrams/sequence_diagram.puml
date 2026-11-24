@@ -1,72 +1,86 @@
-@startuml
+@startuml sequence_diagram
+' UML 2.5 sequence diagram — analysing an uploaded song (UC-02), build of 2026-11-25.
+' Solid arrow with filled head = synchronous call; open head (->>) = asynchronous message;
+' dashed arrow = reply.
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam sequenceMessageAlign left
+skinparam ParticipantBackgroundColor #FFFFFF
+skinparam ParticipantBorderColor #1F2937
+skinparam DatabaseBackgroundColor #FFFFFF
+skinparam DatabaseBorderColor #1F2937
+skinparam LifeLineBorderColor #6B7280
 autonumber
 hide footbox
-skinparam sequence {
-    ParticipantBackgroundColor #FF6B6B
-    ParticipantBorderColor #C92A2A
-    ParticipantFontColor white
-    ParticipantFontSize 13
-    LifeLineBorderColor #FA5252
-    LifeLineBackgroundColor #8CE99A
-    ArrowColor #2B2D42
-    ArrowFontColor #10002B
-    ActorBorderColor #2B2D42
-    ActorBackgroundColor #EDF2F4
-    GroupBorderColor #C92A2A
-    GroupHeaderFontColor #C92A2A
-}
 
-actor Musician as "Musician"
-participant UI as "Workspace UI"
-participant Audio as "Web Audio Player"
-participant Engine as "Client Harmonic Engine"
-participant Server as "Backend System"
-database DB as "Database"
+actor "Musician" as U
+participant ":Web Client" as C
+participant ":API Server" as A
+participant ":JobExecutor" as X
+participant ":Normalizer" as N
+participant ":RhythmAnalyzer" as R
+participant ":AI Model Service" as M
+database "PostgreSQL" as DB
 
-Musician -> UI : Click Play button
-activate UI
-UI -> Audio : Start audio playback at current time
-activate Audio
-Audio --> UI : Return playback timestamp in milliseconds
-deactivate Audio
-UI -> UI : Highlight active bar on Smart Grid (< 100ms sync)
-deactivate UI
-
-Musician -> UI : Click chord cell to edit (Open Edit Marker)
-activate UI
-UI -> Musician : Display Edit Marker modal dialog
-deactivate UI
-
-Musician -> UI : Submit corrected chord (e.g. Root = C, Quality = maj9)
-activate UI
-UI -> Engine : Recalculate harmonic context (Chord = Cmaj9, Key = G)
-activate Engine
-
-alt Invalid Chord Form
-    Engine --> UI : Return syntax validation error
-    UI --> Musician : Display "Invalid Chord Format" warning message
-else Valid Chord Form
-    Engine --> UI : Return Roman degree (IVmaj9) and scale mode (C Lydian)
-    deactivate Engine
-    UI -> UI : Update Smart Grid display instantly (Zero Latency)
-
-    Musician -> UI : Click "Save to Playlist"
-    UI -> Server : Send update request with modified chord events
-    activate Server
-    Server -> DB : Update song chart timeline (PostgreSQL JSONB)
-    activate DB
-
-    alt Valid Save and Update
-        DB --> Server : Return database confirmation (200 OK)
-        Server --> UI : Confirm chart successfully persisted
-        UI --> Musician : Display "Custom Chart Saved" toast notification
-    else Failed Save
-        DB --> Server : Return database error (500 Error)
-        deactivate DB
-        Server --> UI : Return internal server error response
-        deactivate Server
-        UI --> Musician : Display error alert and save chart to LocalStorage
-    end
+U -> C : choose audio file
+activate C
+C -> A : POST /api/v1/analyze/file (multipart)
+activate A
+A -> A : check format, size and quota
+alt quota used up
+  A --> C : 429 quota_exceeded
+  deactivate A
+  C --> U : show reset time and upgrade
+else accepted
+  A -> DB : consume analysis, insert job (queued)
+  A ->> X : enqueue(job_id)
+  A --> C : 202 {job_id}
+  deactivate A
+  C -> A : open WS /api/v1/ws/jobs/{job_id}
+  activate A
 end
-deactivate UI
+
+activate X
+X -> N : normalize(file)
+activate N
+N --> X : WAV 44.1 kHz mono, content hash
+deactivate N
+X -> DB : find cached result (hash, model version)
+alt cached
+  DB --> X : result
+  X -> DB : refund analysis
+else not cached
+  X ->> A : progress (beat_tracking)
+  A ->> C : progress event
+  X -> R : analyze(WAV)
+  activate R
+  R --> X : beats, downbeats, meter segments
+  deactivate R
+  X ->> A : progress (recognizing)
+  A ->> C : progress event
+  X -> M : POST /predict (WAV)
+  activate M
+  M --> X : chord segments
+  deactivate M
+  X -> X : snap chords to beats, estimate key
+end
+
+alt analysis succeeded
+  X -> DB : insert chart, cache result
+  X -> DB : job done (result_chart_id)
+  X ->> A : progress (done, chart_id)
+  A ->> C : done event
+  C -> A : GET /api/v1/charts/{chart_id}
+  A -> DB : select chart (owner only)
+  A --> C : chart
+  C --> U : open Practice Workspace
+else failed or past the deadline
+  X -> DB : refund analysis, job failed (error code)
+  X ->> A : progress (failed, error)
+  A ->> C : failed event
+  C --> U : show error and suggest another source
+end
+deactivate X
+deactivate A
+deactivate C
 @enduml

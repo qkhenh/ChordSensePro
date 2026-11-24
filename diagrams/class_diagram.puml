@@ -1,0 +1,214 @@
+@startuml class_diagram
+!pragma layout smetana
+' UML 2.5 class diagram — core domain model of the build of 2026-11-25.
+' Source: DE/src/analysis_contract/models.py (contract 1.2), DE/src/identity/domain/models.py,
+' DE/src/ingestion/domain/job.py. Value objects shown as classes; composition = filled diamond.
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam classAttributeIconSize 0
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #1F2937
+}
+hide empty methods
+
+package "Identity" {
+  class User {
+    id : UUID
+    email : String
+    name : String [0..1]
+    passwordHash : String
+    role : Role
+    isActive : Boolean
+    createdAt : DateTime
+  }
+  enum Role {
+    guest
+    free
+    paid
+    teacher
+    student
+    expert
+    music_pm
+    it_admin
+  }
+}
+
+package "Ingestion" {
+  class Job {
+    id : UUID
+    sourceKind : SourceKind
+    title : String
+    sourceUrl : String [0..1]
+    contentHash : String [0..1]
+    state : JobState
+    stage : JobStage [0..1]
+    progress : Real
+    quotaCharged : Boolean
+    chargedOn : Date [0..1]
+    createdAt : DateTime
+    updatedAt : DateTime
+  }
+  class JobError {
+    code : ErrorCode
+    message : String
+    retryable : Boolean
+  }
+  enum JobState {
+    queued
+    processing
+    done
+    failed
+  }
+  enum JobStage {
+    fetching
+    normalizing
+    separating
+    beat_tracking
+    recognizing
+  }
+}
+
+package "Analysis contract" {
+  class AnalysisResult {
+    schemaVersion : String
+    jobId : UUID
+    contentHash : String
+  }
+  class Chart {
+    id : UUID
+    title : String
+    artist : String [0..1]
+    isCustomized : Boolean
+    forkedFrom : UUID [0..1]
+    version : Integer
+    createdAt : DateTime
+    updatedAt : DateTime
+  }
+  class ChartSource {
+    kind : SourceKind
+    url : String [0..1]
+    contentHash : String
+  }
+  class PlaybackSource {
+    kind : {file, youtube, soundcloud, direct}
+    audioUrl : String [0..1]
+    embedId : String [0..1]
+  }
+  class AnalysisMetadata {
+    durationMs : Integer
+    modelVersion : String
+    pipelineVersion : String
+    structure : {pending, done, unavailable}
+  }
+  class KeyEstimate {
+    tonic : RootNote
+    mode : {major, minor}
+    confidence : Real
+  }
+  class BeatGrid {
+    tempoBpm : Real
+    beatsPerBar : Integer
+    firstBeatOffsetMs : Integer
+  }
+  class ChordEvent {
+    eventId : String
+    startMs : Integer
+    endMs : Integer
+    symbol : String
+    isUserEdited : Boolean
+  }
+  class ChordLabel {
+    root : RootNote
+    quality : ChordQuality
+    extension : ChordExtension
+    bass : RootNote [0..1]
+  }
+  class EventOverride {
+    eventId : String
+    op : {set, delete, insert}
+  }
+  class RhythmAnalysis {
+    status : {detected, unknown}
+    beatsMs : Integer [*]
+    downbeatsMs : Integer [*]
+    meterConfidence : Real
+    detector : String
+  }
+  class MeterSegment {
+    startBar : Integer
+    beatsPerBar : Integer
+    tempoBpm : Real
+    accents : Integer [*]
+  }
+  class TimeSignature {
+    numerator : Integer
+    denominator : {2, 4, 8, 16}
+  }
+  class SongSection {
+    startMs : Integer
+    endMs : Integer
+    label : SectionLabel
+    number : Integer [0..1]
+  }
+  class RhythmEdits {
+    tempoScale : {0.5, 1, 2}
+    shiftBeats : Integer
+  }
+  class MeterChange {
+    atMs : Integer
+    beatsPerBar : Integer
+  }
+  class ManualGrid {
+    tempoBpm : Real
+    firstDownbeatMs : Integer
+  }
+  enum ChordQuality {
+    major
+    minor
+    dominant
+    diminished
+    sus2
+    sus4
+  }
+}
+
+User "1" -- "0..*" Job : submits >
+User "1" -- "0..*" Chart : owns >
+Job "0..1" --> "0..1" Chart : resultChart
+Job *-- "0..1" JobError : error
+Job ..> AnalysisResult : <<create>>
+AnalysisResult ..> Chart : <<create>>
+
+AnalysisResult *-- "1" AnalysisMetadata : metadata
+AnalysisResult *-- "0..*" ChordEvent : chordEvents {ordered}
+
+Chart *-- "1" ChartSource : source
+ChartSource *-- "1" PlaybackSource : playback
+Chart *-- "1" AnalysisMetadata : metadata
+Chart *-- "0..*" ChordEvent : aiEvents {ordered}
+Chart *-- "0..*" EventOverride : overrides
+Chart *-- "0..1" RhythmEdits : rhythmEdits
+
+EventOverride *-- "0..1" ChordEvent : event
+ChordEvent *-- "1" ChordLabel : chord
+ChordLabel ..> ChordQuality
+
+AnalysisMetadata *-- "1" KeyEstimate : key
+AnalysisMetadata *-- "1" BeatGrid : beatGrid
+AnalysisMetadata *-- "0..1" RhythmAnalysis : rhythm
+AnalysisMetadata *-- "0..*" SongSection : sections {ordered}
+BeatGrid *-- "1" TimeSignature : timeSignature
+
+RhythmAnalysis *-- "0..*" MeterSegment : segments {ordered}
+RhythmAnalysis *-- "0..1" TimeSignature : alternative
+MeterSegment *-- "1" TimeSignature : timeSignature
+
+RhythmEdits *-- "0..1" TimeSignature : meter
+RhythmEdits *-- "0..*" MeterChange : meterChanges {ordered}
+RhythmEdits *-- "0..1" ManualGrid : manualGrid
+RhythmEdits *-- "0..*" SongSection : sections
+MeterChange *-- "1" TimeSignature : timeSignature
+ManualGrid *-- "1" TimeSignature : timeSignature
+
+@enduml

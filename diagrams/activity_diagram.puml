@@ -1,68 +1,96 @@
-@startuml
-skinparam conditionStyle insideDiamond
+@startuml activity_diagram
+' UML 2.5 activity diagram — Learning Flow: ingest a song, practise it, correct a chord.
+' Partitions (swimlanes) follow the real components of the build of 2026-11-25.
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam conditionStyle diamond
 skinparam activity {
-    BackgroundColor #74C0FC
-    BorderColor #1C7ED6
-    FontColor #000000
-    FontSize 12
-    ArrowColor #2B2D42
-    DiamondBackgroundColor #E7F5FF
-    DiamondBorderColor #1C7ED6
+  BackgroundColor #FFFFFF
+  BorderColor #1F2937
+  DiamondBackgroundColor #FFFFFF
+  DiamondBorderColor #1F2937
 }
-skinparam partition {
-    BorderColor #495057
-    FontColor #212529
-    FontSize 13
-    BackgroundColor #FFFFFF
+skinparam swimlane {
+  BorderColor #1F2937
+  TitleFontStyle bold
 }
 
-|Musician (User)|
+|Musician|
 start
-:Upload audio file or enter YouTube URL;
+:Choose a source\n(file, link or demo track);
 
-|Frontend Client|
-:Validate audio source format & duration;
-if (Is audio source valid?) then (Yes)
+|Web Client|
+:Check file type and size;
+if (Source acceptable?) then ([no])
+  :Show the reason;
+  stop
+else ([yes])
+endif
+:Submit the source;
 
-|Backend Server|
-:Generate Job ID and enqueue processing task;
-
-|AI Pipeline Worker|
-:Separate instrument stems using Demucs;
-:Track tempo and downbeat positions using Madmom;
-:Recognize chord progression sequence using MERT;
-:Assemble event-based timeline JSON;
-
-|Frontend Client|
-:Fetch metadata and chord event timeline;
-:Harmonic Engine computes Roman numerals & scale modes;
-:Render interactive Smart Grid synced with Web Audio;
-
-|Musician (User)|
-:Listen and audit detected chord progression;
-if (Chord correction needed?) then (Yes)
-    :Open Edit Marker on target bar;
-    :Input modified root, bass, or chord quality;
-    |Frontend Client|
-    :Recalculate Roman degree and scale mode instantly;
-    :Flag chord event as user-edited;
-else (No)
+|API Server|
+:Validate source, apply SSRF guard\nand consume one daily analysis;
+if (Request accepted?) then ([no: 413 / 415 / 422 / 429])
+  |Web Client|
+  :Show the error\n(quota reset time or reason);
+  stop
+else ([yes])
+  |API Server|
+  :Create job (queued)\nand answer 202 with job ID;
 endif
 
-|Musician (User)|
-:Practice with A/B loop, dynamic metronome, and speed shift;
-:Save custom chart to personal playlist;
+fork
+  |Web Client|
+  :Follow job progress\n(WebSocket, polling every 2 s as fallback);
+fork again
+  |Job Executor|
+  if (Source is a link?) then ([yes])
+    :Resolve and download audio\n(yt-dlp or SSRF-safe fetcher);
+  else ([no])
+  endif
+  :Normalize to canonical WAV\n(ffmpeg) and hash content;
+  if (Result cached for this hash\nand model version?) then ([yes])
+    :Reuse cached result\nand refund the analysis;
+  else ([no])
+    :Detect beats, bar lines and meter\n(Beat This! + rhythm decoder);
+    |AI Model Service|
+    :Recognize chord segments\n(POST /predict, model v5.1);
+    |Job Executor|
+    :Snap chords to beats\nand estimate the key;
+  endif
+  if (Analysis succeeded\nwithin the deadline?) then ([no])
+    :Mark job failed\nand refund the analysis;
+  else ([yes])
+    :Store chart and cached result;\nkeep WAV for playback;
+    :Mark job done;
+  endif
+end fork
 
-|Backend Server|
-:Persist custom chart into PostgreSQL JSONB;
+|Web Client|
+if (Job done?) then ([no])
+  :Show the error and suggest\nanother source;
+  stop
+else ([yes])
+endif
+:Open Practice Workspace:\ngrid, waveform, Roman numerals;
 
-|Frontend Client|
-:Display sync confirmation toast;
+|Musician|
+repeat
+  :Play, loop a section,\nuse the metronome;
+  if (A chord is wrong?) then ([yes])
+    :Edit the chord;
+    |Web Client|
+    :Apply override and\nrecompute Roman numeral;
+    if (Paid user?) then ([yes])
+      |API Server|
+      :Save override layer\nif base version matches;
+    else ([no])
+      |Web Client|
+      :Keep override on this device\n(IndexedDB);
+    endif
+  else ([no])
+  endif
+  |Musician|
+repeat while (Keep practising?) is ([yes]) not ([no])
 stop
-
-|Frontend Client|
-else (No)
-    :Display invalid audio source error;
-    stop
-endif
 @enduml
