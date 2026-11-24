@@ -30,6 +30,7 @@ from src.ingestion.infrastructure.postgres import (
     PgJobRepository,
 )
 from tests.support.ingestion import make_user
+from tests.unit.ingestion import test_structure_repository as structure
 
 pytestmark = pytest.mark.integration
 
@@ -287,3 +288,26 @@ class TestPgChartList:
 async def _one(repo, owner, chart_id):
     page = await repo.list(owner.id, limit=100, after=None)
     return next(s for s in page if s.id == chart_id)
+
+
+class TestPgStructureFillIn:
+    """Task 21: the same checks the in-memory repository passes."""
+
+    async def test_fill_in_keeps_version_and_time(self, engine, owner):
+        await structure.check_fill_in_keeps_version_and_time(PgChartRepository(engine), owner.id)
+
+    async def test_fill_in_refuses_a_chart_that_moved_on(self, engine, owner):
+        await structure.check_fill_in_refuses_a_chart_that_moved_on(
+            PgChartRepository(engine), owner.id
+        )
+
+    async def test_lists_only_pending_charts(self, engine, owner):
+        await structure.check_lists_only_pending_charts(PgChartRepository(engine), owner.id)
+
+    async def test_redetect_can_leave_structure_pending(self, engine, owner):
+        await structure.check_redetect_can_leave_structure_pending(
+            PgChartRepository(engine), owner.id
+        )
+
+    async def test_cache_takes_sections_once(self, engine, owner):
+        await structure.check_cache_takes_sections_once(PgAnalysisCache(engine), owner.id)

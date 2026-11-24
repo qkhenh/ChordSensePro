@@ -213,3 +213,31 @@ def test_schema_1_0_results_still_load():
     data["metadata"].pop("rhythm")
     data["metadata"].pop("sections")
     AnalysisResult.model_validate(data)
+
+
+# --- Task 21: sections arrive later from a background stage -------------------------
+
+
+def test_structure_defaults_to_unavailable_without_sections():
+    assert metadata().structure == "unavailable"
+
+
+def test_stored_sections_without_a_structure_status_read_as_done():
+    ok = (section(0, 1000, SectionLabel.INTRO), section(1000, 9000, number=1))
+    assert metadata(sections=ok).structure == "done"
+
+
+def test_pending_or_unavailable_structure_carries_no_sections():
+    ok = (section(0, 1000, SectionLabel.INTRO),)
+    assert metadata(structure="pending").sections == ()
+    for status in ("pending", "unavailable"):
+        with pytest.raises(ValidationError):
+            metadata(sections=ok, structure=status)
+    with pytest.raises(ValidationError):
+        metadata(structure="later")
+
+
+@pytest.mark.parametrize("path", sorted((FIXTURES / "results").glob("*.json")))
+def test_fixtures_with_sections_are_done(path):
+    r = AnalysisResult.model_validate(json.loads(path.read_text(encoding="utf-8")))
+    assert r.metadata.structure == "done"

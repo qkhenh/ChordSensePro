@@ -33,7 +33,13 @@ async def make_api(tmp_path, clock):
     """Factory for a full app (identity + ingestion, real ffmpeg) with an HTTP client."""
     opened: list[tuple[httpx.AsyncClient, object]] = []
 
-    async def factory(*, free_quota: int = 5, max_upload_bytes: int | None = None, engine=None):
+    async def factory(
+        *,
+        free_quota: int = 5,
+        max_upload_bytes: int | None = None,
+        engine=None,
+        structure_analyzer=None,
+    ):
         container = make_container(clock, free_quota=free_quota)
         data_dir = tmp_path / "data"
         ingestion = build_ingestion(
@@ -43,6 +49,7 @@ async def make_api(tmp_path, clock):
             normalizer=FfmpegNormalizer(),
             max_upload_bytes=max_upload_bytes,
             engine=engine,
+            structure_analyzer=structure_analyzer,
         )
         app = create_app(container, ApiSettings(), ingestion=ingestion)
         transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
@@ -56,4 +63,6 @@ async def make_api(tmp_path, clock):
 
     for http, ingestion in opened:  # let background jobs finish before the loop closes
         await ingestion.runner.drain()
+        if ingestion.structure is not None:
+            await ingestion.structure.drain()
         await http.aclose()

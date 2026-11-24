@@ -248,6 +248,7 @@ class MockAnalysisEngine:
                 "model_version": self.model_version,
                 "rhythm": rhythm,
                 "sections": (),
+                "structure": "unavailable",
             }
         )
         return result.model_copy(update={"metadata": metadata, "chord_events": events})
@@ -274,6 +275,7 @@ class MockAnalysisEngine:
                 "model_version": self.model_version,
                 "rhythm": None,
                 "sections": (),
+                "structure": "unavailable",
             }
         )
         events = _relay(result.chord_events, result.metadata.beat_grid, grid, duration)

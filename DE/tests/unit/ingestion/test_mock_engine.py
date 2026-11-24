@@ -150,6 +150,7 @@ async def test_a_measured_result_drops_the_fixtures_own_rhythm_and_sections():
     result = await measuring_engine(duration_ms=2_000).analyze(request("song"), ignore)
     assert result.metadata.rhythm is None
     assert result.metadata.sections == ()
+    assert result.metadata.structure == "unavailable"
 
 
 async def test_chords_are_laid_on_the_measured_bars_and_fill_the_song():
@@ -252,6 +253,7 @@ async def test_upload_gets_detected_rhythm_and_chords_relaid_on_detected_downbea
     assert result.metadata.beat_grid.tempo_bpm == 72.0
     assert result.metadata.beat_grid.first_beat_offset_ms == 3747
     assert result.metadata.sections == ()
+    assert result.metadata.structure == "unavailable"
     assert result.chord_events[0].start_ms == 0
     assert result.chord_events[1].start_ms == rhythm.downbeats_ms[1]
     assert result.chord_events[-1].end_ms == 60_000

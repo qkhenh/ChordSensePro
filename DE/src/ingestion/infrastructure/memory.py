@@ -5,6 +5,7 @@ from datetime import datetime
 from uuid import UUID
 
 from src.analysis_contract.models import (
+    AnalysisMetadata,
     AnalysisResult,
     Chart,
     EventOverride,
@@ -12,12 +13,18 @@ from src.analysis_contract.models import (
     RhythmAnalysis,
     RhythmEdits,
     SongSection,
+    StructureStatus,
 )
 from src.ingestion.domain.job import Job
 from src.ingestion.domain.ports import ChartSummary
 from src.rhythm.analyzer import legacy_beat_grid
 
 _FINAL = (JobState.DONE, JobState.FAILED)
+
+
+def _metadata_with(chart: Chart, **changes) -> AnalysisMetadata:
+    """The chart's metadata with ``changes``, validated again (sections vs. structure)."""
+    return AnalysisMetadata.model_validate({**chart.metadata.model_dump(), **changes})
 
 
 def _summary(chart: Chart) -> ChartSummary:
@@ -134,6 +141,7 @@ class InMemoryChartRepository:
         *,
         rhythm: RhythmAnalysis,
         sections: tuple[SongSection, ...],
+        structure: StructureStatus,
         model_version: str,
         now: datetime,
     ) -> Chart | None:
@@ -141,13 +149,13 @@ class InMemoryChartRepository:
         if chart is None:
             return None
         grid = legacy_beat_grid(rhythm) or chart.metadata.beat_grid
-        metadata = chart.metadata.model_copy(
-            update={
-                "beat_grid": grid,
-                "rhythm": rhythm,
-                "sections": sections,
-                "model_version": model_version,
-            }
+        metadata = _metadata_with(
+            chart,
+            beat_grid=grid,
+            rhythm=rhythm,
+            sections=sections,
+            structure=structure,
+            model_version=model_version,
         )
         updated = chart.model_copy(
             update={
@@ -158,6 +166,32 @@ class InMemoryChartRepository:
         )
         self._charts[chart_id] = updated
         return updated
+
+    async def replace_analysis_sections(
+        self,
+        chart_id: UUID,
+        owner_id: UUID,
+        *,
+        sections: tuple[SongSection, ...],
+        status: StructureStatus,
+        for_rhythm: RhythmAnalysis | None,
+    ) -> Chart | None:
+        chart = await self.get(chart_id, owner_id)
+        if (
+            chart is None
+            or chart.metadata.structure != "pending"
+            or chart.metadata.rhythm != for_rhythm
+        ):
+            return None
+        metadata = _metadata_with(chart, sections=sections, structure=status)
+        updated = chart.model_copy(update={"metadata": metadata})
+        self._charts[chart_id] = updated
+        return updated
+
+    async def list_structure_pending(self) -> tuple[tuple[UUID, UUID], ...]:
+        return tuple(
+            (c.id, c.owner_id) for c in self._charts.values() if c.metadata.structure == "pending"
+        )
 
     async def list(
         self, owner_id: UUID, *, limit: int, after: tuple[datetime, UUID] | None
@@ -186,6 +220,17 @@ class InMemoryAnalysisCache:
 
     async def put(self, result: AnalysisResult) -> None:
         self._results[result.content_hash] = result
+
+    async def replace_sections(
+        self, content_hash: str, sections: tuple[SongSection, ...], status: StructureStatus
+    ) -> None:
+        result = self._results.get(content_hash)
+        if result is None or result.metadata.structure != "pending":
+            return
+        metadata = AnalysisMetadata.model_validate(
+            {**result.metadata.model_dump(), "sections": sections, "structure": status}
+        )
+        self._results[content_hash] = result.model_copy(update={"metadata": metadata})
 
     async def fingerprint_to_hash(self, fingerprint: str) -> str | None:
         return self._fingerprints.get(fingerprint)

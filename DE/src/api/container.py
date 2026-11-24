@@ -9,6 +9,7 @@ from src.identity.application.tokens import TokenService
 from src.identity.domain.ports import UserRepository
 from src.ingestion.application.demo import DemoCatalog
 from src.ingestion.application.executor import JobExecutor
+from src.ingestion.application.structure_stage import StructureRunner
 from src.ingestion.application.submission import SubmissionService
 from src.ingestion.domain.ports import (
     AnalysisCache,
@@ -40,3 +41,4 @@ class IngestionContainer:
     demo: DemoCatalog
     cache: AnalysisCache
     settings: IngestSettings
+    structure: StructureRunner | None = None  # song sections after the chart opens (Task 21)

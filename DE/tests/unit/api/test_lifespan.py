@@ -102,3 +102,55 @@ async def test_a_healthy_model_service_is_quiet():
         assert await check_ai_service("http://ai.test", transport=httpx.MockTransport(health))
     assert seen == ["/health"]
     assert logs == []
+
+
+async def test_startup_reschedules_charts_whose_sections_were_left_pending(tmp_path):
+    from tests.unit.ingestion.test_chart_repository_overrides import chart
+    from tests.unit.ingestion.test_structure_repository import SECTIONS, pending
+    from tests.unit.ingestion.test_structure_stage import FakeAnalyzer
+
+    clock = FakeClock()
+    container = make_container(clock)
+    ingestion = build_ingestion(
+        tmp_path / "data",
+        quota=container.quota,
+        clock=clock,
+        normalizer=FfmpegNormalizer(),
+        structure_analyzer=FakeAnalyzer(),
+    )
+    left = pending(chart(uuid4()))
+    await ingestion.charts.add(left)
+    audio = tmp_path / "data" / "audio"
+    audio.mkdir(parents=True)
+    (audio / f"{left.source.content_hash}.wav").write_bytes(b"wav")
+
+    app = create_app(container, ApiSettings(), ingestion=ingestion)
+    async with app.router.lifespan_context(app):
+        await ingestion.structure.drain()
+        meta = (await ingestion.charts.get(left.id, left.owner_id)).metadata
+        assert (meta.structure, meta.sections) == ("done", SECTIONS)
+
+
+async def test_shutdown_does_not_wait_for_a_running_sections_stage(tmp_path):
+    from tests.unit.ingestion.test_chart_repository_overrides import chart
+    from tests.unit.ingestion.test_structure_repository import pending
+    from tests.unit.ingestion.test_structure_stage import FakeAnalyzer
+
+    clock = FakeClock()
+    container = make_container(clock)
+    ingestion = build_ingestion(
+        tmp_path / "data",
+        quota=container.quota,
+        clock=clock,
+        normalizer=FfmpegNormalizer(),
+        structure_analyzer=FakeAnalyzer(sleep_s=0.5),
+    )
+    app = create_app(container, ApiSettings(), ingestion=ingestion)
+    async with app.router.lifespan_context(app):
+        c = pending(chart(uuid4()))
+        await ingestion.charts.add(c)
+        audio = tmp_path / "data" / "audio"
+        audio.mkdir(parents=True, exist_ok=True)
+        (audio / f"{c.source.content_hash}.wav").write_bytes(b"wav")
+        await ingestion.structure.schedule(c.id, c.owner_id)
+    assert ingestion.structure.pending == 0

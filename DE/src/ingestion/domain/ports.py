@@ -18,6 +18,7 @@ from src.analysis_contract.models import (
     RhythmEdits,
     SongSection,
     SourceKind,
+    StructureStatus,
 )
 from src.ingestion.domain.job import Job
 
@@ -106,6 +107,7 @@ class ChartRepository(Protocol):
         *,
         rhythm: RhythmAnalysis,
         sections: tuple[SongSection, ...],
+        structure: StructureStatus,
         model_version: str,
         now: datetime,
     ) -> Chart | None:
@@ -113,11 +115,38 @@ class ChartRepository(Protocol):
         ``updated_at`` while keeping ``overrides`` and ``rhythm_edits``."""
         ...
 
+    async def replace_analysis_sections(
+        self,
+        chart_id: UUID,
+        owner_id: UUID,
+        *,
+        sections: tuple[SongSection, ...],
+        status: StructureStatus,
+        for_rhythm: RhythmAnalysis | None,
+    ) -> Chart | None:
+        """Fill in the sections of a chart whose structure is still ``pending``.
+
+        Leaves ``version`` and ``updated_at`` alone: an AI-layer fill-in must not make a
+        person's in-flight edit conflict. Applies only while the chart's AI rhythm is still
+        ``for_rhythm`` (the one the sections were cut on); None otherwise, or for a chart that
+        is someone else's, missing, or no longer pending."""
+        ...
+
+    async def list_structure_pending(self) -> tuple[tuple[UUID, UUID], ...]:
+        """``(chart_id, owner_id)`` of every chart whose sections are still pending."""
+        ...
+
 
 class AnalysisCache(Protocol):
     async def get(self, content_hash: str) -> AnalysisResult | None: ...
 
     async def put(self, result: AnalysisResult) -> None: ...
+
+    async def replace_sections(
+        self, content_hash: str, sections: tuple[SongSection, ...], status: StructureStatus
+    ) -> None:
+        """Fill in the sections of a cached result whose structure is still ``pending``."""
+        ...
 
     async def fingerprint_to_hash(self, fingerprint: str) -> str | None: ...
 

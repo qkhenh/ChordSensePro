@@ -136,6 +136,7 @@ def make_world(
     free_quota: int = 5,
     role: Role = Role.FREE,
     timeout_errors: tuple[type[BaseException], ...] = (TimeoutError,),
+    structure=None,
 ) -> World:
     tmp_path.mkdir(parents=True, exist_ok=True)
     clock = FakeClock()
@@ -166,6 +167,7 @@ def make_world(
         settings=settings,
         clock=clock,
         timeout_errors=timeout_errors,
+        structure=structure,
     )
     return World(
         settings,
@@ -195,8 +197,11 @@ def build_ingestion(
     normalizer,
     max_upload_bytes: int | None = None,
     engine=None,
+    structure_analyzer=None,
 ):
-    """The in-memory ingestion services behind the HTTP layer (real ffmpeg when asked)."""
+    """The in-memory ingestion services behind the HTTP layer (real ffmpeg when asked).
+
+    With ``structure_analyzer`` the song-sections stage (Task 21) runs in the background."""
     from src.api.container import IngestionContainer
     from src.ingestion.application.demo import DemoCatalog, wav_duration_ms
     from src.ingestion.application.submission import SubmissionService
@@ -211,6 +216,16 @@ def build_ingestion(
         InMemoryAnalysisCache(),
     )
     events = InMemoryJobEvents()
+    structure = None
+    if structure_analyzer is not None:
+        from src.ingestion.application.structure_stage import (
+            InProcessStructureRunner,
+            StructureStage,
+        )
+
+        structure = InProcessStructureRunner(
+            StructureStage(structure_analyzer, charts, cache, data_dir)
+        )
     executor = JobExecutor(
         jobs=jobs,
         charts=charts,
@@ -222,6 +237,7 @@ def build_ingestion(
         events=events,
         settings=settings,
         clock=clock,
+        structure=structure,
     )
     runner = InProcessJobRunner(executor)
     demo = DemoCatalog(data_dir / "demo", wav_duration_ms)
@@ -247,4 +263,5 @@ def build_ingestion(
         demo=demo,
         cache=cache,
         settings=settings,
+        structure=structure,
     )

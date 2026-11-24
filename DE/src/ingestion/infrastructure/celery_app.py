@@ -8,7 +8,7 @@ on Windows).
 
 import asyncio
 from collections.abc import Callable
-from contextlib import AbstractAsyncContextManager
+from contextlib import AbstractAsyncContextManager, suppress
 from uuid import UUID
 
 from celery import Celery
@@ -16,14 +16,18 @@ from celery.exceptions import SoftTimeLimitExceeded
 
 from src.analysis_contract.models import ErrorCode, JobError
 from src.ingestion.application.executor import JobExecutor
+from src.ingestion.application.structure_stage import DEFAULT_TIMEOUT_S, StructureStage
 
 TASK_NAME = "ingestion.run_job"
+STRUCTURE_TASK_NAME = "ingestion.detect_structure"
 # Hard limits sit above the executor's whole-job deadline, as a backstop.
 SOFT_LIMIT_MARGIN_S = 5
 HARD_LIMIT_MARGIN_S = 15
 
 ExecutorFactory = Callable[[], AbstractAsyncContextManager[JobExecutor]]
+StageFactory = Callable[[], AbstractAsyncContextManager[StructureStage]]
 _factory: ExecutorFactory | None = None
+_stage_factory: StageFactory | None = None
 
 
 def configure(factory: ExecutorFactory | None) -> None:
@@ -33,6 +37,19 @@ def configure(factory: ExecutorFactory | None) -> None:
     connections must not outlive it."""
     global _factory
     _factory = factory
+
+
+def configure_structure(factory: StageFactory | None) -> None:
+    """Tell the sections task how to obtain a ``StructureStage`` (same rules as ``configure``)."""
+    global _stage_factory
+    _stage_factory = factory
+
+
+async def _run_structure(chart_id: str, owner_id: str) -> None:
+    if _stage_factory is None:
+        raise RuntimeError("no stage factory configured: call configure_structure() first")
+    async with _stage_factory() as stage:
+        await stage.run(UUID(chart_id), UUID(owner_id))
 
 
 async def _run(job_id: str) -> None:
@@ -78,7 +95,36 @@ def make_celery(broker_url: str, *, job_deadline_s: float, eager: bool = False) 
             # outside, so the executor never saw it. Fail the job in a fresh loop.
             asyncio.run(_abort(job_id))
 
+    @app.task(
+        name=STRUCTURE_TASK_NAME,
+        shared=False,
+        soft_time_limit=DEFAULT_TIMEOUT_S + SOFT_LIMIT_MARGIN_S,
+        time_limit=DEFAULT_TIMEOUT_S + HARD_LIMIT_MARGIN_S,
+    )
+    def detect_structure(chart_id: str, owner_id: str) -> None:
+        # The stage never raises and marks the chart itself; a hard kill leaves it pending
+        # for the API's start-up recovery.
+        with suppress(SoftTimeLimitExceeded):
+            asyncio.run(_run_structure(chart_id, owner_id))
+
     return app
+
+
+class CeleryStructureRunner:
+    """Publishes the sections stage to the workers; the API keeps the stage for recovery."""
+
+    def __init__(self, app: Celery, stage: StructureStage) -> None:
+        self._task = app.tasks[STRUCTURE_TASK_NAME]
+        self.stage = stage
+
+    async def schedule(self, chart_id: UUID, owner_id: UUID) -> None:
+        await asyncio.to_thread(self._task.delay, str(chart_id), str(owner_id))
+
+    async def drain(self) -> None:
+        return None
+
+    async def close(self) -> None:
+        return None
 
 
 class CeleryJobRunner:

@@ -43,6 +43,16 @@
             },
             "title": "Sections",
             "type": "array"
+          },
+          "structure": {
+            "default": "unavailable",
+            "enum": [
+              "pending",
+              "done",
+              "unavailable"
+            ],
+            "title": "Structure",
+            "type": "string"
           }
         },
         "required": [

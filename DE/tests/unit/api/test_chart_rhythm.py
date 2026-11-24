@@ -270,3 +270,51 @@ async def test_redetect_no_analyzer_is_503(make_api, monkeypatch):
     r = await api.client.post(f"{url(chart)}/redetect", headers=headers)
     assert r.status_code == 503
     assert r.json()["code"] == "rhythm_unavailable"
+
+
+class _FakeSections:
+    """Stands in for StructureAnalyzer: one intro and one verse on the new bar lines."""
+
+    def analyze(self, _path, rhythm, duration_ms):
+        from src.analysis_contract.models import SectionLabel, SongSection
+
+        first = rhythm.downbeats_ms[0]
+        return (
+            SongSection(start_ms=0, end_ms=first, label=SectionLabel.INTRO),
+            SongSection(start_ms=first, end_ms=duration_ms, label=SectionLabel.VERSE, number=1),
+        )
+
+
+async def test_redetect_without_a_structure_stage_has_no_sections(make_api, monkeypatch):
+    from src.api.routers import charts as charts_router
+
+    monkeypatch.setattr(charts_router, "build_analyzers", lambda: (_FakeRedetectAnalyzer(), None))
+    api = await make_api()
+    headers, owner = await signup(api)
+    chart = await add_chart(api, owner)
+    _write_stored_wav(api, chart)
+
+    r = await api.client.post(f"{url(chart)}/redetect", headers=headers)
+    meta = r.json()["metadata"]
+    assert (meta["structure"], meta["sections"]) == ("unavailable", [])
+
+
+async def test_redetect_leaves_sections_pending_then_the_stage_fills_them_in(make_api, monkeypatch):
+    from src.api.routers import charts as charts_router
+
+    monkeypatch.setattr(charts_router, "build_analyzers", lambda: (_FakeRedetectAnalyzer(), None))
+    api = await make_api(structure_analyzer=_FakeSections())
+    headers, owner = await signup(api)
+    chart = await add_chart(api, owner)
+    _write_stored_wav(api, chart)
+
+    r = await api.client.post(f"{url(chart)}/redetect", headers=headers)
+    meta = r.json()["metadata"]
+    assert (meta["structure"], meta["sections"]) == ("pending", [])
+    version = r.json()["version"]
+
+    await api.ingestion.structure.drain()
+    later = (await api.client.get(f"/api/v1/charts/{chart.id}", headers=headers)).json()
+    assert later["metadata"]["structure"] == "done"
+    assert [s["label"] for s in later["metadata"]["sections"]] == ["intro", "verse"]
+    assert later["version"] == version  # the fill-in never makes an edit conflict

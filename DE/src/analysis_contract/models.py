@@ -332,6 +332,11 @@ class RhythmEdits(ContractModel):
         return self
 
 
+# Song sections come from a slower model that runs after the chart opens (Task 21):
+# "pending" = still running, "done" = ``sections`` holds its answer, "unavailable" = none.
+StructureStatus = Literal["pending", "done", "unavailable"]
+
+
 class AnalysisMetadata(ContractModel):
     duration_ms: Annotated[int, Field(gt=0)]
     key: KeyEstimate
@@ -340,10 +345,21 @@ class AnalysisMetadata(ContractModel):
     pipeline_version: Annotated[str, Field(min_length=1)]
     rhythm: RhythmAnalysis | None = None
     sections: tuple[SongSection, ...] = ()
+    structure: StructureStatus = "unavailable"
+
+    @model_validator(mode="before")
+    @classmethod
+    def _structure_of_stored_sections(cls, data):
+        """Results stored before the status existed: sections present means they are done."""
+        if isinstance(data, dict) and "structure" not in data and data.get("sections"):
+            return {**data, "structure": "done"}
+        return data
 
     @model_validator(mode="after")
     def _sections(self):
         validate_sections(self.sections, duration_ms=self.duration_ms)
+        if self.structure != "done" and self.sections:
+            raise ValueError(f"sections must be empty while structure is {self.structure!r}")
         return self
 
 
@@ -531,6 +547,7 @@ __all__ = [
     "SectionLabel",
     "SongSection",
     "SourceKind",
+    "StructureStatus",
     "TimeSignature",
     "chord_symbol",
     "validate_sections",

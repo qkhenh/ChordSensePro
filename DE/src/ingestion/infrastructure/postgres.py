@@ -9,6 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncEngine
 
 from src.analysis_contract.legacy import upgrade_chart_row, upgrade_result
 from src.analysis_contract.models import (
+    AnalysisMetadata,
     AnalysisResult,
     Chart,
     EventOverride,
@@ -19,6 +20,7 @@ from src.analysis_contract.models import (
     RhythmEdits,
     SongSection,
     SourceKind,
+    StructureStatus,
 )
 from src.ingestion.domain.job import Job
 from src.ingestion.domain.ports import ChartSummary
@@ -254,6 +256,7 @@ class PgChartRepository:
         *,
         rhythm: RhythmAnalysis,
         sections: tuple[SongSection, ...],
+        structure: StructureStatus,
         model_version: str,
         now: datetime,
     ) -> Chart | None:
@@ -261,11 +264,13 @@ class PgChartRepository:
         if current is None:
             return None
         grid = legacy_beat_grid(rhythm) or current.metadata.beat_grid
-        metadata = current.metadata.model_copy(
-            update={
+        metadata = AnalysisMetadata.model_validate(
+            {
+                **current.metadata.model_dump(),
                 "beat_grid": grid,
                 "rhythm": rhythm,
                 "sections": sections,
+                "structure": structure,
                 "model_version": model_version,
             }
         )
@@ -284,33 +289,68 @@ class PgChartRepository:
             swapped = (await conn.execute(stmt)).first()
         return await self.get(chart_id, owner_id) if swapped else None
 
+    async def replace_analysis_sections(
+        self,
+        chart_id: UUID,
+        owner_id: UUID,
+        *,
+        sections: tuple[SongSection, ...],
+        status: StructureStatus,
+        for_rhythm: RhythmAnalysis | None,
+    ) -> Chart | None:
+        c = charts.c
+        mine = (c.id == chart_id, c.owner_id == owner_id)
+        async with self._engine.begin() as conn:
+            row = (await conn.execute(select(charts).where(*mine).with_for_update())).first()
+            if row is None:
+                return None
+            current = _chart_from_row(row._mapping)
+            if current.metadata.structure != "pending" or current.metadata.rhythm != for_rhythm:
+                return None
+            metadata = AnalysisMetadata.model_validate(
+                {**current.metadata.model_dump(), "sections": sections, "structure": status}
+            )
+            await conn.execute(
+                update(charts).where(*mine).values(metadata=metadata.model_dump(mode="json"))
+            )
+        return current.model_copy(update={"metadata": metadata})
+
+    async def list_structure_pending(self) -> tuple[tuple[UUID, UUID], ...]:
+        c = charts.c
+        stmt = select(c.id, c.owner_id).where(c.metadata["structure"].astext == "pending")
+        async with self._engine.connect() as conn:
+            rows = (await conn.execute(stmt)).all()
+        return tuple((r.id, r.owner_id) for r in rows)
+
     async def get(self, chart_id: UUID, owner_id: UUID) -> Chart | None:
         stmt = select(charts).where(charts.c.id == chart_id, charts.c.owner_id == owner_id)
         async with self._engine.connect() as conn:
             row = (await conn.execute(stmt)).first()
-        if row is None:
-            return None
-        data = row._mapping
-        return Chart.model_validate(
-            upgrade_chart_row(
-                {
-                    "id": data["id"],
-                    "owner_id": data["owner_id"],
-                    "title": data["title"],
-                    "artist": data["artist"],
-                    "source": data["source"],
-                    "metadata": data["metadata"],
-                    "ai_events": data["ai_events"],
-                    "overrides": data["overrides"],
-                    "rhythm_edits": data["rhythm_edits"],
-                    "is_customized": data["is_customized"],
-                    "forked_from": data["forked_from"],
-                    "version": data["version"],
-                    "created_at": data["created_at"],
-                    "updated_at": data["updated_at"],
-                }
-            )
+        return None if row is None else _chart_from_row(row._mapping)
+
+
+def _chart_from_row(data) -> Chart:
+    """A ``charts`` row (older schema versions upgraded on read) as a Chart."""
+    return Chart.model_validate(
+        upgrade_chart_row(
+            {
+                "id": data["id"],
+                "owner_id": data["owner_id"],
+                "title": data["title"],
+                "artist": data["artist"],
+                "source": data["source"],
+                "metadata": data["metadata"],
+                "ai_events": data["ai_events"],
+                "overrides": data["overrides"],
+                "rhythm_edits": data["rhythm_edits"],
+                "is_customized": data["is_customized"],
+                "forked_from": data["forked_from"],
+                "version": data["version"],
+                "created_at": data["created_at"],
+                "updated_at": data["updated_at"],
+            }
         )
+    )
 
 
 class PgAnalysisCache:
@@ -348,6 +388,27 @@ class PgAnalysisCache:
         )
         async with self._engine.begin() as conn:
             await conn.execute(stmt)
+
+    async def replace_sections(
+        self, content_hash: str, sections: tuple[SongSection, ...], status: StructureStatus
+    ) -> None:
+        where = analyses.c.content_hash == content_hash
+        async with self._engine.begin() as conn:
+            value = (
+                await conn.execute(select(analyses.c.result).where(where).with_for_update())
+            ).scalar()
+            if not value:
+                return
+            result = AnalysisResult.model_validate(upgrade_result(value))
+            if result.metadata.structure != "pending":
+                return
+            metadata = AnalysisMetadata.model_validate(
+                {**result.metadata.model_dump(), "sections": sections, "structure": status}
+            )
+            filled = result.model_copy(update={"metadata": metadata})
+            await conn.execute(
+                update(analyses).where(where).values(result=filled.model_dump(mode="json"))
+            )
 
     async def fingerprint_to_hash(self, fingerprint: str) -> str | None:
         stmt = select(source_fingerprints.c.content_hash).where(

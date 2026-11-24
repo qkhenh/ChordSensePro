@@ -64,6 +64,11 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     # With Celery workers some may still be running: wait for the whole-job deadline.
     own_every_job = ingestion.settings.job_runner == "inprocess"
     await ingestion.executor.recover_orphans(0 if own_every_job else None)
+    if ingestion.structure is not None:  # sections left pending by a stage that died
+        try:
+            await ingestion.structure.stage.recover(ingestion.structure)
+        except Exception:
+            log.exception("structure_recovery_failed")
     sweeper = TempSweeper(
         ingestion.settings.data_dir / "tmp", ingestion.settings.temp_ttl_s, ingestion.jobs
     )
@@ -82,6 +87,8 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
             with suppress(asyncio.CancelledError):
                 await background
         await ingestion.runner.drain()
+        if ingestion.structure is not None:  # minutes of CPU: pending charts resume next start
+            await ingestion.structure.close()
         if engine is not None:
             await engine.dispose()
 

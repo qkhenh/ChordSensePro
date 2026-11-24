@@ -16,7 +16,9 @@ from uuid import UUID
 import structlog
 
 from src.analysis_contract.models import (
+    AnalysisMetadata,
     AnalysisRequest,
+    AnalysisResult,
     ErrorCode,
     JobError,
     JobProgress,
@@ -24,11 +26,13 @@ from src.analysis_contract.models import (
     JobState,
     PlaybackSource,
     SourceKind,
+    StructureStatus,
 )
 from src.analysis_contract.ports import AnalysisEngine, AnalysisError
 from src.identity.application.quota import ChargeReceipt, QuotaService
 from src.ingestion.application.charts import build_chart
 from src.ingestion.application.normalizer import Normalizer
+from src.ingestion.application.structure_stage import StructureScheduler
 from src.ingestion.domain.errors import IngestionError
 from src.ingestion.domain.job import Job, advance, to_progress
 from src.ingestion.domain.ports import (
@@ -57,6 +61,15 @@ def _ensure_dir(path: Path) -> Path:
     return path
 
 
+def _with_structure(result: AnalysisResult, status: StructureStatus) -> AnalysisResult:
+    if result.metadata.structure == status:
+        return result
+    metadata = AnalysisMetadata.model_validate(
+        {**result.metadata.model_dump(), "sections": (), "structure": status}
+    )
+    return result.model_copy(update={"metadata": metadata})
+
+
 def _keep_audio(src: Path, dest: Path) -> None:
     dest.parent.mkdir(parents=True, exist_ok=True)
     if not dest.exists():
@@ -78,6 +91,7 @@ class JobExecutor:
         settings: IngestSettings,
         clock: Callable[[], datetime] = _utcnow,
         timeout_errors: tuple[type[BaseException], ...] = (TimeoutError,),
+        structure: StructureScheduler | None = None,
     ) -> None:
         self._jobs = jobs
         self._charts = charts
@@ -90,6 +104,7 @@ class JobExecutor:
         self._settings = settings
         self._clock = clock
         self._timeout_errors = timeout_errors
+        self._structure = structure
 
     def _work_dir(self, job_id: UUID) -> Path:
         return self._settings.data_dir / "tmp" / str(job_id)
@@ -171,10 +186,13 @@ class JobExecutor:
         if playback is None:  # the chart plays its own WAV, kept under its content hash
             kept = self._settings.data_dir / "audio" / f"{audio.content_hash}.wav"
             await asyncio.to_thread(_keep_audio, audio.path, kept)
+        result, needs_sections = self._sections_plan(result, keeps_wav=playback is None)
         chart = build_chart(
             job, result, now=self._clock(), playback=playback, artist=artist, title=title
         )
         await self._charts.add(chart)
+        if needs_sections and self._structure is not None:
+            await self._schedule_sections(self._structure, chart.id, chart.owner_id)
         if cached is None:
             await self._cache.put(result)
         if job.fingerprint:
@@ -183,6 +201,29 @@ class JobExecutor:
         if cached is not None:  # same content as an earlier analysis: no quota spent
             await self._refund(job)
         await self._advance(job, JobState.DONE, chart_id=chart.id)
+
+    def _sections_plan(
+        self, result: AnalysisResult, *, keeps_wav: bool
+    ) -> tuple[AnalysisResult, bool]:
+        """Sections the result lacks come later from the background stage (Task 21): the
+        chart is stored ``pending`` when that stage can run (a stage, a kept WAV and a
+        detected rhythm), else ``unavailable``. Sections already there stay."""
+        if result.metadata.structure == "done":
+            return result, False
+        rhythm = result.metadata.rhythm
+        if self._structure is not None and keeps_wav and rhythm and rhythm.status == "detected":
+            return _with_structure(result, "pending"), True
+        return _with_structure(result, "unavailable"), False
+
+    @staticmethod
+    async def _schedule_sections(
+        scheduler: StructureScheduler, chart_id: UUID, owner_id: UUID
+    ) -> None:
+        """Never fails the job: a chart left pending is picked up again at start-up."""
+        try:
+            await scheduler.schedule(chart_id, owner_id)
+        except Exception:
+            log.exception("structure_stage_not_scheduled", chart_id=str(chart_id))
 
     async def _analyze(self, job: Job, content_hash: str, audio_path: Path):
         latest = job

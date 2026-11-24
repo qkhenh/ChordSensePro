@@ -125,6 +125,32 @@ class TestWiring:
         assert isinstance(ingestion.events, RedisJobEvents)
         assert SoftTimeLimitExceeded in ingestion.executor._timeout_errors
 
+    def test_without_a_structure_model_there_is_no_sections_stage(self, tmp_path, monkeypatch):
+        monkeypatch.setattr("src.rhythm.analyzer.build_analyzers", lambda: (None, None))
+        ingestion = build_ingestion(
+            IngestSettings(data_dir=tmp_path), self.engine(), self.container()
+        )
+        assert ingestion.structure is None and ingestion.executor._structure is None
+
+    def test_a_structure_model_runs_the_sections_stage_in_process(self, tmp_path, monkeypatch):
+        from src.ingestion.application.structure_stage import InProcessStructureRunner
+
+        monkeypatch.setattr("src.rhythm.analyzer.build_analyzers", lambda: (None, object()))
+        ingestion = build_ingestion(
+            IngestSettings(data_dir=tmp_path), self.engine(), self.container()
+        )
+        assert isinstance(ingestion.structure, InProcessStructureRunner)
+        assert ingestion.executor._structure is ingestion.structure
+
+    def test_with_celery_the_sections_stage_is_a_task(self, tmp_path, monkeypatch):
+        from src.ingestion.infrastructure.celery_app import CeleryStructureRunner
+
+        monkeypatch.setattr("src.rhythm.analyzer.build_analyzers", lambda: (None, object()))
+        settings = IngestSettings(data_dir=tmp_path, job_runner="celery")
+        ingestion = build_ingestion(settings, self.engine(), self.container())
+        assert isinstance(ingestion.structure, CeleryStructureRunner)
+        assert ingestion.executor._structure is ingestion.structure
+
 
 @pytest.fixture(autouse=True)
 def _reset_factory():
@@ -148,3 +174,38 @@ async def test_a_limit_that_escapes_the_event_loop_still_fails_and_refunds_the_j
     assert failed.state == JobState.FAILED
     assert failed.error.code == ErrorCode.ANALYSIS_TIMEOUT
     assert await world.used() == 0
+
+
+# --- Task 21: the sections stage as its own Celery task --------------------------------
+
+
+async def test_scheduling_sections_runs_the_stage_in_a_task(tmp_path):
+    from src.ingestion.application.structure_stage import StructureStage
+    from src.ingestion.infrastructure.celery_app import CeleryStructureRunner, configure_structure
+    from src.ingestion.infrastructure.memory import InMemoryAnalysisCache, InMemoryChartRepository
+    from tests.unit.ingestion.test_chart_repository_overrides import chart
+    from tests.unit.ingestion.test_structure_repository import SECTIONS, pending
+    from tests.unit.ingestion.test_structure_stage import FakeAnalyzer
+
+    charts = InMemoryChartRepository()
+    stage = StructureStage(FakeAnalyzer(), charts, InMemoryAnalysisCache(), tmp_path)
+    c = pending(chart(uuid4()))
+    await charts.add(c)
+    (tmp_path / "audio").mkdir()
+    (tmp_path / "audio" / f"{c.source.content_hash}.wav").write_bytes(b"wav")
+
+    @asynccontextmanager
+    async def factory():
+        yield stage
+
+    configure_structure(factory)
+    runner = CeleryStructureRunner(eager_app(), stage)
+    await runner.schedule(c.id, c.owner_id)
+    meta = (await charts.get(c.id, c.owner_id)).metadata
+    assert (meta.structure, meta.sections) == ("done", SECTIONS)
+    assert await runner.drain() is None and await runner.close() is None
+
+
+def test_the_sections_task_has_its_own_limits_above_the_stage_timeout():
+    task = eager_app().tasks["ingestion.detect_structure"]
+    assert task.soft_time_limit > 600 and task.time_limit > task.soft_time_limit

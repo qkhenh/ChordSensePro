@@ -193,9 +193,7 @@ async def redetect_rhythm(chart_id: UUID, user: CurrentUser, c: IngestionDep) ->
     if await asyncio.to_thread(_size_of, path) is None:
         raise HTTPException(404, "This chart has no stored audio")
     engine_analyzer = getattr(getattr(c.executor, "_engine", None), "_rhythm_analyzer", None)
-    rhythm_analyzer, structure_analyzer = (
-        (engine_analyzer, None) if engine_analyzer is not None else build_analyzers()
-    )
+    rhythm_analyzer = engine_analyzer if engine_analyzer is not None else build_analyzers()[0]
     if rhythm_analyzer is None:
         return error_response(
             503,
@@ -213,27 +211,23 @@ async def redetect_rhythm(chart_id: UUID, user: CurrentUser, c: IngestionDep) ->
             "rhythm_unavailable",
             "Rhythm detection timed out",
         )
-    sections = ()
-    if structure_analyzer is not None and rhythm.status == "detected":
-        try:
-            sections = await asyncio.wait_for(
-                asyncio.to_thread(
-                    structure_analyzer.analyze, path, rhythm, chart.metadata.duration_ms
-                ),
-                timeout=REDETECT_TIMEOUT_S,
-            )
-        except TimeoutError:
-            sections = ()
+    # Sections are cut on the bar lines, so new bar lines mean new sections: they come from
+    # the background stage (Task 21) when there is one.
+    stage = c.structure if rhythm.status == "detected" else None
+    later = stage is not None
     saved = await c.charts.replace_analysis_rhythm(
         chart_id,
         user.id,
         rhythm=rhythm,
-        sections=sections,
+        sections=(),
+        structure="pending" if later else "unavailable",
         model_version=f"fixture-rhythm-{rhythm_analyzer.version}",
         now=datetime.now(UTC),
     )
     if saved is None:
         raise HTTPException(404, "Chart not found")
+    if stage is not None:
+        await stage.schedule(chart_id, user.id)
     return saved
 
 

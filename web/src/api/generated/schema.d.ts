@@ -24,6 +24,12 @@ export interface components {
              * @default []
              */
             sections: components["schemas"]["SongSection"][];
+            /**
+             * Structure
+             * @default unavailable
+             * @enum {string}
+             */
+            structure: "pending" | "done" | "unavailable";
         };
         /** AnalysisOptions */
         AnalysisOptions: {

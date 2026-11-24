@@ -18,6 +18,11 @@ from src.identity.settings import AuthSettings
 from src.ingestion.application.demo import DemoCatalog, wav_duration_ms
 from src.ingestion.application.executor import JobExecutor
 from src.ingestion.application.fetcher import SafeFetcher
+from src.ingestion.application.structure_stage import (
+    InProcessStructureRunner,
+    StructureRunner,
+    StructureStage,
+)
 from src.ingestion.application.submission import SubmissionService
 from src.ingestion.infrastructure.ai_engine import HttpAnalysisEngine
 from src.ingestion.infrastructure.events import InMemoryJobEvents
@@ -33,14 +38,12 @@ from src.ingestion.infrastructure.runner import InProcessJobRunner
 from src.ingestion.settings import IngestSettings
 
 
-def _mock_engine(settings: IngestSettings) -> MockAnalysisEngine:
+def _mock_engine(settings: IngestSettings, rhythm) -> MockAnalysisEngine:
     """The mock engine, measuring rhythm and bars from the audio when the analyzer exists."""
-    from src.rhythm.analyzer import build_analyzers, read_duration_ms, warm_up
+    from src.rhythm.analyzer import read_duration_ms
 
-    rhythm, _structure = build_analyzers()
     if rhythm is None:
         return MockAnalysisEngine(stage_delay_ms=settings.mock_stage_delay_ms)
-    Thread(target=warm_up, args=(rhythm,), name="rhythm-analyzer-warm-up", daemon=True).start()
     return MockAnalysisEngine(
         stage_delay_ms=settings.mock_stage_delay_ms,
         rhythm_analyzer=rhythm,
@@ -48,13 +51,10 @@ def _mock_engine(settings: IngestSettings) -> MockAnalysisEngine:
     )
 
 
-def _ai_engine(settings: IngestSettings) -> HttpAnalysisEngine:
+def _ai_engine(settings: IngestSettings, rhythm) -> HttpAnalysisEngine:
     """The real model service, with beats measured in this process when the analyzer exists."""
-    from src.rhythm.analyzer import build_analyzers, read_duration_ms, warm_up
+    from src.rhythm.analyzer import read_duration_ms
 
-    rhythm, _structure = build_analyzers()
-    if rhythm is not None:
-        Thread(target=warm_up, args=(rhythm,), name="rhythm-analyzer-warm-up", daemon=True).start()
     return HttpAnalysisEngine(
         httpx.AsyncClient(base_url=settings.ai_service_url),
         model_name=settings.ai_model_name,
@@ -64,8 +64,15 @@ def _ai_engine(settings: IngestSettings) -> HttpAnalysisEngine:
     )
 
 
-def _engine(settings: IngestSettings) -> HttpAnalysisEngine | MockAnalysisEngine:
-    return _ai_engine(settings) if settings.engine == "ai" else _mock_engine(settings)
+def _engine(settings: IngestSettings, rhythm) -> HttpAnalysisEngine | MockAnalysisEngine:
+    """The analysis engine; ``rhythm`` is the shared RhythmAnalyzer (None without the extra)."""
+    from src.rhythm.analyzer import warm_up
+
+    if rhythm is not None:
+        Thread(target=warm_up, args=(rhythm,), name="rhythm-analyzer-warm-up", daemon=True).start()
+    return (
+        _ai_engine(settings, rhythm) if settings.engine == "ai" else _mock_engine(settings, rhythm)
+    )
 
 
 def build_container(settings: AuthSettings, engine: AsyncEngine) -> Container:
@@ -93,7 +100,10 @@ def build_container(settings: AuthSettings, engine: AsyncEngine) -> Container:
 def build_ingestion(
     settings: IngestSettings, engine: AsyncEngine, container: Container
 ) -> IngestionContainer:
-    analysis = _engine(settings)
+    from src.rhythm.analyzer import build_analyzers
+
+    rhythm, structure_analyzer = build_analyzers()
+    analysis = _engine(settings, rhythm)
     jobs, charts, cache = (
         PgJobRepository(engine),
         PgChartRepository(engine),
@@ -101,6 +111,20 @@ def build_ingestion(
     )
     normalizer = FfmpegNormalizer()
     distributed = settings.job_runner == "celery"
+    celery_app = None
+    if distributed:  # imported here so the API runs without the optional `jobs` extra
+        from src.ingestion.infrastructure.celery_app import make_celery
+
+        celery_app = make_celery(settings.redis_url, job_deadline_s=settings.job_deadline_s)
+    structure: StructureRunner | None = None
+    if structure_analyzer is not None:  # STRUCTURE_ENABLED=1 and All-In-One installed
+        stage = StructureStage(structure_analyzer, charts, cache, settings.data_dir)
+        if celery_app is not None:
+            from src.ingestion.infrastructure.celery_app import CeleryStructureRunner
+
+            structure = CeleryStructureRunner(celery_app, stage)
+        else:
+            structure = InProcessStructureRunner(stage)
     timeout_errors: tuple[type[BaseException], ...] = (TimeoutError,)
     if distributed:  # imported here so the API runs without the optional `jobs` extra
         from celery.exceptions import SoftTimeLimitExceeded
@@ -132,13 +156,12 @@ def build_ingestion(
         events=events,
         settings=settings,
         timeout_errors=timeout_errors,
+        structure=structure,
     )
-    if distributed:
-        from src.ingestion.infrastructure.celery_app import CeleryJobRunner, make_celery
+    if celery_app is not None:
+        from src.ingestion.infrastructure.celery_app import CeleryJobRunner
 
-        runner = CeleryJobRunner(
-            make_celery(settings.redis_url, job_deadline_s=settings.job_deadline_s)
-        )
+        runner = CeleryJobRunner(celery_app)
     else:
         runner = InProcessJobRunner(executor)
     demo = DemoCatalog(settings.data_dir / "demo", wav_duration_ms)
@@ -162,4 +185,5 @@ def build_ingestion(
         demo=demo,
         cache=cache,
         settings=settings,
+        structure=structure,
     )
