@@ -1,0 +1,61 @@
+% Shared TikZ styles for the UML 2.5 use case diagrams of the report.
+% Layout is placed by hand on a grid (no automatic router): straight associations,
+% actors outside the system boundary, primary actors left, secondary actors right.
+\usetikzlibrary{arrows.meta,shapes.geometric,shapes.multipart,positioning,calc,fit,backgrounds}
+
+\definecolor{umlline}{HTML}{1F2937}
+\definecolor{planfill}{HTML}{EEEEEE}
+\definecolor{planline}{HTML}{9CA3AF}
+\definecolor{plantext}{HTML}{6B7280}
+
+\tikzset{
+  every node/.style={font=\sffamily\small},
+  % a use case
+  uc/.style={ellipse, draw=umlline, line width=0.6pt, fill=white, align=center,
+             minimum width=40mm, minimum height=11mm, inner sep=1.5pt},
+  % a use case that is specified but not implemented
+  planned/.style={uc, draw=planline, fill=planfill, text=plantext},
+  % a use case with an extension point compartment
+  ucx/.style={ellipse split, draw=umlline, line width=0.6pt, fill=white, align=center,
+              minimum width=46mm, inner sep=2pt},
+  % association (actor -- use case)
+  assoc/.style={draw=umlline, line width=0.6pt},
+  % generalization (specific -> general): hollow triangle
+  gen/.style={draw=umlline, line width=0.6pt, -{Triangle[open, length=3.2mm, width=3.2mm]}},
+  % include / extend: dashed dependency with an open arrowhead
+  dep/.style={draw=umlline, line width=0.6pt, dashed, -{Straight Barb[length=2.4mm, width=2.6mm]}},
+  deplabel/.style={font=\sffamily\scriptsize, fill=white, inner sep=1pt, align=center},
+  boundary/.style={draw=umlline, line width=0.8pt, rounded corners=2pt},
+  stereo/.style={font=\sffamily\scriptsize\itshape},
+}
+
+% \ucx{node name}{position}{half width cm}{half height cm}{name}{extension point lines}
+% A use case with an "extension points" compartment of fixed size: the ellipse, a chord
+% across it a little above the centre, the name above, the extension points below.
+\newcommand{\ucx}[6]{%
+  \node[uc, minimum width={2*#3 cm}, minimum height={2*#4 cm}] (#1) at #2 {};
+  \pgfmathsetmacro{\ucxY}{0.0}%
+  \pgfmathsetmacro{\ucxX}{#3}%
+  \draw[draw=umlline, line width=0.5pt]
+    ($(#1.center)+(-\ucxX,\ucxY)$) -- ($(#1.center)+(\ucxX,\ucxY)$);
+  \node[align=center, inner sep=0pt] at ($(#1.center)+(0,{0.5*#4})$) {#5};
+  \node[align=center, anchor=north, inner sep=0pt, font=\sffamily\scriptsize]
+    at ($(#1.center)+(0,-0.10)$) {\textit{extension points}\\#6};
+}
+
+% \actor{node name}{position}{label}{stereotype or empty}
+% Draws a stick figure; the node name is the figure's body, usable as an anchor.
+\newcommand{\actor}[4]{%
+  \begin{scope}[shift={#2}, line width=0.7pt, draw=umlline]
+    \draw (0,0.42) circle (0.16);
+    \draw (0,0.26) -- (0,-0.18);
+    \draw (-0.28,0.10) -- (0.28,0.10);
+    \draw (0,-0.18) -- (-0.22,-0.52);
+    \draw (0,-0.18) -- (0.22,-0.52);
+    \node[inner sep=0pt, minimum width=6mm, minimum height=12mm] (#1) at (0,0) {};
+    \node[below=0.55cm of #1.center, align=center, font=\sffamily\small] (#1-label) {#3};
+    \if\relax\detokenize{#4}\relax\else
+      \node[above=0.62cm of #1.center, stereo] {\guillemotleft #4\guillemotright};
+    \fi
+  \end{scope}%
+}

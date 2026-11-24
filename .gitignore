@@ -73,3 +73,6 @@ paper/
 # Local model weights and AI venv
 /model/
 AI/.venv/
+
+# Vector figures of the LaTeX report (TikZ use case diagrams) are sources, not build output
+!latex_last_project/image/*.pdf

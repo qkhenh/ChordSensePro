@@ -1,0 +1,71 @@
+% UML 2.5 use case diagram (2 of 2) — Education package and administration. Build of 2026-11-25.
+% All use cases of this diagram are planned. UC-04 is repeated only as the target of the
+% <<include>> from UC-10; it is specified in diagram 1.
+% Grid: use cases x=5.4, included use case x=12.4, actors x=0 (general actors x=-3.0),
+% secondary actors x=16.4; rows 1.7 cm apart.
+\documentclass[tikz, border=4mm]{standalone}
+\input{uml-usecase-style.tex}
+
+\newcommand{\pl}{{\scriptsize\itshape\guillemotleft planned\guillemotright}\\}
+
+\begin{document}
+\begin{tikzpicture}
+
+% ---------------- use cases ----------------
+\node[planned] (UC08) at (5.4,  0.0) {\pl UC-08 Create Class and\\Enroll Students};
+\node[planned] (UC09) at (5.4, -1.7) {\pl UC-09 Publish Repertoire and\\Annotate Master Chart};
+\node[planned] (UC11) at (5.4, -3.4) {\pl UC-11 Monitor Practice\\Telemetry};
+\node[planned] (UC10) at (5.4, -5.4) {\pl UC-10 Join Class and Practice\\Assigned Repertoire};
+\node[planned] (UC12) at (5.4, -7.4) {\pl UC-12 Monitor Revenue\\and Usage};
+\node[planned] (UC13) at (5.4, -9.1) {\pl UC-13 Configure\\Subscription Policy};
+\node[planned] (UC14) at (5.4,-10.8) {\pl UC-14 Handle Feedback and\\Flag AI Quality};
+\node[planned] (UC15) at (5.4,-12.8) {\pl UC-15 Monitor\\Infrastructure};
+\node[planned] (UC16) at (5.4,-14.5) {\pl UC-16 Protect Gateway and\\Review Audit Logs};
+\node[planned] (UC17) at (5.4,-16.2) {\pl UC-17 Deploy or Roll Back\\AI Model};
+
+\node[uc]      (UC04) at (12.4,-5.4) {UC-04 A/B Loop and\\Practice Tools};
+
+% ---------------- system boundary ----------------
+\begin{scope}[on background layer]
+  \node[boundary, fit=(UC08)(UC17)(UC04), inner xsep=6mm, inner ysep=5mm,
+        label={[anchor=north, font=\sffamily\bfseries]north:ChordSense Pro}] (SYS) {};
+\end{scope}
+
+% ---------------- actors ----------------
+\actor{Teacher}{(0,-1.7)}{Teacher}{}
+\actor{Student}{(0,-5.4)}{Student}{}
+\actor{PM}{(0,-9.1)}{Music Platform\\Manager}{}
+\actor{IT}{(0,-14.5)}{IT\\Administrator}{}
+
+\actor{Paid}{(-3.0,-3.55)}{Paid User\\(Pro)}{}
+\actor{Reg}{(-3.0,-11.8)}{Registered\\User}{}
+
+\actor{Mail}{(16.4, 0.0)}{E-mail Service}{system}
+\actor{AIS}{(16.4,-16.2)}{AI Model Service}{system}
+
+% ---------------- generalization (specific -> general) ----------------
+\draw[gen] (Teacher.west) -- (Paid.east);
+\draw[gen] (Student.west) -- (Paid.east);
+\draw[gen] (PM.west) -- (Reg.east);
+\draw[gen] (IT.west) -- (Reg.east);
+
+% ---------------- associations ----------------
+\draw[assoc] (Teacher.east) -- (UC08.west);
+\draw[assoc] (Teacher.east) -- (UC09.west);
+\draw[assoc] (Teacher.east) -- (UC11.west);
+\draw[assoc] (Student.east) -- (UC10.west);
+\draw[assoc] (PM.east) -- (UC12.west);
+\draw[assoc] (PM.east) -- (UC13.west);
+\draw[assoc] (PM.east) -- (UC14.west);
+\draw[assoc] (IT.east) -- (UC15.west);
+\draw[assoc] (IT.east) -- (UC16.west);
+\draw[assoc] (IT.east) -- (UC17.west);
+
+\draw[assoc] (UC08.east) -- (Mail.west);
+\draw[assoc] (UC17.east) -- (AIS.west);
+
+% ---------------- include (base -> included) ----------------
+\draw[dep] (UC10.east) -- node[deplabel, above=0.5mm] {\guillemotleft include\guillemotright} (UC04.west);
+
+\end{tikzpicture}
+\end{document}

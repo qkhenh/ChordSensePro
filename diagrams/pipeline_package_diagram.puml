@@ -1,5 +1,5 @@
 @startuml pipeline_package_diagram
-!pragma layout smetana
+!pragma layout elk
 ' UML 2.5 package diagram — bounded contexts and layers of the data-engineering code (DE/src).
 ' Dependencies were measured from the imports of every module (2026-11-25) and are drawn
 ' between contexts; inside data_ingest the layer-level dependencies are drawn too, because

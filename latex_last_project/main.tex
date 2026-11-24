@@ -1373,18 +1373,18 @@ The system has twenty-one use cases (UC-00 to UC-20), grouped as follows: core l
     UC-20 & Correct the detected rhythm and sections & Implemented & Meter alternatives, bar and section edits, re-detection, background sections \\
 \end{longtable}
 
-The use cases are drawn in two diagrams, one per group of actors. Figure~\ref{fig:usecase-diagram} covers learning and practice: a Paid User is a specialised Free User (UML generalization) and therefore takes part in every use case of the Free User, and chord editing, the metronome and rhythm correction extend the practice workspace (UC-04) at named extension points. Figure~\ref{fig:usecase-admin-diagram} covers the Education package and the two administrative roles; Teacher and Student specialise the Paid User, and UC-01 and UC-04 appear again only because these actors take part in them.
+The use cases are drawn in two diagrams, one per group of actors. Figure~\ref{fig:usecase-diagram} covers learning and practice: a Paid User is a specialised Free User (UML generalization) and therefore takes part in every use case of the Free User, and chord editing, the metronome and rhythm correction extend the practice workspace (UC-04) at named extension points. Figure~\ref{fig:usecase-admin-diagram} covers the Education package and the two administrative roles; Teacher and Student specialise the Paid User, Music Platform Manager and IT Administrator specialise the Registered User, and UC-04 appears again only as the use case included by UC-10. Extending use cases (UC-05, UC-18, UC-20, UC-19) have no association of their own: they are reached from the base use case they extend.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.85\textwidth]{usecase_diagram.png}
+    \includegraphics[width=\textwidth]{usecase_learning.pdf}
     \caption{Use Case Diagram (1 of 2) --- Learning and Practice}
     \label{fig:usecase-diagram}
 \end{figure}
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.72\textwidth]{usecase_admin_diagram.png}
+    \includegraphics[width=0.92\textwidth]{usecase_admin.pdf}
     \caption{Use Case Diagram (2 of 2) --- Education Package and Administration}
     \label{fig:usecase-admin-diagram}
 \end{figure}
@@ -2612,12 +2612,12 @@ The evaluation of the front end, the backend gateway, and the architectural styl
 
 The Deployment Diagram in Figure~\ref{fig:architecture} shows where the parts of the current build run. The browser holds the single-page application, the Practice Workspace with its Web Audio clock and Harmony Engine, and the IndexedDB store for the edit layers of Free users. One Python process on the application server runs the FastAPI gateway together with the Identity, Ingestion and Rhythm modules (the modular monolith of Table~\ref{tab:gateway_contexts}); it calls ffmpeg and yt-dlp, keeps the normalised audio under \texttt{DATA\_DIR}, and stores users, jobs, charts and cached results in PostgreSQL. The chord model runs as a separate AI Model Service with its own Python environment and is reached only through \texttt{POST /predict}, so the model can be replaced or moved to a GPU host without touching the gateway. When \texttt{INGEST\_JOB\_RUNNER=celery}, jobs and the background section stage run in Celery workers that receive work and publish progress through Redis (dashed nodes); otherwise they run as tasks of the API process.
 
-\begin{sidewaysfigure}
+\begin{figure}[H]
     \centering
-    \includegraphics[width=\textheight,height=0.85\textwidth,keepaspectratio]{deployment_diagram.png}
+    \includegraphics[width=\textwidth,height=0.78\textheight,keepaspectratio]{deployment_diagram.png}
     \caption{Deployment Diagram --- Overall System Architecture of ChordSense Pro}
     \label{fig:architecture}
-\end{sidewaysfigure}
+\end{figure}
 
 \subsubsection{Sequence Diagrams}
 
@@ -2637,16 +2637,23 @@ Figure~\ref{fig:sequence-diagram} shows the messages exchanged while an uploaded
     \label{fig:sequence-chord-edit}
 \end{figure}
 
-\subsubsection{Class Diagram}
+\subsubsection{Class Diagrams}
 
-Figure~\ref{fig:class-diagram} shows the core domain model. A \texttt{Job} produces an \texttt{AnalysisResult}, which is cached by content hash and model version and from which a \texttt{Chart} is created. The chart keeps the AI baseline (\texttt{aiEvents} and \texttt{metadata}) unchanged and stores the person's corrections as two separate layers, \texttt{overrides} for chords and \texttt{rhythmEdits} for the rhythm; \texttt{version} is the optimistic lock shared by both layers.
+The core domain model is drawn in two class diagrams. Figure~\ref{fig:class-diagram} shows users, jobs, analysis results and charts. A \texttt{Job} produces an \texttt{AnalysisResult}, which is cached by content hash and model version and from which a \texttt{Chart} is created. The chart keeps the AI baseline (\texttt{aiEvents} and \texttt{metadata}) unchanged and stores the person's corrections as two separate layers, \texttt{overrides} for chords and \texttt{rhythmEdits} for the rhythm; \texttt{version} is the optimistic lock shared by both layers. The attribute compartments of \texttt{AnalysisMetadata} and \texttt{RhythmEdits} are elided there and shown in Figure~\ref{fig:class-diagram-metadata}, which details the analysis metadata, the detected rhythm and the person's rhythm edits; \texttt{TimeSignature} is a data type used as the type of attributes.
 
-\begin{sidewaysfigure}
+\begin{figure}[H]
     \centering
-    \includegraphics[width=\textheight,height=0.85\textwidth,keepaspectratio]{class_diagram.png}
-    \caption{Class Diagram --- Core Domain Model}
+    \includegraphics[width=\textwidth,height=0.72\textheight,keepaspectratio]{class_diagram.png}
+    \caption{Class Diagram (1 of 2) --- Users, Jobs, Analysis Results and Charts}
     \label{fig:class-diagram}
-\end{sidewaysfigure}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{class_diagram_metadata.png}
+    \caption{Class Diagram (2 of 2) --- Analysis Metadata, Detected Rhythm and Rhythm Edits}
+    \label{fig:class-diagram-metadata}
+\end{figure}
 
 \subsubsection{API Design}
 
