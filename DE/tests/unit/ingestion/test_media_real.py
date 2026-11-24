@@ -1,11 +1,15 @@
 from pathlib import Path
 
 import pytest
-from yt_dlp.utils import DownloadError
 
 from src.analysis_contract.models import ErrorCode
 from src.ingestion.domain.errors import IngestionError
-from src.ingestion.infrastructure.media import RealMediaResolver
+from src.ingestion.infrastructure.media import (
+    DownloadError,
+    RealMediaResolver,
+    YoutubeDLError,
+    YtDlpClient,
+)
 
 YOUTUBE = "https://www.youtube.com/watch?v=dQw4w9WgXcQ"
 SOUNDCLOUD = "https://soundcloud.com/artist/track"
@@ -40,8 +44,13 @@ class FakeFetcher:
         return dest
 
 
-def make(ytdlp, fetcher=None, max_duration_ms=600_000):
-    return RealMediaResolver(fetcher or FakeFetcher(), max_duration_ms=max_duration_ms, ytdlp=ytdlp)
+def make(ytdlp, fetcher=None, max_duration_ms=600_000, max_bytes=1000):
+    return RealMediaResolver(
+        fetcher or FakeFetcher(),
+        max_duration_ms=max_duration_ms,
+        ytdlp=ytdlp,
+        max_bytes=max_bytes,
+    )
 
 
 async def test_youtube_probes_then_downloads(tmp_path):
@@ -105,3 +114,34 @@ async def test_direct_link_uses_the_safe_fetcher(tmp_path):
     assert fetcher.urls == ["https://example.com/song.mp3"]
     assert ytdlp.calls == []
     assert media.playback.kind == "direct"
+
+
+async def test_known_oversize_is_file_too_large_before_download(tmp_path):
+    ytdlp = FakeYtDlp({**GOOD_INFO, "filesize_approx": 5000})
+    with pytest.raises(IngestionError) as err:
+        await make(ytdlp).resolve(YOUTUBE, tmp_path)
+    assert err.value.code == ErrorCode.FILE_TOO_LARGE
+    assert "download" not in ytdlp.calls
+
+
+async def test_downloaded_file_over_the_limit_is_file_too_large(tmp_path):
+    with pytest.raises(IngestionError) as err:
+        await make(FakeYtDlp(), max_bytes=3).resolve(YOUTUBE, tmp_path)
+    assert err.value.code == ErrorCode.FILE_TOO_LARGE
+    assert not list(tmp_path.iterdir())
+
+
+async def test_missing_extra_is_a_clean_error(tmp_path, monkeypatch):
+    monkeypatch.setattr("src.ingestion.infrastructure.media.YoutubeDL", None)
+    resolver = make(YtDlpClient(max_bytes=1000))
+    with pytest.raises(IngestionError) as err:
+        await resolver.resolve(YOUTUBE, tmp_path)
+    assert err.value.code == ErrorCode.URL_UNRESOLVABLE
+    assert "not available on this server" in str(err.value)
+
+
+@pytest.mark.parametrize("error", [YoutubeDLError("boom"), OSError("disk")])
+async def test_other_failures_are_unresolvable(tmp_path, error):
+    with pytest.raises(IngestionError) as err:
+        await make(FakeYtDlp(download_error=error)).resolve(YOUTUBE, tmp_path)
+    assert err.value.code == ErrorCode.URL_UNRESOLVABLE

@@ -21,14 +21,19 @@ from src.ingestion.domain.ports import ResolvedMedia
 
 try:
     from yt_dlp import YoutubeDL
-    from yt_dlp.utils import DownloadError
+    from yt_dlp.utils import DownloadError, YoutubeDLError
 except ImportError:  # the `media` extra is not installed; only the real resolver needs it
 
-    class DownloadError(Exception):  # type: ignore[no-redef]
+    class YoutubeDLError(Exception):  # type: ignore[no-redef]
+        pass
+
+    class DownloadError(YoutubeDLError):  # type: ignore[no-redef]
         pass
 
     YoutubeDL = None  # type: ignore[assignment,misc]
 
+_TOO_LARGE = "the audio is larger than the limit"
+_CANNOT_DOWNLOAD = "the link cannot be downloaded"
 _YOUTUBE_HOSTS = {"youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com"}
 _SOUNDCLOUD_HOSTS = {
     "soundcloud.com",
@@ -159,11 +164,20 @@ class YtDlpClient:
             options["cookiefile"] = cookies
         return options
 
+    @staticmethod
+    def _require_ytdlp() -> None:
+        if YoutubeDL is None:
+            raise IngestionError(
+                ErrorCode.URL_UNRESOLVABLE, "link downloads are not available on this server"
+            )
+
     def probe(self, url: str) -> dict[str, Any]:
+        self._require_ytdlp()
         with YoutubeDL(self._options(None)) as ydl:
             return ydl.extract_info(url, download=False) or {}
 
     def download(self, url: str, dest_dir: Path) -> Path:
+        self._require_ytdlp()
         with YoutubeDL(self._options(dest_dir)) as ydl:
             info = ydl.extract_info(url, download=True) or {}
         for item in info.get("requested_downloads") or []:
@@ -176,8 +190,16 @@ class YtDlpClient:
 class RealMediaResolver:
     """YouTube/SoundCloud links go through yt-dlp; any other link through the SSRF-safe fetcher."""
 
-    def __init__(self, fetcher: SafeFetcher, *, max_duration_ms: int, ytdlp: YtDlpPort) -> None:
+    def __init__(
+        self,
+        fetcher: SafeFetcher,
+        *,
+        max_duration_ms: int,
+        ytdlp: YtDlpPort,
+        max_bytes: int | None = None,
+    ) -> None:
         self._fetcher = fetcher
+        self._max_bytes = max_bytes
         self._max_duration_ms = max_duration_ms
         self._ytdlp = ytdlp
 
@@ -192,8 +214,15 @@ class RealMediaResolver:
             info = await asyncio.to_thread(self._ytdlp.probe, url)
             self._check(info)
             path = await asyncio.to_thread(self._ytdlp.download, url, dest_dir)
-        except DownloadError as exc:
+        except IngestionError:
+            raise
+        except YoutubeDLError as exc:
             raise _download_error(exc) from None
+        except OSError:
+            raise IngestionError(ErrorCode.URL_UNRESOLVABLE, _CANNOT_DOWNLOAD) from None
+        if self._max_bytes is not None and path.stat().st_size > self._max_bytes:
+            path.unlink(missing_ok=True)
+            raise IngestionError(ErrorCode.FILE_TOO_LARGE, _TOO_LARGE)
         title = safe_title(str(info.get("title") or ""))
         artist = info.get("uploader") or info.get("channel")
         return ResolvedMedia(
@@ -214,9 +243,13 @@ class RealMediaResolver:
             raise IngestionError(ErrorCode.URL_UNRESOLVABLE, "the link has no known duration")
         if duration * 1000 > self._max_duration_ms:
             raise IngestionError(ErrorCode.DURATION_TOO_LONG, "the video is too long")
+        # yt-dlp silently skips a file over max_filesize, so refuse it here with the right error.
+        size = info.get("filesize") or info.get("filesize_approx")
+        if self._max_bytes is not None and isinstance(size, int | float) and size > self._max_bytes:
+            raise IngestionError(ErrorCode.FILE_TOO_LARGE, _TOO_LARGE)
 
 
-def _download_error(exc: DownloadError) -> IngestionError:
+def _download_error(exc: YoutubeDLError) -> IngestionError:
     text = str(exc).lower()
     if "sign in" in text or "not a bot" in text:
         return IngestionError(
@@ -224,5 +257,5 @@ def _download_error(exc: DownloadError) -> IngestionError:
             "YouTube asked for verification; try again later or upload the file",
         )
     if "max-filesize" in text:
-        return IngestionError(ErrorCode.FILE_TOO_LARGE, "the audio is larger than the limit")
-    return IngestionError(ErrorCode.URL_UNRESOLVABLE, "the link cannot be downloaded")
+        return IngestionError(ErrorCode.FILE_TOO_LARGE, _TOO_LARGE)
+    return IngestionError(ErrorCode.URL_UNRESOLVABLE, _CANNOT_DOWNLOAD)

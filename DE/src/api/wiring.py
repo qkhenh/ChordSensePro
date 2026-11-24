@@ -115,6 +115,7 @@ def build_ingestion(
         RealMediaResolver(
             SafeFetcher(max_bytes=settings.max_upload_bytes),
             max_duration_ms=settings.max_duration_ms,
+            max_bytes=settings.max_upload_bytes,
             ytdlp=YtDlpClient(max_bytes=settings.max_upload_bytes),
         )
         if settings.media_resolver == "real"
