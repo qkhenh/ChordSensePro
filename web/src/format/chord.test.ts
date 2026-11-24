@@ -80,7 +80,7 @@ describe('jazz style', () => {
     ['Bm7b5', 'B', 'diminished', 'min7', 'Bø'],
     ['Bdim7', 'B', 'diminished', 'dom7', 'B°7'],
     ['Bdim', 'B', 'diminished', 'none', 'B°'],
-    ['Cm(maj7)', 'C', 'minor', 'maj7', 'C-(Δ7)'],
+    ['Cm(maj7)', 'C', 'minor', 'maj7', 'C-Δ7'],
     ['G7', 'G', 'dominant', 'dom7', 'G7'],
   ] as const)('%s reads as %s', (symbol, root, quality, extension, expected) => {
     expect(jazz(symbol, root, quality, extension)).toBe(expected)

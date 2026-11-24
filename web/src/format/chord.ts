@@ -11,6 +11,7 @@ type Shown = Pick<ChordEvent, 'chord' | 'symbol'>
 
 function jazzSuffix(suffix: string): string {
   if (suffix === 'm7b5') return 'ø'
+  if (suffix === 'm(maj7)') return '-Δ7'
   return suffix.replace(/^dim/, '°').replace(/^m(?!aj)/, '-').replace(/maj/, 'Δ')
 }
 

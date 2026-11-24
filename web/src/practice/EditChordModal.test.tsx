@@ -102,4 +102,31 @@ describe('EditChordModal', () => {
     expect(onClose).toHaveBeenCalled()
     opener.remove()
   })
+
+  const options = (dialog: HTMLElement, label: string) =>
+    within(within(dialog).getByLabelText(label)).getAllByRole('option').map((o) => (o as HTMLOptionElement).value)
+
+  it('offers the six qualities, sus2 and sus4 included and suspended gone', () => {
+    const { dialog } = open()
+    expect(options(dialog, 'Loại')).toEqual(['major', 'minor', 'dominant', 'diminished', 'sus2', 'sus4'])
+  })
+
+  it('offers only the extensions that make a real chord with the chosen quality', async () => {
+    const { dialog } = open()
+    await userEvent.selectOptions(within(dialog).getByLabelText('Loại'), 'sus2')
+    expect(options(dialog, 'Mở rộng')).toEqual(['none', 'maj7', 'dom7'])
+    await userEvent.selectOptions(within(dialog).getByLabelText('Loại'), 'dominant')
+    expect(options(dialog, 'Mở rộng')).not.toContain('none')
+  })
+
+  it('moves to the nearest real chord when the extension no longer fits the new quality', async () => {
+    const { dialog, onApply } = open()
+    await userEvent.selectOptions(within(dialog).getByLabelText('Loại'), 'dominant') // maj9 -> dominant: nat9 is valid
+    expect(within(dialog).getByLabelText('Mở rộng')).toHaveValue('nat9')
+    await userEvent.selectOptions(within(dialog).getByLabelText('Loại'), 'sus2') // nat9 is not a sus2 chord
+    expect(within(dialog).getByLabelText('Mở rộng')).toHaveValue('none')
+    expect(within(dialog).getByLabelText('Ký hiệu tự nhập')).toHaveValue('Csus2')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Áp dụng' }))
+    expect(onApply).toHaveBeenCalledWith('a', { root: 'C', quality: 'sus2', extension: 'none', bass: null })
+  })
 })
