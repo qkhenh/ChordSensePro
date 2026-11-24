@@ -36,5 +36,5 @@ def estimate_key(events: Sequence[ChordEvent]) -> KeyEstimate:
             scores.append((_pearson(chroma, rotated), tonic, mode))
     scores.sort(key=lambda s: -s[0])
     (r1, tonic, mode), (r2, _, _) = scores[0], scores[1]
-    confidence = min(max((r1 - r2) / max(r1, 1e-9), 0.0), 1.0)
+    confidence = 0.0 if r1 <= 0 else min(max((r1 - r2) / r1, 0.0), 1.0)
     return KeyEstimate(tonic=RootNote.from_semitone(tonic), mode=mode, confidence=confidence)

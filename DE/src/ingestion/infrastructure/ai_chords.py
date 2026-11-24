@@ -73,7 +73,11 @@ def _beat_gap(beats: Sequence[int], t: float) -> float:
 
 def _snap(t: int, beats: Sequence[int]) -> int:
     gap = _beat_gap(beats, t)
-    nearest = min(beats, key=lambda b: (abs(b - t), b))  # ties: the earlier beat
+    i = bisect_left(beats, t)
+    candidates = beats[max(i - 1, 0) : i + 1]
+    nearest = min(candidates, key=lambda b: (abs(b - t), b))  # ties: the earlier beat
+    # Note: t equidistant from its two bracketing beats is gap / 2 away, more than the
+    # gap / 4 limit, so the tie rule never decides a snap; it only keeps this deterministic.
     return nearest if abs(nearest - t) <= SNAP_FRACTION * gap else t
 
 
@@ -101,15 +105,22 @@ def _merge_short(segs: list[AiSegment], beats: Sequence[int]) -> list[AiSegment]
 
 
 def snap_to_beats(segs: list[AiSegment], beats_ms: Sequence[int]) -> list[AiSegment]:
-    """Move inner boundaries to a nearby beat, then absorb segments shorter than half a beat."""
+    """Snap every start and end to a nearby beat, then absorb segments shorter than half a beat.
+
+    A gap between two segments wider than half a beat survives; a narrower one closes.
+    """
     beats = sorted(beats_ms)
-    if len(beats) < 2 or len(segs) < 2:
+    if len(beats) < 2 or not segs:
         return list(segs)
-    starts = [_snap(s.start_ms, beats) if i else s.start_ms for i, s in enumerate(segs)]
-    out = []
-    for i, s in enumerate(segs):
-        end = starts[i + 1] if i + 1 < len(segs) else s.end_ms
-        out.append(replace(s, start_ms=starts[i], end_ms=end))
+    out: list[AiSegment] = []
+    for s in segs:
+        start, end = _snap(s.start_ms, beats), _snap(s.end_ms, beats)
+        if out:
+            prev, prev_orig_end = out[-1], segs[len(out) - 1].end_ms
+            if s.start_ms - prev_orig_end <= MIN_SEGMENT_BEATS * _beat_gap(beats, s.start_ms):
+                start = prev.end_ms
+            start = max(start, prev.end_ms)
+        out.append(replace(s, start_ms=start, end_ms=max(end, start)))
     return _merge_short(out, beats)
 
 

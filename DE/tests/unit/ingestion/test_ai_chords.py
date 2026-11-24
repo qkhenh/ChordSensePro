@@ -125,3 +125,23 @@ def test_to_events_clamps_drops_and_merges():
     assert events[1].end_ms == 4000
     assert all(e.end_ms > e.start_ms for e in events)
     assert abs(events[0].confidence.root - (0.4 * 1000 + 0.8 * 2000) / 3000) < 1e-6
+
+
+def test_snap_keeps_silence_gap():
+    out = snap_to_beats([seg(0, 1000), seg(1300, 3000, 7)], BEATS)
+    assert (out[0].end_ms, out[1].start_ms) == (1000, 1300)
+
+
+def test_snap_closes_narrow_gap():
+    out = snap_to_beats([seg(0, 990), seg(1100, 3000, 7)], BEATS)
+    assert out[0].end_ms == out[1].start_ms == 1000
+
+
+def test_snap_single_segment_both_ends():
+    out = snap_to_beats([seg(40, 1480)], BEATS)
+    assert (out[0].start_ms, out[0].end_ms) == (0, 1500)
+
+
+def test_snap_first_start_snapped():
+    out = snap_to_beats([seg(90, 2000), seg(2000, 3000, 7)], BEATS)
+    assert out[0].start_ms == 0
