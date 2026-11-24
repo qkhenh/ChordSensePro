@@ -5,7 +5,13 @@ import pytest
 
 from src.analysis_contract.models import RhythmAnalysis, TimeSignature
 from src.rhythm.domain import RawRhythm
-from src.rhythm.meter import beat_division, build_rhythm, unknown_rhythm
+from src.rhythm.meter import (
+    active_beat_start,
+    beat_division,
+    build_rhythm,
+    first_confident_beat_s,
+    unknown_rhythm,
+)
 from tests.support.rhythm_audio import synth
 
 FPS = 100.0
@@ -289,3 +295,35 @@ def test_weak_bar_contrast_lowers_confidence():
     sure = build_rhythm(_raw(beats, downs), _env(beats, 0.6, 2), FPS, contrast=0.9)
     weak = build_rhythm(_raw(beats, downs), _env(beats, 0.6, 2), FPS, contrast=0.3)
     assert sure.meter_confidence >= 0.75 > weak.meter_confidence
+
+
+def test_swing_subdivision_with_only_late_triplet_stays_simple_division():
+    beats, _ = _grid([4] * 8, 0.6)
+    env = np.zeros(int((beats[-1] + 2) * FPS))
+    for b in beats:
+        env[round(b * FPS)] = 1.0
+        env[round((b + 0.3) * FPS)] = 0.50  # half-beat energy
+        env[round((b + 0.2) * FPS)] = 0.05  # first triplet silent (swing)
+        env[round((b + 0.4) * FPS)] = 1.00  # late swing eighth strong
+    division, _ = beat_division(env, FPS, beats)
+    assert division == 2
+
+
+def test_first_confident_beat_s_and_active_beat_start_keep_pickup():
+    beats = np.array(
+        [2.069, 2.969, 3.747, 4.536, 5.339, 6.156, 6.907, 7.728, 8.552, 9.382, 10.186],
+        dtype=float,
+    )
+    downs = np.array([3.747, 6.907, 10.186], dtype=float)
+    b_act = np.array([0.64, 0.83, 0.93, 0.96, 0.96, 0.86, 0.98, 0.99, 1.0, 1.0, 1.0], dtype=float)
+    d_act = np.array([0.89, 0.0, 0.98, 0.0, 0.1, 0.0, 0.99, 0.0, 0.1, 0.0, 0.99], dtype=float)
+    env = np.zeros(int((beats[-1] + 2) * FPS))
+    for b in beats[1:]:  # beat 0 (2.069s) is in silence; beat 1 (2.969s) is the heard pickup
+        env[round(b * FPS)] = 1.0
+    assert first_confident_beat_s(beats, b_act, env, FPS) == pytest.approx(2.969)
+    assert active_beat_start(beats, downs, b_act, env, FPS) == pytest.approx(3.747)
+    raw = RawRhythm(beats, downs, d_act, "t", beat_activation=b_act)
+    out = build_rhythm(raw, env, FPS, confident_from_s=3.747, pickup_from_s=2.969)
+    assert out.status == "detected"
+    assert out.beats_ms[0] == 2969
+    assert out.downbeats_ms[0] == 3747

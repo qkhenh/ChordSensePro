@@ -4,11 +4,15 @@ import numpy as np
 import pytest
 
 from src.rhythm.decoder import (
+    decimate_double_tempo,
     decode_bars,
     decode_rhythm,
+    dedup_beats,
     fill_gaps,
     has_short_interior_meter,
     regroup_compound,
+    regularize_steady_beats,
+    straighten_lead_in,
     switches_are_clear,
 )
 from src.rhythm.domain import RawRhythm
@@ -248,3 +252,182 @@ def test_switches_are_clear_checks_both_sides():
     blurred[8:24] = 0.5  # before the switch: no bar lines at all
     assert not switches_are_clear(blurred, starts)
     assert switches_are_clear(np.full(48, 0.5), np.arange(0, 48, 4))  # no switch, nothing to judge
+
+
+def test_dedup_beats_drops_weaker_double_beat():
+    beats = np.array([2.969, 3.747, 4.536, 5.339, 6.043, 6.156, 6.907, 7.728], dtype=float)
+    b_act = np.array([0.832, 0.931, 0.956, 0.959, 0.796, 0.857, 0.975, 0.993], dtype=float)
+    d_act = np.array([0.001, 0.975, 0.000, 0.928, 0.000, 0.000, 0.993, 0.000], dtype=float)
+    b_out, ba_out, da_out = dedup_beats(beats, b_act, d_act)
+    np.testing.assert_allclose(b_out, [2.969, 3.747, 4.536, 5.339, 6.156, 6.907, 7.728])
+    assert len(ba_out) == 7 and len(da_out) == 7
+
+
+def test_double_beat_and_half_bar_accents_decode_four_four_at_72_bpm_with_pickup():
+    # Synthetic replica of "Phép Màu": unconfident beat at 2.069s, pickup at 2.969s,
+    # first downbeat at 3.747s, double-beat at 6.043s/6.156s, half-bar accents in intro,
+    # 4/4 @ ~72 BPM.
+    step = 60.0 / 72.0
+    body = 3.747 + np.arange(48) * step
+    beats = np.concatenate(([2.069, 2.969], body[:3], [6.043, 6.156], body[4:]))
+    b_act = np.ones(len(beats), dtype=float) * 0.98
+    b_act[0] = 0.642
+    b_act[1] = 0.832
+    b_act[5] = 0.796
+    b_act[6] = 0.857
+    d_act = np.zeros(len(beats), dtype=float)
+    d_act[0] = 0.894
+    # First 3 bars have strong beat 1 and secondary accent on beat 3; remaining bars have clean 4/4
+    clean_idx = [2, 3, 4, 6, *range(7, len(beats))]
+    for bar_pos, bi in enumerate(clean_idx):
+        if bar_pos % 4 == 0:
+            d_act[bi] = 0.98
+        elif bar_pos % 4 == 2 and bar_pos < 12:
+            d_act[bi] = 0.90
+        elif bar_pos % 4 == 2 and bar_pos < 28:
+            d_act[bi] = 0.15
+    env = _even_env(beats)
+    env[: round(2.5 * FPS)] = 0.0  # 2.069s is in silence
+    raw = RawRhythm(beats, beats[d_act > 0.5], d_act, "beat_this:final0", beat_activation=b_act)
+    out = decode_rhythm(raw, env, FPS)
+    assert out.status == "detected"
+    assert out.beats_ms[0] == 2969
+    assert out.downbeats_ms[0] == 3747
+    assert (
+        out.segments[0].time_signature.numerator,
+        out.segments[0].time_signature.denominator,
+    ) == (4, 4)
+    assert 70.0 <= out.segments[0].tempo_bpm <= 74.0
+
+
+def test_decimate_double_tempo_halves_eight_beat_downbeat_grid():
+    step = 60.0 / 144.0  # double-tempo eighth tracking (~0.4167s)
+    beats = 0.5 + np.arange(64) * step
+    d_act = np.where(np.arange(64) % 8 == 0, 0.95, 0.05)
+    b_act = np.ones(64, dtype=float)
+    env = _even_env(beats)
+    raw = RawRhythm(beats, beats[::8], d_act, "t", beat_activation=b_act)
+    decimated = decimate_double_tempo(raw, env, FPS)
+    assert len(decimated.beats_s) == 32
+    out = decode_rhythm(raw, env, FPS)
+    assert out.status == "detected"
+    assert (
+        out.segments[0].time_signature.numerator,
+        out.segments[0].time_signature.denominator,
+    ) == (4, 4)
+    assert out.segments[0].tempo_bpm == pytest.approx(72.0, rel=0.02)
+
+
+# Per-beat downbeat activation Beat This! gave for the first 36 beats of "Phép Màu" (owner's
+# song, pure 4/4 at 72 BPM, the music enters with two pickup beats): the intro marks every
+# second beat, half a bar out of phase with the very clear bar lines of the rest of the song.
+_HALF_BAR_INTRO = [
+    *(0.0, 0.97, 0.0, 0.93, 0.0, 0.99, 0.0, 0.91, 0.0, 0.99, 0.0, 0.70, 0.0, 0.99, 0.0, 0.13),
+    *(0.0, 0.99, 0.0, 0.15, 0.0, 0.99, 0.0, 0.21, 0.0, 0.99, 0.0, 0.07, 0.0, 0.99, 0.0, 0.58),
+    *(0.0, 0.0, 0.0),
+]
+
+
+def test_half_bar_intro_follows_the_phase_of_the_song_instead_of_a_two_beat_bar():
+    act = np.array([*_HALF_BAR_INTRO, *([0.99, 0.0, 0.0, 0.0] * 40)])
+    beats = 3.0 + np.arange(len(act)) * (60 / 72)
+    out = decode_bars(beats, act, np.ones(len(act)))
+    assert set(_bar_lengths(beats, out.downbeats_s)) == {4}
+    assert out.downbeats_s[0] == pytest.approx(beats[3])  # beats 1 and 2 are the pickup
+    assert not has_short_interior_meter(np.searchsorted(beats, out.downbeats_s))
+
+
+def test_two_beat_bar_after_a_clean_intro_is_kept():
+    # no bar line shows at the song's phase before the short bar: it is a real 2/4 bar
+    beats, positions = _grid([4] * 6 + [2] + [4] * 20)
+    out = decode_bars(beats, _clean(positions), np.ones(len(beats)))
+    assert _bar_lengths(beats, out.downbeats_s)[:8] == [4] * 6 + [2, 4]
+
+
+def _lagging_intro(lags_ms: list[float], n: int = 60):
+    step = 60 / 72
+    true = 2.7 + np.arange(n) * step
+    beats = true.copy()
+    beats[: len(lags_ms)] += np.array(lags_ms) / 1000
+    return true, beats
+
+
+def _env_at(times: np.ndarray) -> np.ndarray:
+    env = np.full(round((times[-1] + 2) * FPS), 0.01)
+    for t in times:
+        env[round(t * FPS)] = 1.0
+    return env
+
+
+def test_beats_trailing_into_a_steady_song_are_put_back_on_its_grid():
+    true, beats = _lagging_intro([264, 209, 165, 136, 120])
+    act = np.zeros(len(beats))
+    raw = RawRhythm(beats, beats[:0], act, "fake", beat_activation=np.ones(len(beats)))
+    out = straighten_lead_in(raw, _env_at(true), FPS)
+    np.testing.assert_allclose(out.beats_s[:5], true[:5], atol=0.015)
+    np.testing.assert_allclose(out.beats_s[5:], beats[5:])
+
+
+def test_an_intro_that_really_is_faster_keeps_its_beats():
+    _, beats = _lagging_intro([264, 209, 165, 136, 120])
+    raw = RawRhythm(beats, beats[:0], np.zeros(len(beats)), "fake")
+    out = straighten_lead_in(raw, _env_at(beats), FPS)  # the onsets are where the beats are
+    np.testing.assert_allclose(out.beats_s, beats)
+
+
+def test_steady_beats_are_left_alone():
+    true, _ = _lagging_intro([])
+    raw = RawRhythm(true, true[:0], np.zeros(len(true)), "fake")
+    assert straighten_lead_in(raw, _env_at(true), FPS) is raw
+
+
+def _jittered(bpm: float, n: int, seed: int = 3, jitter_ms: float = 12.0) -> np.ndarray:
+    rng = np.random.default_rng(seed)
+    return 5.0 + np.arange(n) * 60 / bpm + rng.uniform(-jitter_ms, jitter_ms, n) / 1000
+
+
+def test_a_steady_song_gets_an_even_grid_at_a_whole_bpm():
+    # owner 2026-11-11: a song at 72 must not read 72.2, 72.6, 71.4 from bar to bar
+    beats = _jittered(72.01, 240)
+    raw = RawRhythm(beats, beats[:0], np.zeros(len(beats)), "fake")
+    out = regularize_steady_beats(raw)
+    gaps = np.diff(out.beats_s)
+    np.testing.assert_allclose(gaps, 60 / 72, atol=1e-9)
+    assert np.abs(out.beats_s - beats).max() < 0.03  # still where the music is
+
+
+def test_a_slowing_ending_keeps_its_own_beats():
+    steady = _jittered(72, 200)
+    ending = steady[-1] + np.cumsum(np.linspace(0.86, 1.0, 12))
+    beats = np.concatenate((steady, ending))
+    out = regularize_steady_beats(RawRhythm(beats, beats[:0], np.zeros(len(beats)), "fake"))
+    np.testing.assert_allclose(np.diff(out.beats_s[:200]), 60 / 72, atol=1e-9)
+    np.testing.assert_allclose(out.beats_s[203:], beats[203:])
+
+
+def test_a_tempo_between_whole_numbers_keeps_its_own_value():
+    beats = _jittered(72.5, 240)
+    out = regularize_steady_beats(RawRhythm(beats, beats[:0], np.zeros(len(beats)), "fake"))
+    np.testing.assert_allclose(np.diff(out.beats_s), 60 / 72.5, atol=2e-4)
+
+
+def test_a_song_that_drifts_is_left_alone():
+    gaps = 60 / np.linspace(68, 78, 239)  # a live take speeding up all the way
+    beats = 5.0 + np.concatenate(([0.0], np.cumsum(gaps)))
+    raw = RawRhythm(beats, beats[:0], np.zeros(len(beats)), "fake")
+    assert regularize_steady_beats(raw) is raw
+
+
+def test_steady_song_reports_a_whole_tempo_end_to_end():
+    beats, pos = _grid([4] * 40, 60 / 72)
+    jitter = np.random.default_rng(5).uniform(-0.012, 0.012, len(beats))
+    raw = RawRhythm(
+        beats + jitter,
+        (beats + jitter)[pos == 0],
+        _clean(pos),
+        "t",
+        beat_activation=np.ones(len(beats)),
+    )
+    out = decode_rhythm(raw, _even_env(beats), FPS)
+    assert [round(s.tempo_bpm, 2) for s in out.segments] == [72.0]
+    assert set(np.diff(out.beats_ms).tolist()) <= {833, 834}

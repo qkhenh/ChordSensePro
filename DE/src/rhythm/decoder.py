@@ -37,8 +37,30 @@ UNCLEAR_SWITCH_CONFIDENCE = 0.5
 # meter_change bar four bars late with local contrast 0.75-0.93 (owner 2026-11-06).
 SHORT_METER_BARS = 4
 
+# A lone half bar (2 beats in 4/4) before the main run of bars is a phase slip, not a meter
+# change, when the bars before it also show bar lines at the main run's phase with at least
+# this mean activation: an intro marked every second beat (owner's "Phép Màu", 2026-11-11).
+REPHASE_MIN_ACTIVATION = 0.25
+# Lead-in beats trailing into a steady tempo (the model lags a soft entrance by up to a third of
+# a beat) go back on the steady grid when the onsets are there rather than at the tracked beats.
+LEAD_FIT_BEATS = 32
+LEAD_MAX_BEATS = 16
+LEAD_STEADY = 0.05  # the fitted stretch stays within this fraction of a beat of its line
+LEAD_MAX_DEVIATION = 0.4  # a lead-in beat further than this from the grid is another count
+LEAD_MIN_DEVIATION = 0.08  # ... and one closer than this needs no moving
+LEAD_ONSET_REACH_S = 0.045  # onsets this far from a time still count for it
+LEAD_ONSET_GAIN = 1.0  # the grid must carry at least the onset strength of the beats
+# A steady stretch: beats within this fraction of a beat of one even grid, at least this many
+# and this share of the song.
+STEADY_TOLERANCE = 0.06
+STEADY_MIN_BEATS = 32
+STEADY_MIN_SHARE = 0.5
+STEADY_FIT_BEATS = 8  # fewer beats on the line than this give no tempo to refine
+
 EIGHTH_MAX_S = 0.3  # a tracked beat shorter than this may be the eighth of a compound meter
 REGROUP_CONFIDENCE = 0.5
+MIN_BEAT_RATIO = 0.45  # a beat closer than this fraction of the median beat gap is a duplicate
+DOUBLE_TEMPO_MAX_S = 0.46  # tracked beats faster than ~130.4 BPM may be double-tempo eighths
 GAP_RATIO = 1.5  # a beat gap this many local beats long has beats missing
 GAP_CONTEXT = 4  # beat gaps either side that set the local beat
 FILLED_DOWNBEAT = 0.5  # a filled beat says nothing either way about a bar line
@@ -136,6 +158,71 @@ def _alternative(
     return other if (free - score) / len(a) <= ALT_MARGIN_PER_BEAT else None
 
 
+def _coalesce_two_four(kept: np.ndarray, a: np.ndarray) -> np.ndarray:
+    """Merge runs of 2-beat half-bars into 4-beat bars when the song is in 4/4 or the alternating
+    half-bar downbeats are weaker than the true bar starts."""
+    if len(kept) < 5:
+        return kept
+    lengths = np.diff(kept)
+    has_four = bool((lengths == 4).any())
+    drop: set[int] = set()
+    i = 0
+    while i < len(lengths):
+        if lengths[i] != 2:
+            i += 1
+            continue
+        j = i
+        while j < len(lengths) and lengths[j] == 2:
+            j += 1
+        count = j - i
+        if count >= 4:
+            even = kept[i:j:2]
+            odd = kept[i + 1 : j : 2]
+            even_mean = float(a[even].mean())
+            odd_mean = float(a[odd].mean())
+            if has_four or (abs(even_mean - odd_mean) >= 0.05 and min(even_mean, odd_mean) < 0.85):
+                stop = j + 1 if j == len(lengths) else j
+                if even_mean >= odd_mean:
+                    for k in range(i + 1, stop, 2):
+                        drop.add(k)
+                else:
+                    for k in range(i + 2, stop, 2):
+                        drop.add(k)
+        i = j
+    if not drop:
+        return kept
+    mask = np.ones(len(kept), dtype=bool)
+    for k in drop:
+        mask[k] = False
+    return kept[mask]
+
+
+def _rephase_half_bar_intro(kept: np.ndarray, a: np.ndarray) -> np.ndarray:
+    """Bar lines before a lone half bar moved to the phase of the bars after it.
+
+    Only when the bars before it are fewer than the equal bars after it, all of the same
+    length, and already show bar lines at the later phase; the beats left over at the start
+    become the pickup.
+    """
+    lengths = np.diff(kept)
+    if len(lengths) < 3:
+        return kept
+    main = int(np.bincount(lengths).argmax())
+    if main % 2 or main < 4:
+        return kept
+    odd = np.flatnonzero(lengths != main)
+    if len(odd) == 0 or lengths[odd[0]] != main // 2 or odd[0] == 0:
+        return kept
+    j = int(odd[0])
+    after = int(odd[1]) - j - 1 if len(odd) > 1 else len(lengths) - j - 1
+    if after <= j:
+        return kept
+    moved = np.arange(int(kept[j + 1]) - main, int(kept[0]) - 1, -main)[::-1]
+    if len(moved) == 0 or float(a[moved].mean()) < REPHASE_MIN_ACTIVATION:
+        return kept
+    return np.concatenate((moved, kept[j + 1 :]))
+
+
 def decode_bars(
     beats_s: np.ndarray,
     downbeat_activation: np.ndarray,
@@ -159,6 +246,9 @@ def decode_bars(
     if first is None:
         return DecodedBars(nothing, None, overall, None)
     kept = starts[first:]
+    if switch_cost > 0 and 4 in candidates:
+        kept = _coalesce_two_four(kept, a)
+    kept = _rephase_half_bar_intro(kept, a)
     s0 = int(kept[0])
     return DecodedBars(
         downbeats_s=beats[kept],
@@ -202,12 +292,12 @@ def has_short_interior_meter(bar_starts: np.ndarray) -> bool:
     return bool((runs[1:-1] < SHORT_METER_BARS).any())
 
 
-def _peaks(onset_env: np.ndarray, fps: float, times_s: np.ndarray) -> np.ndarray:
+def _peaks(onset_env: np.ndarray, fps: float, times_s: np.ndarray, reach: int = 1) -> np.ndarray:
     """Onset strength at each time (maximum over +-1 frame, as ``meter.beat_division``)."""
     out = np.zeros(len(times_s))
     for k, t in enumerate(times_s):
         i = round(float(t) * fps)
-        lo, hi = max(i - 1, 0), min(i + 2, len(onset_env))
+        lo, hi = max(i - reach, 0), min(i + reach + 1, len(onset_env))
         out[k] = float(onset_env[lo:hi].max()) if lo < hi else 0.0
     return out
 
@@ -319,12 +409,216 @@ def regroup_compound(raw: RawRhythm, onset_env: np.ndarray, fps: float) -> RawRh
     )
 
 
+def dedup_beats(
+    raw_or_beats: RawRhythm | np.ndarray,
+    beat_act: np.ndarray | None = None,
+    downbeat_act: np.ndarray | None = None,
+) -> RawRhythm | tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Drop duplicate beats closer than ``MIN_BEAT_RATIO`` of the median beat gap, keeping the
+    beat with higher activation."""
+    if isinstance(raw_or_beats, RawRhythm):
+        raw = raw_or_beats
+        beats = np.asarray(raw.beats_s, dtype=float)
+        if len(beats) < 3:
+            return raw
+        b_act = (
+            np.asarray(raw.beat_activation, dtype=float)
+            if raw.beat_activation is not None and len(raw.beat_activation) == len(beats)
+            else np.asarray(raw.downbeat_activation, dtype=float)
+        )
+        d_act = np.asarray(raw.downbeat_activation, dtype=float)
+        min_gap = float(np.median(np.diff(beats))) * MIN_BEAT_RATIO
+        keep: list[int] = [0]
+        for idx in range(1, len(beats)):
+            prev = keep[-1]
+            if beats[idx] - beats[prev] < min_gap:
+                if b_act[idx] > b_act[prev]:
+                    keep[-1] = idx
+            else:
+                keep.append(idx)
+        if len(keep) == len(beats):
+            return raw
+        kept = np.asarray(keep, dtype=int)
+        return replace(
+            raw,
+            beats_s=beats[kept],
+            downbeat_activation=d_act[kept],
+            beat_activation=(
+                np.asarray(raw.beat_activation, dtype=float)[kept]
+                if raw.beat_activation is not None and len(raw.beat_activation) == len(beats)
+                else raw.beat_activation
+            ),
+        )
+    beats = np.asarray(raw_or_beats, dtype=float)
+    b_act = np.asarray(beat_act, dtype=float) if beat_act is not None else np.ones(len(beats))
+    d_act = (
+        np.asarray(downbeat_act, dtype=float) if downbeat_act is not None else np.zeros(len(beats))
+    )
+    if len(beats) < 3:
+        return beats, b_act, d_act
+    min_gap = float(np.median(np.diff(beats))) * MIN_BEAT_RATIO
+    keep = [0]
+    for idx in range(1, len(beats)):
+        prev = keep[-1]
+        if beats[idx] - beats[prev] < min_gap:
+            if b_act[idx] > b_act[prev]:
+                keep[-1] = idx
+        else:
+            keep.append(idx)
+    kept = np.asarray(keep, dtype=int)
+    return beats[kept], b_act[kept], d_act[kept]
+
+
+def decimate_double_tempo(raw: RawRhythm, onset_env: np.ndarray, fps: float) -> RawRhythm:
+    """Halve double-tempo beats (> 130.4 BPM in simple division) when strong downbeats recur
+    every 8 tracked beats (7..9)."""
+    beats = np.asarray(raw.beats_s, dtype=float)
+    d_act = np.asarray(raw.downbeat_activation, dtype=float)
+    if (
+        len(beats) < 16
+        or len(d_act) != len(beats)
+        or float(np.median(np.diff(beats))) >= DOUBLE_TEMPO_MAX_S
+    ):
+        return raw
+    division, _ = beat_division(onset_env, fps, beats)
+    if division != 2:
+        return raw
+    strong_db = np.flatnonzero(d_act >= 0.50)
+    if strong_db.size < 4 or not (7.0 <= float(np.median(np.diff(strong_db))) <= 9.0):
+        return raw
+    phase = int(strong_db[0] % 2)
+    beat_act = (
+        np.asarray(raw.beat_activation, dtype=float)[phase::2]
+        if raw.beat_activation is not None and len(raw.beat_activation) == len(beats)
+        else raw.beat_activation
+    )
+    downbeats = np.asarray(raw.downbeats_s, dtype=float)
+    decimated = beats[phase::2]
+    on_decimated = [d for d in downbeats if np.min(np.abs(decimated - d)) * 1000 <= SNAP_MS]
+    return replace(
+        raw,
+        beats_s=decimated,
+        downbeats_s=np.array(on_decimated, dtype=float),
+        downbeat_activation=d_act[phase::2],
+        beat_activation=beat_act,
+    )
+
+
+def straighten_lead_in(raw: RawRhythm, onset_env: np.ndarray, fps: float) -> RawRhythm:
+    """Lead-in beats that trail into a steady tempo, put back on that tempo's grid.
+
+    The first ``LEAD_FIT_BEATS`` beats that keep a steady tempo give a line; the beats before
+    them move onto it when each is the same beat count (within ``LEAD_MAX_DEVIATION``), all
+    are off it on the same side (a tracker locking in) and the onsets sit on the line at least
+    as much as on the tracked beats.
+    """
+    beats = np.asarray(raw.beats_s, dtype=float)
+    if len(beats) < LEAD_FIT_BEATS + 2:
+        return raw
+    for j in range(min(LEAD_MAX_BEATS, len(beats) - LEAD_FIT_BEATS) + 1):
+        k = np.arange(j, j + LEAD_FIT_BEATS)
+        step, origin = np.polyfit(k, beats[k], 1)
+        if step > 0 and np.abs(beats[k] - (step * k + origin)).max() <= LEAD_STEADY * step:
+            break
+    else:
+        return raw
+    if j == 0:
+        return raw
+    lead = np.arange(j)
+    grid = step * lead + origin
+    deviation = np.abs(beats[lead] - grid) / step
+    if grid[0] < 0 or not LEAD_MIN_DEVIATION <= deviation.max() <= LEAD_MAX_DEVIATION:
+        return raw
+    far = deviation >= LEAD_MIN_DEVIATION  # a beat that hardly moves says nothing either way
+    reach = max(1, round(LEAD_ONSET_REACH_S * fps))  # a soft entrance has no sharp onset
+    on_grid = float(_peaks(onset_env, fps, grid[far], reach).sum())
+    on_beats = float(_peaks(onset_env, fps, beats[lead][far], reach).sum())
+    signs = np.sign(beats[lead] - grid)[far]
+    converging = bool((signs == signs[0]).all())  # a tracker locking in, not a free intro
+    if not converging or on_grid < LEAD_ONSET_GAIN * on_beats:
+        return raw
+    moved = beats.copy()
+    moved[lead] = grid
+    downbeats = np.asarray(raw.downbeats_s, dtype=float).copy()
+    for i in lead:  # a peak-picked downbeat on a moved beat moves with it
+        near = np.flatnonzero(np.abs(downbeats - beats[i]) * 1000 <= SNAP_MS)
+        downbeats[near] = grid[i]
+    return replace(raw, beats_s=moved, downbeats_s=downbeats)
+
+
+def _longest_run(mask: np.ndarray) -> tuple[int, int]:
+    """Start and end (exclusive) of the longest run of True."""
+    best, start = (0, 0), None
+    for i, on in enumerate([*mask.tolist(), False]):
+        if on and start is None:
+            start = i
+        elif not on and start is not None:
+            if i - start > best[1] - best[0]:
+                best = (start, i)
+            start = None
+    return best
+
+
+def regularize_steady_beats(raw: RawRhythm) -> RawRhythm:
+    """Beats of a steady stretch put on one even grid, at a whole BPM when the song is at one.
+
+    A recording made to a click has one tempo; the tracked beats jitter around it by 10-20 ms,
+    which reads as 72.2, 72.6, 71.4 from bar to bar and makes the click uneven (owner
+    2026-11-11). The longest run of beats staying within ``STEADY_TOLERANCE`` of a beat of one
+    line is moved onto that line; the line takes the nearest whole BPM when the beats fit it as
+    well. Beats outside the run (a slowing ending, a free intro) keep their times.
+    """
+    beats = np.asarray(raw.beats_s, dtype=float)
+    n = len(beats)
+    if n < STEADY_MIN_BEATS:
+        return raw
+    k = np.arange(n)
+    step = float(np.median(np.diff(beats)))
+    lo, hi = 0, n
+    for _ in range(4):  # fit, keep the beats on the line, fit again
+        residual = beats - k * step
+        origin = float(np.median(residual[lo:hi]))
+        lo, hi = _longest_run(np.abs(residual - origin) <= STEADY_TOLERANCE * step)
+        if hi - lo < STEADY_FIT_BEATS:
+            return raw
+        step = float(np.polyfit(k[lo:hi], beats[lo:hi], 1)[0])
+    needed = max(STEADY_MIN_BEATS, STEADY_MIN_SHARE * n)
+    whole = 60.0 / round(60.0 / step)
+    for candidate in (whole, step):
+        residual = beats - k * candidate
+        origin = float(np.median(residual[lo:hi]))
+        on_line = np.abs(residual - origin) <= STEADY_TOLERANCE * candidate
+        on_line[:lo] = on_line[hi:] = False
+        run = _longest_run(on_line)
+        if run[1] - run[0] >= needed and run[1] - run[0] >= 0.9 * (hi - lo):
+            lo, hi = run
+            break
+    else:
+        return raw
+    moved = beats.copy()
+    moved[lo:hi] = origin + k[lo:hi] * candidate
+    if (lo > 0 and moved[lo] <= moved[lo - 1]) or (hi < n and moved[hi - 1] >= moved[hi]):
+        return raw
+    downbeats = np.asarray(raw.downbeats_s, dtype=float).copy()
+    for i in range(lo, hi):  # a peak-picked downbeat on a moved beat moves with it
+        near = np.flatnonzero(np.abs(downbeats - beats[i]) * 1000 <= SNAP_MS)
+        downbeats[near] = moved[i]
+    return replace(raw, beats_s=moved, downbeats_s=downbeats)
+
+
 def decode_rhythm(raw: RawRhythm, onset_env: np.ndarray, fps: float) -> RhythmAnalysis:
-    """Model output -> contract rhythm: fill skipped beats, merge compound eighths, decode the
-    bar lines, keep the confident stretch and build the meter segments."""
+    """Model output -> contract rhythm: dedup close beats, fill skipped beats, merge compound
+    eighths, guard double-tempo, even out a steady tempo, straighten the lead-in, decode the
+    bar lines, keep the confident stretch (plus pickup anacrusis) and build the meter segments."""
     if len(raw.beats_s) < MIN_BEATS or len(raw.downbeat_activation) != len(raw.beats_s):
         return unknown_rhythm(raw.detector)
-    raw = regroup_compound(fill_gaps(raw), onset_env, fps)
+    deduped = dedup_beats(raw)
+    if not isinstance(deduped, RawRhythm):  # dedup_beats returns its argument's kind
+        return unknown_rhythm(raw.detector)
+    raw = decimate_double_tempo(
+        regroup_compound(fill_gaps(deduped), onset_env, fps), onset_env, fps
+    )
+    raw = straighten_lead_in(regularize_steady_beats(raw), onset_env, fps)
     beats = np.asarray(raw.beats_s, dtype=float)
     sure = onset_support(onset_env, fps, beats)
     if raw.beat_activation is not None and len(raw.beat_activation) == len(beats):
@@ -336,11 +630,23 @@ def decode_rhythm(raw: RawRhythm, onset_env: np.ndarray, fps: float) -> RhythmAn
     beats_per_bar = int(np.bincount(np.diff(idx)).argmax())
     if accent_conflict(onset_env, fps, beats[idx[0] :], beats_per_bar):
         return unknown_rhythm(raw.detector)
+    first_db_idx = int(idx[0])
+    heard_before = np.flatnonzero(sure[:first_db_idx] >= CONFIDENT_BEAT)
+    pickup_idx = first_db_idx
+    if 0 < heard_before.size < beats_per_bar:
+        while (
+            pickup_idx > 0
+            and first_db_idx - pickup_idx < beats_per_bar - 1
+            and sure[pickup_idx - 1] >= CONFIDENT_BEAT
+        ):
+            pickup_idx -= 1
+    pickup_from_s = float(beats[pickup_idx])
     return build_rhythm(
         replace(raw, downbeats_s=bars.downbeats_s),
         onset_env,
         fps,
         confident_from_s=bars.confident_from_s,
+        pickup_from_s=pickup_from_s,
         contrast=bars.contrast,
         alternative_beats_per_bar=bars.alternative_beats_per_bar,
         max_confidence=(
