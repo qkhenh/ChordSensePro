@@ -15,6 +15,7 @@ import {
 import { useState, type ReactNode } from 'react'
 import type { ChordMode, ChordStyle } from '../format/chord'
 import { useI18n } from '../i18n/context'
+import { SUBDIVISIONS, type Subdivision } from '../metronome/beats'
 import type { Timbre } from '../metronome/click'
 import { RATES, type Rate, type Transport } from '../transport/types'
 import { BpmField } from './BpmField'
@@ -29,6 +30,7 @@ import { MAX_OFFSET_MS, type MetronomeMode, type MetronomeState } from './useMet
 const OFFSET_STEP_MS = 5
 const MODES: readonly MetronomeMode[] = ['song', 'manual']
 const TIMBRES: readonly Timbre[] = ['woodblock', 'beep', 'hihat']
+const SUBDIVISION_SIGNS: Record<Subdivision, string> = { 1: '1/4', 2: '1/8', 3: '1/8T', 4: '1/16' }
 const CHORD_MODES: readonly ChordMode[] = ['basic', 'precise']
 const STYLES: readonly ChordStyle[] = ['pop', 'jazz']
 
@@ -249,6 +251,24 @@ export function ControlBar(p: Props) {
                 <MeterSelect value={m.meter} onChange={m.setMeter} />
               </div>
             )}
+            <div>
+              <p className={POPOVER_HEADING}>{mt.subdivision}</p>
+              <div role="group" aria-label={mt.subdivision} className="flex gap-1">
+                {SUBDIVISIONS.map((parts) => (
+                  <button
+                    key={parts}
+                    type="button"
+                    aria-pressed={m.subdivision === parts}
+                    aria-label={mt.subdivisions[parts]}
+                    title={mt.subdivisions[parts]}
+                    onClick={() => m.setSubdivision(parts)}
+                    className={CHOICE}
+                  >
+                    {SUBDIVISION_SIGNS[parts]}
+                  </button>
+                ))}
+              </div>
+            </div>
             <div>
               <p className={POPOVER_HEADING}>{mt.timbre}</p>
               <div role="group" aria-label={mt.timbre} className="flex gap-1">

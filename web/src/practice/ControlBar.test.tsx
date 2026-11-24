@@ -425,31 +425,31 @@ describe('switching on', () => {
     expect(latest().clock.sample().playing).toBe(true)
   })
 
-  it('manual mode counts from where the song starts playing, so beat 1 is the start', async () => {
+  it("manual mode counts from the song's bar line, so beat 1 is the bar the song is in", async () => {
     render(<Harness />)
     await enable()
     transport.state = 'playing'
-    transport.pos = 4321
-    expect(latest().clock.sample()).toMatchObject({ songMs: 0, rate: 1, playing: true })
+    transport.pos = 4321 // inside the bar that starts at 2500 ms
+    expect(latest().clock.sample()).toMatchObject({ songMs: 1821, rate: 1, playing: true })
     transport.pos = 4921
-    expect(latest().clock.sample().songMs).toBe(600)
+    expect(latest().clock.sample().songMs).toBe(2421)
   })
 
-  it('manual mode starts counting again from wherever the person jumps to', async () => {
+  it('manual mode counts again from the bar the person jumps to', async () => {
     render(<Harness />)
     await enable()
     transport.state = 'playing'
     transport.pos = 4321
     latest().clock.sample()
     act(() => controller.seek(20_000))
-    transport.pos = 20_000
-    expect(latest().clock.sample().songMs).toBe(0)
+    transport.pos = 20_000 // inside the bar that starts at 18 500 ms
+    expect(latest().clock.sample().songMs).toBe(1500)
     transport.pos = 20_750
-    expect(latest().clock.sample().songMs).toBe(750)
+    expect(latest().clock.sample().songMs).toBe(2250)
     expect(latest().reset).toHaveBeenCalled()
   })
 
-  it('manual mode counts again after a pause, from where the song resumes', async () => {
+  it('manual mode counts again after a pause, from the bar where the song resumes', async () => {
     render(<Harness />)
     await enable()
     transport.state = 'playing'
@@ -457,9 +457,9 @@ describe('switching on', () => {
     latest().clock.sample()
     transport.state = 'paused'
     latest().clock.sample()
-    transport.pos = 7000
+    transport.pos = 7000 // inside the bar that starts at 6500 ms
     transport.state = 'playing'
-    expect(latest().clock.sample().songMs).toBe(0)
+    expect(latest().clock.sample().songMs).toBe(500)
   })
 
   it('manual mode clicks at the song tempo to begin with', async () => {
@@ -655,8 +655,8 @@ describe('aligning the clicks by ear', () => {
     transport.pos = 4321
     for (let i = 0; i < 20; i++) await later()
     latest().clock.sample()
-    transport.pos = 5321
-    expect(latest().clock.sample().songMs).toBe(900)
+    transport.pos = 5321 // 2821 ms into the count from the bar line at 2500 ms, less the 100 ms
+    expect(latest().clock.sample().songMs).toBe(2721)
   })
 
   it('is remembered on this device and can be put back to zero', async () => {

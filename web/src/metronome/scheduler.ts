@@ -48,6 +48,10 @@ export class MetronomeScheduler {
   private timbre: Timbre
   private volume: number
   private scheduledUntilMs = Number.NEGATIVE_INFINITY
+  private anchorCtxTime: number | null = null
+  private anchorSongMs = 0
+  private anchorRate = 1
+  private lastSongMs: number | null = null
   private queued: Queued[] = []
   private timer: ReturnType<typeof setInterval> | undefined
 
@@ -79,12 +83,19 @@ export class MetronomeScheduler {
   /** Forget what was scheduled (the song position jumped: seek, loop wrap, speed change). */
   reset(): void {
     this.scheduledUntilMs = Number.NEGATIVE_INFINITY
+    this.anchorCtxTime = null
+    this.lastSongMs = null
     this.cancelQueued(this.clock.sample().ctxTime)
   }
 
   setSource(source: BeatSource): void {
     this.source = source
-    this.reset()
+    this.scheduledUntilMs = this.lastSongMs ?? Number.NEGATIVE_INFINITY
+    this.cancelQueued(this.clock.sample().ctxTime)
+  }
+
+  setBeats(source: BeatSource): void {
+    this.setSource(source)
   }
 
   setTimbre(timbre: Timbre): void {
@@ -96,13 +107,32 @@ export class MetronomeScheduler {
   }
 
   tick(): void {
-    const { songMs, ctxTime, rate, playing } = this.clock.sample()
+    const { songMs: rawSongMs, ctxTime, rate, playing } = this.clock.sample()
     if (!playing) {
       // Paused: clicks already handed to the audio clock must not sound after the pause.
       this.cancelQueued(ctxTime)
       this.scheduledUntilMs = Number.NEGATIVE_INFINITY
+      this.anchorCtxTime = null
+      this.lastSongMs = null
       return
     }
+    let songMs = rawSongMs
+    if (this.anchorCtxTime === null || this.anchorRate !== rate || ctxTime <= this.anchorCtxTime) {
+      this.anchorCtxTime = ctxTime
+      this.anchorSongMs = rawSongMs
+      this.anchorRate = rate
+    } else {
+      const predictedSongMs = this.anchorSongMs + (ctxTime - this.anchorCtxTime) * 1000 * rate
+      const driftMs = rawSongMs - predictedSongMs
+      if (Math.abs(driftMs) > 60) {
+        this.anchorCtxTime = ctxTime
+        this.anchorSongMs = rawSongMs
+      } else {
+        this.anchorSongMs += driftMs * 0.2
+        songMs = this.anchorSongMs + (ctxTime - this.anchorCtxTime) * 1000 * rate
+      }
+    }
+    this.lastSongMs = songMs
     if (songMs < this.scheduledUntilMs - this.lookaheadMs * rate - BACK_SLACK_MS) {
       this.cancelQueued(ctxTime) // the song went backwards behind our back (a scrub in an embedded player)
       this.scheduledUntilMs = Number.NEGATIVE_INFINITY
@@ -117,8 +147,9 @@ export class MetronomeScheduler {
         accent: beat.accent,
         timbre: this.timbre,
         volume: this.volume,
+        sub: beat.sub,
       })
-      const onBeat = this.onBeat
+      const onBeat = beat.sub ? undefined : this.onBeat
       const timer = onBeat ? setTimeout(() => onBeat(beat), Math.max(0, (when - ctxTime) * 1000)) : undefined
       if (cancelClick || timer !== undefined) {
         this.queued.push({

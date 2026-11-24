@@ -120,4 +120,31 @@ describe('rhythmMap', () => {
     expect(map.source).toBe('legacy')
     expect(map.bars.map((b) => b.startMs)).toEqual([0, 2000])
   })
+
+  it('retains confident pickup pulses within one bar before the first downbeat', () => {
+    const rhythm = base.rhythm!
+    const meta: AnalysisMetadata = {
+      ...base,
+      duration_ms: 10_500,
+      rhythm: {
+        ...rhythm,
+        beats_ms: [2969, 3747, 4536, 5339, 6156, 6907, 7700, 8500, 9300],
+        downbeat_activation: [0.18, 0.72, 0.05, 0.25, 0.04, 0.68, 0.05, 0.2, 0.04],
+        downbeats_ms: [3747, 6907],
+        segments: [
+          {
+            start_bar: 0,
+            time_signature: { numerator: 4, denominator: 4 },
+            beats_per_bar: 4,
+            tempo_bpm: 72.7,
+            accents: [0],
+          },
+        ],
+      },
+    }
+    const map = rhythmMap(meta, null)
+    if (map.status !== 'bars') throw new Error('expected bars')
+    expect(map.pickupPulsesMs).toEqual([2969])
+    expect(map.bars[0].startMs).toBe(3747)
+  })
 })

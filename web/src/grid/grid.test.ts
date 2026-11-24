@@ -193,6 +193,19 @@ describe('a detected rhythm', () => {
     })
     expect(edited.bars.map((b) => b.pulsesMs.length)).toEqual([3, 3, 3, 3])
   })
+
+  it('exposes pickupPulsesMs before firstBarMs', () => {
+    const beats = [2969, 3747, 4536, 5339, 6156, 6907, 7700, 8500, 9300]
+    const grid = gridFor(
+      {
+        ...meta({ duration: 10_500 }),
+        rhythm: rhythm([[0, 4, 4]], [3747, 6907], beats),
+      },
+      [],
+    )
+    expect(grid.firstBarMs).toBe(3747)
+    expect(grid.pickupPulsesMs).toEqual([2969])
+  })
 })
 
 describe('looking a time up', () => {

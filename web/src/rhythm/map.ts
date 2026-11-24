@@ -29,7 +29,12 @@ export interface RhythmBar {
 }
 
 export type RhythmMap =
-  | { status: 'bars'; bars: RhythmBar[]; source: 'ai' | 'edited' | 'legacy' | 'manual' }
+  | {
+      status: 'bars'
+      bars: RhythmBar[]
+      source: 'ai' | 'edited' | 'legacy' | 'manual'
+      pickupPulsesMs: readonly number[]
+    }
   | { status: 'unknown' }
 
 // --- meters -------------------------------------------------------------------------
@@ -244,7 +249,11 @@ function isEdited(edits: RhythmEdits | null): edits is RhythmEdits {
   )
 }
 
-function detectedBars(rhythm: RhythmAnalysis, edits: RhythmEdits | null, durationMs: number): Draft[] {
+function detectedBars(
+  rhythm: RhythmAnalysis,
+  edits: RhythmEdits | null,
+  durationMs: number,
+): { bars: Draft[]; pickupPulsesMs: number[] } {
   let beatsMs: number[] = [...rhythm.beats_ms]
   let lines: Line[]
   const scale = edits?.tempo_scale ?? 1
@@ -277,6 +286,16 @@ function detectedBars(rhythm: RhythmAnalysis, edits: RhythmEdits | null, duratio
   }
   lines = extend(lines, beatsMs.length)
   if (edits?.meter_changes?.length) lines = applyMeterChanges(lines, edits.meter_changes, beatsMs)
+
+  const pickupPulsesMs: number[] = []
+  if (lines.length > 0 && lines[0].beat > 0) {
+    const firstBeat = lines[0].beat
+    const bpb = lines[0].m.beatsPerBar
+    const pickupStart = Math.max(0, firstBeat - Math.max(1, bpb - 1))
+    for (let p = pickupStart; p < firstBeat; p++) {
+      if (beatsMs[p] < durationMs) pickupPulsesMs.push(beatsMs[p])
+    }
+  }
 
   const bars: Draft[] = []
   lines.forEach((line, i) => {
@@ -319,7 +338,7 @@ function detectedBars(rhythm: RhythmAnalysis, edits: RhythmEdits | null, duratio
       beatsPerBar,
     })
   })
-  return bars
+  return { bars, pickupPulsesMs }
 }
 
 // --- sections and the final shape -------------------------------------------------------
@@ -361,7 +380,12 @@ export function rhythmMap(meta: AnalysisMetadata, edits: RhythmEdits | null): Rh
   const sections = edits?.sections ?? meta.sections ?? []
   const rhythm = meta.rhythm ?? null
   if (rhythm === null) {
-    return { status: 'bars', bars: finish(legacyBars(meta), sections), source: 'legacy' }
+    return {
+      status: 'bars',
+      bars: finish(legacyBars(meta), sections),
+      source: 'legacy',
+      pickupPulsesMs: [],
+    }
   }
   if (rhythm.status === 'unknown') {
     if (!edits?.manual_grid) return { status: 'unknown' }
@@ -369,11 +393,14 @@ export function rhythmMap(meta: AnalysisMetadata, edits: RhythmEdits | null): Rh
       status: 'bars',
       bars: finish(manualBars(edits.manual_grid, meta.duration_ms), sections),
       source: 'manual',
+      pickupPulsesMs: [],
     }
   }
+  const detected = detectedBars(rhythm, edits, meta.duration_ms)
   return {
     status: 'bars',
-    bars: finish(detectedBars(rhythm, edits, meta.duration_ms), sections),
+    bars: finish(detected.bars, sections),
     source: isEdited(edits) ? 'edited' : 'ai',
+    pickupPulsesMs: detected.pickupPulsesMs,
   }
 }

@@ -42,7 +42,7 @@ describe('library page', () => {
         HttpResponse.json({
           items: [
             summary(1),
-            summary(2, { source_kind: 'url', title: 'Linked', artist: null }),
+            summary(2, { source_kind: 'url', title: 'Linked', artist: null, tempo_bpm: null }),
             summary(3, { source_kind: 'demo', title: 'Demo tune' }),
           ],
           next_cursor: null,
@@ -59,6 +59,7 @@ describe('library page', () => {
     expect(within(first).getByText(/120 BPM/)).toBeInTheDocument()
     expect(within(first).getByText('C major')).toBeInTheDocument()
     expect(within(screen.getByRole('link', { name: /Linked/ })).getByText('Liên kết')).toBeInTheDocument()
+    expect(within(screen.getByRole('link', { name: /Linked/ })).getByText('—')).toBeInTheDocument()
     expect(within(screen.getByRole('link', { name: /Demo tune/ })).getByText('Demo')).toBeInTheDocument()
     expect(screen.queryByTestId('library-skeleton')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Tải thêm' })).not.toBeInTheDocument()

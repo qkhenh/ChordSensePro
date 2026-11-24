@@ -31,7 +31,7 @@ function ChartCard({ chart }: { chart: ChartSummary }) {
         {chart.artist && <span className="block text-sm text-slate-400">{chart.artist}</span>}
         <span className="mt-1 flex flex-wrap gap-x-3 text-sm text-slate-400">
           <span>{minutesAndSeconds(chart.duration_ms)}</span>
-          <span>{Math.round(chart.tempo_bpm)} BPM</span>
+          <span>{chart.tempo_bpm !== null ? `${Math.round(chart.tempo_bpm)} BPM` : '—'}</span>
           <span>{chart.key}</span>
           {chart.is_customized && <span>{t.library.customized}</span>}
         </span>

@@ -5,6 +5,8 @@ export interface ClickOptions {
   timbre: Timbre
   /** 0 to 1. */
   volume: number
+  /** A click between two beats: quieter than the beat. */
+  sub?: boolean
 }
 
 interface Voice {
@@ -22,6 +24,7 @@ const VOICES: Record<Timbre, Voice> = {
 const ATTACK_SECONDS = 0.002
 const ACCENT_LEVEL = 1
 const NORMAL_LEVEL = 0.7
+const SUB_LEVEL = 0.35
 
 /**
  * Queue one click on the audio clock at `when` (the context's own time, in seconds). Returns a
@@ -29,7 +32,7 @@ const NORMAL_LEVEL = 0.7
  * OfflineAudioContext, which is how the 10 ms accuracy of NFR-04 is measured.
  */
 export function scheduleClick(ctx: BaseAudioContext, when: number, opts: ClickOptions): () => void {
-  const peak = Math.max(0, Math.min(1, opts.volume)) * (opts.accent ? ACCENT_LEVEL : NORMAL_LEVEL)
+  const peak = Math.max(0, Math.min(1, opts.volume)) * (opts.sub ? SUB_LEVEL : opts.accent ? ACCENT_LEVEL : NORMAL_LEVEL)
   if (peak === 0) return () => {}
 
   const voice = VOICES[opts.timbre]

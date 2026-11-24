@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { AnalysisMetadata } from '../api/types'
 import { gridFor } from '../grid/grid'
-import { clampBpm, manualBeats, MAX_BPM, MIN_BPM, songBeats } from './beats'
+import { clampBpm, manualBeats, MAX_BPM, MIN_BPM, songBeats, subdivided } from './beats'
 
 function meta(over: Partial<AnalysisMetadata['beat_grid']> = {}, duration = 20_000): AnalysisMetadata {
   return {
@@ -90,6 +90,39 @@ describe('songBeats', () => {
     const empty = gridFor(meta({ first_beat_offset_ms: 99_999 }), [])
     expect(songBeats(empty).beatsBetween(0, 50_000)).toEqual([])
   })
+
+  it('clicks confident pickup beats before the first downbeat without accenting them', () => {
+    const grid = gridFor(
+      {
+        ...meta({ first_beat_offset_ms: 3747 }, 10_500),
+        rhythm: {
+          status: 'detected',
+          beats_ms: [2969, 3747, 4536, 5339, 6156, 6907, 7700, 8500, 9300],
+          downbeat_activation: [0.18, 0.72, 0.05, 0.25, 0.04, 0.68, 0.05, 0.2, 0.04],
+          downbeats_ms: [3747, 6907],
+          segments: [
+            {
+              start_bar: 0,
+              time_signature: { numerator: 4, denominator: 4 },
+              beats_per_bar: 4,
+              tempo_bpm: 72.7,
+              accents: [0],
+            },
+          ],
+          meter_confidence: 0.9,
+          alternative: null,
+          detector: 'beat_this',
+        },
+      },
+      [],
+    )
+    const beats = songBeats(grid).beatsBetween(0, 5000)
+    expect(beats.map((b) => [b.ms, b.accent, b.pulse, b.pulses])).toEqual([
+      [2969, false, 3, 4],
+      [3747, true, 0, 4],
+      [4536, false, 1, 4],
+    ])
+  })
 })
 
 describe('manualBeats', () => {
@@ -154,5 +187,52 @@ describe('clampBpm', () => {
   it('keeps manualBeats inside the range too', () => {
     expect(manualBeats(10, 4).beatsBetween(0, 2001).map((b) => b.ms)).toEqual([0, 2000])
     expect(manualBeats(999, 4).beatsBetween(0, 215).length).toBe(2) // 280 BPM: every ~214.3 ms
+  })
+})
+
+describe('manualBeats before its origin', () => {
+  it('keeps clicking on the same grid, so a lead-in before bar 1 is counted in', () => {
+    const beats = manualBeats(60, 4).beatsBetween(-2000, 1000)
+    expect(beats.map((b) => b.ms)).toEqual([-2000, -1000, 0])
+    expect(beats.map((b) => b.pulse)).toEqual([2, 3, 0])
+    expect(beats.map((b) => b.accent)).toEqual([false, false, true])
+  })
+})
+
+describe('subdivided', () => {
+  it('1 is the source itself', () => {
+    const source = manualBeats(60, 4)
+    expect(subdivided(source, 1)).toBe(source)
+  })
+
+  it('eighths: one soft click halfway between beats', () => {
+    const beats = subdivided(manualBeats(60, 4), 2).beatsBetween(0, 2000)
+    expect(beats.map((b) => b.ms)).toEqual([0, 500, 1000, 1500])
+    expect(beats.map((b) => b.sub === true)).toEqual([false, true, false, true])
+    expect(beats.map((b) => b.accent)).toEqual([true, false, false, false])
+  })
+
+  it('triplets and sixteenths split the beat in three and four', () => {
+    const triplets = subdivided(manualBeats(60, 4), 3).beatsBetween(0, 1000)
+    expect(triplets.map((b) => Math.round(b.ms))).toEqual([0, 333, 667])
+    const sixteenths = subdivided(manualBeats(60, 4), 4).beatsBetween(0, 1000)
+    expect(sixteenths.map((b) => b.ms)).toEqual([0, 250, 500, 750])
+  })
+
+  it('a window that starts between two beats still gets the clicks inside it', () => {
+    const beats = subdivided(manualBeats(60, 4), 4).beatsBetween(1200, 1800)
+    expect(beats.map((b) => b.ms)).toEqual([1250, 1500, 1750])
+    expect(beats.every((b) => b.sub)).toBe(true)
+  })
+
+  it('follows the uneven beats of a song: each gap is split on its own', () => {
+    const source = {
+      beatsBetween: (from: number, to: number) =>
+        [0, 800, 1700]
+          .filter((ms) => ms >= from && ms < to)
+          .map((ms) => ({ ms, accent: ms === 0, pulse: 0, pulses: 4, accents: [0] })),
+    }
+    const beats = subdivided(source, 2).beatsBetween(0, 3000)
+    expect(beats.map((b) => b.ms)).toEqual([0, 400, 800, 1250, 1700]) // nothing after the last beat
   })
 })

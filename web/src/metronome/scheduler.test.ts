@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { manualBeats } from './beats'
+import { manualBeats, subdivided } from './beats'
 import { MetronomeScheduler, type PlaybackClock } from './scheduler'
 
 interface Click {
@@ -235,5 +235,44 @@ describe('a jump backwards that the app did not make', () => {
     state.ctxTime = 10.5
     scheduler.tick()
     expect(clicks.length).toBeGreaterThan(0)
+  })
+
+  it('smooths HTMLAudioElement jitter against ctxTime and supports setBeats', () => {
+    const { scheduler, state, clicks } = setup()
+    scheduler.tick() // ctxTime = 10, songMs = 0, lookahead = 1200 -> schedules 0, 500, 1000
+    clicks.length = 0
+    // ctxTime advanced 400ms (expected songMs = 400), but HTMLAudioElement reports 375ms (-25ms jitter)
+    state.ctxTime = 10.4
+    state.songMs = 375
+    scheduler.tick()
+    // Beat at 1500ms enters the window; smoothed songMs is 395ms -> when = 10.4 + 1.105 = 11.505s (within 5ms of ideal 11.5s, vs 11.525s unsmoothed)
+    expect(clicks).toHaveLength(1)
+    expect(clicks[0].when).toBeCloseTo(11.505, 3)
+
+    clicks.length = 0
+    scheduler.setBeats(manualBeats(60, 4))
+    scheduler.tick()
+    expect(clicks.length).toBeGreaterThan(0)
+  })
+})
+
+describe('subdivision clicks', () => {
+  it('are scheduled as soft clicks and never light a beat', () => {
+    vi.useFakeTimers()
+    const state = { songMs: 0, ctxTime: 10, rate: 1, playing: true }
+    const subs: boolean[] = []
+    const heard: number[] = []
+    const scheduler = new MetronomeScheduler({} as BaseAudioContext, subdivided(manualBeats(120, 4), 2), { sample: () => ({ ...state }) }, {
+      lookaheadMs: 1000,
+      schedule: (_ctx, _when, opts) => {
+        subs.push(opts.sub === true)
+        return () => {}
+      },
+      onBeat: (beat) => heard.push(beat.ms),
+    })
+    scheduler.tick() // 0, 250, 500, 750
+    vi.advanceTimersByTime(1000)
+    expect(subs).toEqual([false, true, false, true])
+    expect(heard).toEqual([0, 500])
   })
 })

@@ -39,6 +39,8 @@ export interface Grid {
   rhythm: RhythmMap['status']
   /** Start of the first bar; anything earlier is pre-roll and belongs to no bar. */
   firstBarMs: number
+  /** Confident pickup beats (anacrusis) before `firstBarMs`. */
+  pickupPulsesMs: readonly number[]
   /** Index of the bar containing `ms`; -1 before the first bar, the last bar from the end on. */
   barAtMs(ms: number): number
   barStartMs(index: number): number
@@ -115,6 +117,7 @@ export function buildGrid(map: RhythmMap, durationMs: number, events: readonly C
     durationMs,
     rhythm: map.status,
     firstBarMs,
+    pickupPulsesMs: map.status === 'bars' ? (map.pickupPulsesMs ?? []) : [],
     barAtMs(ms) {
       if (bars.length === 0 || ms < firstBarMs) return -1
       const last = bars.length - 1
