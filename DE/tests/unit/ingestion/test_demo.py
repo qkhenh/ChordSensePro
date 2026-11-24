@@ -1,15 +1,14 @@
-import json
 import wave
 
 import pytest
 
 from src.analysis_contract.models import ChordLabelDTO, ChordQuality, RootNote
-from src.ingestion.application.demo import DemoCatalog
+from src.ingestion.application.demo import DemoCatalog, wav_duration_ms
 from src.ingestion.application.demo_audio import (
     chord_pitch_classes,
     generate_demo_audio,
 )
-from src.ingestion.infrastructure.mock_engine import FIXTURES_DIR
+from src.ingestion.domain.fingerprint import file_fingerprint
 
 IDS = [
     "ii_v_i_c",
@@ -23,7 +22,7 @@ IDS = [
 
 
 def catalog(tmp_path) -> DemoCatalog:
-    return DemoCatalog(tmp_path / "demo", FIXTURES_DIR)
+    return DemoCatalog(tmp_path / "demo", wav_duration_ms)
 
 
 def label(root, quality, extension="none", bass=None) -> ChordLabelDTO:
@@ -34,17 +33,28 @@ class TestCatalog:
     def test_lists_the_seven_golden_songs_in_a_stable_order(self, tmp_path):
         assert [t.id for t in catalog(tmp_path).tracks()] == IDS
 
-    def test_metadata_comes_from_the_fixtures(self, tmp_path):
+    def test_tempo_and_key_are_unknown_until_analysed(self, tmp_path):
         for track in catalog(tmp_path).tracks():
-            fixture = json.loads((FIXTURES_DIR / f"{track.id}.result.json").read_text("utf-8"))
-            assert track.duration_ms == fixture["metadata"]["duration_ms"]
-            assert track.tempo_bpm == fixture["metadata"]["beat_grid"]["tempo_bpm"]
+            assert track.tempo_bpm is None and track.key is None
             assert track.title and track.artist
 
-    def test_describes_the_key(self, tmp_path):
-        keys = {t.id: t.key for t in catalog(tmp_path).tracks()}
-        assert keys["ii_v_i_c"] == "C major"
-        assert keys["autumn_leaves_gm"] == "G minor"
+    def test_duration_is_read_from_the_demo_wav(self, tmp_path):
+        cat = catalog(tmp_path)
+        generate_demo_audio(cat, ["ii_v_i_c"])
+        assert abs(cat.get("ii_v_i_c").duration_ms - 9000) <= 50
+
+    def test_duration_comes_from_the_injected_reader(self, tmp_path):
+        cat = DemoCatalog(tmp_path / "demo", lambda path: 1234)
+        generate_demo_audio(cat, ["ii_v_i_c"])
+        assert cat.get("ii_v_i_c").duration_ms == 1234
+
+    def test_the_fingerprint_is_the_hash_of_the_wav_bytes(self, tmp_path):
+        import hashlib
+
+        cat = catalog(tmp_path)
+        (path,) = generate_demo_audio(cat, ["ii_v_i_c"])
+        assert cat.fingerprint("ii_v_i_c") == hashlib.sha256(path.read_bytes()).hexdigest()
+        assert cat.fingerprint("ii_v_i_c") == file_fingerprint(path)
 
     @pytest.mark.parametrize("bad", ["nope", "../ii_v_i_c", "ii_v_i_c.wav", "", "II_V_I_C"])
     def test_only_catalogued_ids_resolve(self, tmp_path, bad):
@@ -53,9 +63,6 @@ class TestCatalog:
     def test_audio_lives_in_the_demo_directory_under_the_demo_stem(self, tmp_path):
         cat = catalog(tmp_path)
         assert cat.audio_path("ii_v_i_c") == tmp_path / "demo" / "demo-ii_v_i_c.wav"
-
-    def test_the_golden_result_is_available(self, tmp_path):
-        assert catalog(tmp_path).result("ii_v_i_c").metadata.duration_ms == 9000
 
 
 class TestChordTones:
@@ -107,8 +114,8 @@ class TestGeneratedAudio:
     def test_the_same_song_always_renders_the_same_bytes(self, tmp_path):
         first = tmp_path / "a"
         second = tmp_path / "b"
-        (one,) = generate_demo_audio(DemoCatalog(first, FIXTURES_DIR), ["compound_6_8_e"])
-        (two,) = generate_demo_audio(DemoCatalog(second, FIXTURES_DIR), ["compound_6_8_e"])
+        (one,) = generate_demo_audio(DemoCatalog(first, wav_duration_ms), ["compound_6_8_e"])
+        (two,) = generate_demo_audio(DemoCatalog(second, wav_duration_ms), ["compound_6_8_e"])
         assert one.read_bytes() == two.read_bytes()
 
     def test_different_songs_sound_different(self, tmp_path):

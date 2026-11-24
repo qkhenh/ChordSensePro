@@ -61,6 +61,19 @@ describe('DemoTracks', () => {
     expect(first).toHaveTextContent('120 BPM')
   })
 
+  it('hides the key and tempo line until the song has been analysed', async () => {
+    server.use(
+      http.get(`${API}/demo-tracks`, () =>
+        HttpResponse.json([{ ...tracks[0], tempo_bpm: null, key: null }, { ...tracks[1], tempo_bpm: null }]),
+      ),
+    )
+    await setup()
+    const first = await screen.findByRole('button', { name: /ii–V–I in C/ })
+    expect(first).not.toHaveTextContent('BPM')
+    expect(first).not.toHaveTextContent('·')
+    expect(await screen.findByRole('button', { name: /12-bar blues/ })).not.toHaveTextContent('BPM')
+  })
+
   it('starts the chosen song and hands the job to the page', async () => {
     let asked = ''
     server.use(

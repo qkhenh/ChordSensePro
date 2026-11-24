@@ -15,14 +15,14 @@ from src.identity.application.tokens import TokenService
 from src.identity.infrastructure.memory import InMemoryRevocationStore
 from src.identity.infrastructure.postgres import PgUsageRepository, PgUserRepository
 from src.identity.settings import AuthSettings
-from src.ingestion.application.demo import DemoCatalog
+from src.ingestion.application.demo import DemoCatalog, wav_duration_ms
 from src.ingestion.application.executor import JobExecutor
 from src.ingestion.application.submission import SubmissionService
 from src.ingestion.infrastructure.ai_engine import HttpAnalysisEngine
 from src.ingestion.infrastructure.events import InMemoryJobEvents
 from src.ingestion.infrastructure.ffmpeg import FfmpegNormalizer
 from src.ingestion.infrastructure.media import FakeMediaResolver
-from src.ingestion.infrastructure.mock_engine import FIXTURES_DIR, MockAnalysisEngine
+from src.ingestion.infrastructure.mock_engine import MockAnalysisEngine
 from src.ingestion.infrastructure.postgres import (
     PgAnalysisCache,
     PgChartRepository,
@@ -131,7 +131,7 @@ def build_ingestion(
         )
     else:
         runner = InProcessJobRunner(executor)
-    demo = DemoCatalog(settings.data_dir / "demo", FIXTURES_DIR)
+    demo = DemoCatalog(settings.data_dir / "demo", wav_duration_ms)
     submission = SubmissionService(
         jobs=jobs,
         charts=charts,
@@ -150,5 +150,6 @@ def build_ingestion(
         runner=runner,
         executor=executor,
         demo=demo,
+        cache=cache,
         settings=settings,
     )

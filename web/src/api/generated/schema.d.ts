@@ -299,9 +299,9 @@ export interface components {
             /** Id */
             id: string;
             /** Key */
-            key: string;
+            key: string | null;
             /** Tempo Bpm */
-            tempo_bpm: number;
+            tempo_bpm: number | null;
             /** Title */
             title: string;
         };

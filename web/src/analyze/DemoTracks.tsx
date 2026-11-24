@@ -50,9 +50,11 @@ export function DemoTracks({ onStart }: { onStart(jobId: string): void }) {
                 className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-left transition hover:bg-white/10 disabled:opacity-50"
               >
                 <span className="block font-medium text-white">{track.title}</span>
-                <span className="block text-sm text-slate-400">
-                  {track.key} · {Math.round(track.tempo_bpm)} {t.chart.bpm}
-                </span>
+                {track.key !== null && track.tempo_bpm !== null && (
+                  <span className="block text-sm text-slate-400">
+                    {track.key} · {Math.round(track.tempo_bpm)} {t.chart.bpm}
+                  </span>
+                )}
               </button>
             </li>
           ))}

@@ -97,8 +97,8 @@ class DemoTrackOut(_Strict):
     title: str
     artist: str
     duration_ms: int
-    tempo_bpm: float
-    key: str
+    tempo_bpm: float | None
+    key: str | None
 
 
 class ChartSummaryOut(_Strict):

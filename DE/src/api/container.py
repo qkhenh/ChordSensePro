@@ -10,7 +10,13 @@ from src.identity.domain.ports import UserRepository
 from src.ingestion.application.demo import DemoCatalog
 from src.ingestion.application.executor import JobExecutor
 from src.ingestion.application.submission import SubmissionService
-from src.ingestion.domain.ports import ChartRepository, JobEvents, JobRepository, JobRunnerPort
+from src.ingestion.domain.ports import (
+    AnalysisCache,
+    ChartRepository,
+    JobEvents,
+    JobRepository,
+    JobRunnerPort,
+)
 from src.ingestion.settings import IngestSettings
 
 
@@ -32,4 +38,5 @@ class IngestionContainer:
     runner: JobRunnerPort
     executor: JobExecutor
     demo: DemoCatalog
+    cache: AnalysisCache
     settings: IngestSettings

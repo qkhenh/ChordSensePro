@@ -5,7 +5,6 @@ Everything slow (decoding, hashing the waveform, the analysis itself) happens la
 """
 
 import asyncio
-import hashlib
 import re
 import shutil
 from collections.abc import AsyncIterator, Callable
@@ -25,6 +24,7 @@ from src.ingestion.application.demo import DemoCatalog
 from src.ingestion.application.normalizer import Normalizer
 from src.ingestion.application.ssrf import Resolver, check_url, system_resolver
 from src.ingestion.domain.errors import DemoNotFound, DemoUnavailable, IngestionError
+from src.ingestion.domain.fingerprint import new_digest
 from src.ingestion.domain.job import Job, advance, new_job
 from src.ingestion.domain.naming import safe_stem, safe_title
 from src.ingestion.domain.ports import AnalysisCache, ChartRepository, JobRepository, JobRunnerPort
@@ -144,7 +144,7 @@ class SubmissionService:
     ) -> tuple[Path, int, str]:
         """Stream the upload to disk under a generated name, counting bytes as they arrive."""
         path = self._work_dir(job_id) / f"{safe_stem(filename)}{_suffix_of(filename)}"
-        sink, digest, size = _Sink(path), hashlib.sha256(), 0
+        sink, digest, size = _Sink(path), new_digest(), 0
         try:
             async for chunk in chunks:
                 size += len(chunk)
@@ -225,6 +225,7 @@ class SubmissionService:
                 source_kind=SourceKind.DEMO,
                 title=track.title,
                 input_path=str(staged),
+                fingerprint=self._demo.fingerprint(demo_id),
                 quota_charged=False,
             )
             await self._jobs.add(job)

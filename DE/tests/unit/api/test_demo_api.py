@@ -1,9 +1,11 @@
 """GET /demo-tracks and POST /analyze/demo/{id} (task 2.7): free, and never charged."""
 
 import json
+from uuid import UUID
 
 import pytest
 
+from src.analysis_contract.models import AnalysisResult
 from src.ingestion.application.demo_audio import generate_demo_audio
 from src.ingestion.infrastructure.mock_engine import FIXTURES_DIR
 from tests.support.audio import exact_size_wav, needs_ffmpeg
@@ -36,7 +38,42 @@ class TestCatalogEndpoint:
         assert len(tracks) == 7
         first = tracks[0]
         assert set(first) == {"id", "title", "artist", "duration_ms", "tempo_bpm", "key"}
-        assert first["id"] == "ii_v_i_c" and first["key"] == "C major"
+        assert first["id"] == "ii_v_i_c"
+        assert first["tempo_bpm"] is None and first["key"] is None  # nothing analysed yet
+
+    async def test_duration_is_read_from_the_demo_wav(self, make_api):
+        api = await make_api()
+        generate_demo_audio(api.ingestion.demo, ["ii_v_i_c"])
+        headers = await signup(api)
+        first = (await api.client.get(TRACKS, headers=headers)).json()[0]
+        assert abs(first["duration_ms"] - 9000) <= 50
+
+    async def test_tempo_and_key_come_from_the_cached_analysis(self, make_api):
+        api = await make_api()
+        generate_demo_audio(api.ingestion.demo, ["ii_v_i_c"])
+        headers = await signup(api)
+        golden = AnalysisResult.model_validate_json(
+            (FIXTURES_DIR / "ii_v_i_c.result.json").read_text("utf-8")
+        )
+        await api.ingestion.cache.put(golden)
+        await api.ingestion.cache.remember_fingerprint(
+            api.ingestion.demo.fingerprint("ii_v_i_c"), golden.content_hash
+        )
+        tracks = {t["id"]: t for t in (await api.client.get(TRACKS, headers=headers)).json()}
+        assert tracks["ii_v_i_c"]["key"] == "C major"
+        assert tracks["ii_v_i_c"]["tempo_bpm"] == golden.metadata.beat_grid.tempo_bpm
+        assert tracks["blues_f"]["key"] is None
+
+    async def test_analysing_a_demo_remembers_its_fingerprint(self, make_api):
+        api = await make_api()
+        generate_demo_audio(api.ingestion.demo, ["ii_v_i_c"])
+        headers = await signup(api)
+        r = await api.client.post("/api/v1/analyze/demo/ii_v_i_c", headers=headers)
+        await api.ingestion.runner.drain()
+        job = await api.ingestion.jobs.get(UUID(r.json()["job_id"]))
+        assert job.fingerprint == api.ingestion.demo.fingerprint("ii_v_i_c")
+        first = (await api.client.get(TRACKS, headers=headers)).json()[0]
+        assert first["key"] is not None and first["tempo_bpm"] is not None
 
     async def test_requires_a_signed_in_user(self, make_api):
         api = await make_api()
