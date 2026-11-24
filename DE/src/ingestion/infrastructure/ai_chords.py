@@ -94,8 +94,9 @@ def _merge_short(segs: list[AiSegment], beats: Sequence[int]) -> list[AiSegment]
             break
         i = min(short, key=lambda k: segs[k].end_ms - segs[k].start_ms)
         s = segs[i]
-        prev = segs[i - 1] if i > 0 else None
-        nxt = segs[i + 1] if i + 1 < len(segs) else None
+        prev = segs[i - 1] if i > 0 and segs[i - 1].end_ms == s.start_ms else None
+        nxt = segs[i + 1] if i + 1 < len(segs) and segs[i + 1].start_ms == s.end_ms else None
+        # Only a neighbour touching the short segment may absorb it; otherwise it is dropped.
         if prev is not None and (nxt is None or prev.confidence >= nxt.confidence):
             segs[i - 1] = replace(prev, end_ms=s.end_ms)
         elif nxt is not None:

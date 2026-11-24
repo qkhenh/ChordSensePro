@@ -145,3 +145,20 @@ def test_snap_single_segment_both_ends():
 def test_snap_first_start_snapped():
     out = snap_to_beats([seg(90, 2000), seg(2000, 3000, 7)], BEATS)
     assert out[0].start_ms == 0
+
+
+LONG_BEATS = list(range(0, 3001, 500))
+
+
+def spans(out):
+    return [(s.start_ms, s.end_ms) for s in out]
+
+
+def test_merge_does_not_bridge_gap_before_short_segment():
+    segs = [seg(0, 1000), seg(2000, 2100, 2), seg(2100, 3000, 7)]
+    assert spans(snap_to_beats(segs, LONG_BEATS)) == [(0, 1000), (2000, 3000)]
+
+
+def test_isolated_short_segment_is_dropped():
+    segs = [seg(0, 1000), seg(1600, 1700, 2), seg(2500, 3000, 7)]
+    assert spans(snap_to_beats(segs, LONG_BEATS)) == [(0, 1000), (2500, 3000)]
