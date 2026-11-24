@@ -23,6 +23,7 @@ const meta: AnalysisMetadata = {
   },
   model_version: 'm',
   pipeline_version: 'p',
+  structure: 'unavailable',
   rhythm: null,
   sections: [],
 }

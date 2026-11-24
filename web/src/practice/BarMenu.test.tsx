@@ -27,6 +27,7 @@ const meta: AnalysisMetadata = {
   },
   model_version: 'm',
   pipeline_version: 'p',
+  structure: 'unavailable',
   rhythm: {
     status: 'detected',
     beats_ms: beats,

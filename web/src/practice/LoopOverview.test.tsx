@@ -22,6 +22,7 @@ const meta = (bars: number, rhythm: AnalysisMetadata['rhythm'] = null): Analysis
   },
   model_version: 'm',
   pipeline_version: 'p',
+  structure: 'unavailable',
   rhythm,
   sections: [],
 })

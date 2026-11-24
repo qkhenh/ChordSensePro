@@ -450,6 +450,34 @@ describe('after something goes wrong', () => {
     expect(screen.queryByText(/không tải được/i)).not.toBeInTheDocument()
   })
 
+  it('pending structure shows the note and refetches until done', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    try {
+      const waiting: Chart = { ...plain, metadata: { ...plain.metadata, sections: [], structure: 'pending' } }
+      const done: Chart = { ...plain, metadata: { ...plain.metadata, structure: 'done' } }
+      let calls = 0
+      server.use(
+        http.get(`${API}/charts/${plain.id}`, () => {
+          calls += 1
+          return HttpResponse.json(calls === 1 ? waiting : done)
+        }),
+      )
+      renderChart(plain.id)
+      const grid = await screen.findByRole('group', { name: 'Lưới hợp âm' })
+      expect(screen.getByText('Đang nhận diện phần bài…')).toBeInTheDocument()
+      expect(within(grid).queryByRole('heading')).not.toBeInTheDocument()
+
+      await act(() => vi.advanceTimersByTimeAsync(15_000))
+      await waitFor(() => expect(screen.queryByText('Đang nhận diện phần bài…')).not.toBeInTheDocument())
+      expect(within(grid).getAllByRole('heading').length).toBeGreaterThan(0)
+      const settled = calls
+      await act(() => vi.advanceTimersByTimeAsync(30_000))
+      expect(calls).toBe(settled) // done: no more polling
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it('lets the person retry a stored file that stopped working, and plays on from where it was', async () => {
     serve(plain)
     renderChart(plain.id)

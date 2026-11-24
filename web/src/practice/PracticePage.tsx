@@ -17,6 +17,7 @@ import { BarMenu } from './BarMenu'
 import { TransportDisplay } from './TransportDisplay'
 import { LoopOverview } from './LoopOverview'
 import { RhythmNotice } from './RhythmNotice'
+import { sectionsRefetchMs } from './sectionsPoll'
 import { ControlBar } from './ControlBar'
 import { PracticeController } from './controller'
 import { EditChordModal } from './EditChordModal'
@@ -42,6 +43,7 @@ export default function PracticePage() {
     queryKey: ['chart', id],
     queryFn: () => getChart(client, id),
     retry: false,
+    refetchInterval: (query) => sectionsRefetchMs(query.state.data),
   })
 
   if (isPending) {

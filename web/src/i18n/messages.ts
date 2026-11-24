@@ -206,6 +206,7 @@ const vi = {
       redetecting: 'Đang nhận diện…',
       notInstalled: 'Máy chủ chưa cài bộ nhận diện nhịp.',
       failed: 'Chưa nhận diện lại được. Thử lại sau.',
+      sectionsPending: 'Đang nhận diện phần bài…',
     },
     menu: {
       editChord: 'Sửa hợp âm…',
@@ -456,6 +457,7 @@ const en: Messages = {
       redetecting: 'Detecting…',
       notInstalled: 'The server has no rhythm detector installed.',
       failed: 'Could not detect it again. Try again later.',
+      sectionsPending: 'Detecting the song sections…',
     },
     menu: {
       editChord: 'Edit chord…',

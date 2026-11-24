@@ -11,6 +11,7 @@ import { rhythmMap } from '../rhythm/map'
 import { apiError, http, HttpResponse, server } from '../test/server'
 import type { Transport } from '../transport/types'
 import { RhythmNotice } from './RhythmNotice'
+import { sectionsRefetchMs } from './sectionsPoll'
 
 const fixtures = import.meta.glob<Chart>('../../../contracts/fixtures/charts/autumn_leaves_gm.chart.json', {
   eager: true,
@@ -108,5 +109,29 @@ describe('RhythmNotice', () => {
     notice(legacy)
     await userEvent.click(screen.getByRole('button', { name: 'Nhận diện lại nhịp' }))
     expect(await screen.findByText(/Thử lại sau/)).toBeInTheDocument()
+  })
+
+  it('says sections are still being detected while the structure is pending', () => {
+    const pending: Chart = { ...detected, metadata: { ...detected.metadata, sections: [], structure: 'pending' } }
+    notice(pending)
+    expect(screen.getByRole('status')).toHaveTextContent('Đang nhận diện phần bài…')
+  })
+
+  it('says nothing more once the sections are done or unavailable', () => {
+    for (const structure of ['done', 'unavailable'] as const) {
+      const { unmount } = notice({ ...detected, metadata: { ...detected.metadata, structure } })
+      expect(screen.queryByRole('status')).not.toBeInTheDocument()
+      unmount()
+    }
+  })
+})
+
+describe('sectionsRefetchMs', () => {
+  it('polls every 15 s only while the sections are pending', () => {
+    const pending: Chart = { ...detected, metadata: { ...detected.metadata, sections: [], structure: 'pending' } }
+    expect(sectionsRefetchMs(pending)).toBe(15_000)
+    expect(sectionsRefetchMs({ ...detected, metadata: { ...detected.metadata, structure: 'done' } })).toBe(false)
+    expect(sectionsRefetchMs(detected)).toBe(false) // charts stored before the field existed
+    expect(sectionsRefetchMs(undefined)).toBe(false)
   })
 })

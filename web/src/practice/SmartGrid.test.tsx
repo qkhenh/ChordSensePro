@@ -26,6 +26,7 @@ const meta = (duration = 16_000): AnalysisMetadata => ({
   },
   model_version: 'm',
   pipeline_version: 'p',
+  structure: 'unavailable',
   rhythm: null,
   sections: [],
 })

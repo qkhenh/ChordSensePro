@@ -20,6 +20,7 @@ function chart(): AnalysisMetadata {
     },
     model_version: 'perf',
     pipeline_version: 'perf',
+    structure: 'unavailable',
     rhythm: {
       status: 'detected',
       beats_ms: beats,

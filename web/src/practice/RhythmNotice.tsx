@@ -70,7 +70,14 @@ export function RhythmNotice({ chart, map, transport, rhythm }: Props) {
     )
   }
 
-  if (map.source !== 'legacy') return null
+  if (map.source !== 'legacy') {
+    if (chart.metadata.structure !== 'pending') return null
+    return (
+      <p role="status" className="text-xs text-slate-400">
+        {t.practice.rhythm.sectionsPending}
+      </p>
+    )
+  }
 
   const storedAudio = chart.source.playback.kind === 'file'
   const redetect = async () => {
