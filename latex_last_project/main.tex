@@ -2724,12 +2724,12 @@ This chapter covered the business process model, use case specifications (includ
 
 \subsection{Architecture Definition and Design Rationale}
 
-The data engineering pipeline is organized using \textbf{Domain-Driven Design (DDD)} with the \textbf{Onion Architecture} (Figure~\ref{fig:ddd-onion}). This architecture pattern was selected over simpler alternatives for the following reasons:
+The data engineering pipeline prepares the training data of the chord recognition model. It is organized using \textbf{Domain-Driven Design (DDD)} with the \textbf{Onion Architecture}: every bounded context is a package with a \texttt{domain} layer and, where needed, \texttt{application} and \texttt{infrastructure} layers (Figure~\ref{fig:ddd-onion}). This architecture pattern was selected over simpler alternatives for the following reasons:
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.6\textwidth]{image/ddd_onion_architecture.jpg}
-    \caption{DDD Onion Architecture --- Domain Layer at the core, Application Layer in the middle, Infrastructure Layer at the outermost ring.}
+    \includegraphics[width=\textwidth]{pipeline_package_diagram.png}
+    \caption{Package Diagram --- Bounded Contexts and Layers of the Data Engineering Code, with the Dependencies Measured from the Imports}
     \label{fig:ddd-onion}
 \end{figure}
 
@@ -2758,11 +2758,11 @@ The data engineering pipeline is organized using \textbf{Domain-Driven Design (D
     \textbf{DDD Onion} (selected) & Bounded Contexts + inward dependency rule & Each data source and processing stage is isolated. Adding a new dataset only requires a new downloader adapter. Domain logic has no framework imports. \\
 \end{longtable}
 
-The key structural principle is that \textbf{dependencies always point inward}. The Domain Layer (core business entities and port interfaces) knows nothing about databases or external services. The Infrastructure Layer (concrete implementations) depends on the Domain Layer, not the other way around.
+The structural principle of the onion is that \textbf{dependencies point inward}: the Domain Layer (entities, value objects and port interfaces) knows nothing about databases or external services, and the Infrastructure Layer depends on the Domain Layer, not the other way around. Figure~\ref{fig:ddd-onion} shows how far the current code follows it. Every \texttt{domain} package depends only on the domain of the shared kernel (and \texttt{data\_processing.domain} on \texttt{data\_loader.domain}), so the domain is free of framework imports. The rule is relaxed at one place: the application services of \texttt{data\_ingest} construct their repositories directly (\texttt{data\_ingest.infrastructure}, \texttt{training\_data.infrastructure} and the MongoDB client of the shared kernel) instead of receiving them through ports, so the application layer depends on the infrastructure layer. This keeps the Airflow tasks simple but means these services can only be tested against real databases; injecting the repositories would restore the rule.
 
 \subsection{Layer-by-Layer Implementation}
 
-The pipeline is organized into five Bounded Contexts. Table~\ref{tab:bounded_contexts} describes each context and its responsibilities.
+The pipeline is organized into six bounded contexts and the Airflow wiring in \texttt{dags/}. Table~\ref{tab:bounded_contexts} describes each context and its responsibilities.
 
 \begin{longtable}{@{}
     >{\raggedright\arraybackslash}p{0.22\linewidth}
@@ -2782,47 +2782,50 @@ The pipeline is organized into five Bounded Contexts. Table~\ref{tab:bounded_con
     \bottomrule
     \endlastfoot
 
-    Shared Kernel & \texttt{src/shared/} & Base entity class, value objects (\texttt{ChordLabel}, \texttt{ChromaVector}), database connection pools, and environment-based configuration. \\
+    Shared Kernel & \texttt{src/shared/} & Base entity class, value objects (\texttt{ChordLabel}, \texttt{ChromaVector}), the PostgreSQL and MongoDB clients, e-mail notification of DAG failures and batch summaries, and environment-based configuration. \\
     \addlinespace
-    Orchestration & \texttt{src/data\_ingest/} & Manages the crawl queue state machine (\texttt{pending}$\to$\texttt{running}$\to$\texttt{done}/\texttt{failed}), coordinates download dispatch, and bridges DAG~1 output to DAG~2 input via MongoDB staging. \\
+    Orchestration & \texttt{src/data\_ingest/} & The two services run by the DAGs (\texttt{IngestRawService}, \texttt{ProcessAudioService}), the crawl queue state machine (\texttt{pending}$\to$\texttt{running}$\to$\texttt{done}, \texttt{failed} or \texttt{skipped}) and the \texttt{RawAudioJob} staging documents that bridge DAG~1 and DAG~2 in MongoDB. \\
     \addlinespace
-    Audio Acquisition & \texttt{src/data\_loader/} & Defines the \texttt{Downloader} port and provides seven concrete adapters (JAAH, ChoCo, McGill, RWC, Kaggle, Pianoteq, Local). An \texttt{AudioDispatcher} registry maps \texttt{AudioSource} enum values to the correct downloader at runtime (Strategy pattern). \\
+    Audio Acquisition & \texttt{src/data\_loader/} & Defines the \texttt{Downloader} port and eight downloaders (RWC, McGill, JAAH, ChoCo, Pianoteq, Kaggle, Hooktheory, Local); an \texttt{AudioDispatcher} registry maps each of the ten \texttt{AudioSource} values to its downloader at runtime (Strategy pattern). \\
     \addlinespace
-    Audio Transform & \texttt{src/data\_processing/} & Implements the processing handler chain: source separation, beat tracking, segmentation, annotation parsing, chord summarization, data augmentation, and feature extraction. Uses the Chain of Responsibility pattern. \\
+    Audio Transform & \texttt{src/data\_processing/} & The processing handlers and the annotation parsers, wired by \texttt{pipeline\_factory} into chains (Chain of Responsibility pattern). \\
     \addlinespace
-    Analysis Output & \texttt{src/song\_analysis/} & Persists the final \texttt{SongAnalysis} aggregate (detected key, chord timeline, chord sheet) into PostgreSQL for downstream consumption by the web application. \\
+    Training Data & \texttt{src/training\_data/} & Stores the output of DAG~2: one \texttt{training\_sections} row per song and its \texttt{training\_chords} (pipeline version~2, the default), or \texttt{training\_samples} (version~1). \\
     \addlinespace
-    Student Analytics & \texttt{src/user\_analytics/} & Stores individual chord practice attempts and computes rolling mastery metrics per student per chord (daily aggregation by DAG~3). \\
+    Student Analytics & \texttt{src/user\_analytics/} & Stores chord practice attempts and computes rolling mastery per student and chord (nightly aggregation by DAG~3). \\
 \end{longtable}
 
 \subsubsection{Audio Acquisition Layer (data\_loader)}
 
-This layer defines a \texttt{Downloader} Protocol (port interface). The \texttt{AudioDispatcher} acts as a registry: at startup, each concrete downloader is registered against its corresponding \texttt{AudioSource} enum value. When a download is requested, the dispatcher looks up the correct downloader and delegates the call.
+This layer defines a \texttt{Downloader} Protocol (port interface). The \texttt{AudioDispatcher} acts as a registry: each downloader is registered against its \texttt{AudioSource} value, and a download request is delegated to the downloader of its source. The downloaders live in the application layer of the context; the context has no separate infrastructure layer.
 
-The seven concrete downloader adapters and their data sources are:
+The eight downloaders and the sources they serve are:
 \begin{itemize}
     \item \textbf{JaahDownloader} --- JAAH dataset: 113 jazz tracks from Zenodo (direct HTTP download).
     \item \textbf{McGillDownloader} --- McGill Billboard: 1,300 pop/rock tracks via yt-dlp YouTube search.
     \item \textbf{ChocoDownloader} --- ChoCo corpus: 20,000 tracks via yt-dlp YouTube URLs.
+    \item \textbf{HooktheoryDownloader} --- Sheet Sage Hooktheory dataset: annotated clips of about 20 seconds from YouTube.
     \item \textbf{RwcDownloader} --- RWC Popular Music: 100 Japanese pop tracks (local archive copy).
     \item \textbf{KaggleDownloader} --- Kaggle Guitar Chord Dataset v3: 7,000+ recordings via Kaggle CLI.
     \item \textbf{PianoteqDownloader} --- Synthetic piano data rendered by the Pianoteq physical modeling synthesizer.
-    \item \textbf{LocalFileDownloader} --- Local files already on disk (used for manual additions and testing).
+    \item \textbf{LocalFileDownloader} --- Files already on disk: manual additions and the GuitarSet and Schubert Winterreise (SWD) datasets, whose audio is stored locally.
 \end{itemize}
 
 \subsubsection{Audio Transform Layer (data\_processing)}
 
-Each processing step is implemented as a \texttt{BaseProcessingHandler} subclass. The factory method \texttt{build\_training\_pipeline()} wires all seven handlers into a chain:
+Each processing step is implemented as a \texttt{BaseProcessingHandler} subclass; a handler that fails sets an error on the shared \texttt{ProcessedAudio} object and every later handler passes it on untouched. DAG~2 uses the version-2 chain built by \texttt{build\_training\_pipeline\_v2()} (environment variable \texttt{PIPELINE\_VERSION}, default 2), which keeps whole songs with time-stamped chords for the full-song model:
 
 \begin{center}
-\texttt{Separate} $\to$ \texttt{Beat} $\to$ \texttt{Segment} $\to$ \texttt{Annotation} $\to$ \texttt{Summary} $\to$ \texttt{Augment} $\to$ \texttt{Feature}
+\texttt{AlignmentCheck} $\to$ \texttt{Separate} $\to$ \texttt{Annotation} $\to$ \texttt{Label} $\to$ \texttt{SampleWriter}
 \end{center}
 
-For the inference pipeline (no augmentation), only five handlers are used:
+The version-1 chain (\texttt{build\_training\_pipeline()}), which cut each song into 2-second segments for the earlier segment classifier, adds beat tracking and segmentation:
 
 \begin{center}
-\texttt{Separate} $\to$ \texttt{Beat} $\to$ \texttt{Segment} $\to$ \texttt{Summary} $\to$ \texttt{Feature}
+\texttt{AlignmentCheck} $\to$ \texttt{Separate} $\to$ \texttt{Beat} $\to$ \texttt{Segment} $\to$ \texttt{Annotation} $\to$ \texttt{Label} $\to$ \texttt{SampleWriter}
 \end{center}
+
+The \texttt{Summary}, \texttt{Augment} and \texttt{Feature} handlers still exist (\texttt{build\_pipeline()} chains \texttt{Separate}, \texttt{Beat}, \texttt{Segment}, \texttt{Summary} and \texttt{Feature}) but no DAG uses them: augmentation and feature extraction now happen in the training code of the model (Chapter~7), and the product analyses songs through the AI Model Service (Chapter~5), not through this pipeline.
 
 Table~\ref{tab:handlers} describes the input and output of each handler.
 
@@ -2844,59 +2847,64 @@ Table~\ref{tab:handlers} describes the input and output of each handler.
     \bottomrule
     \endlastfoot
 
-    SeparateHandler & WAV file path & Isolated harmonic stem WAV (Demucs \texttt{htdemucs} model) \\
+    AlignmentCheckHandler & WAV file + annotation & Rejects a recording whose length does not match the annotation (JAAH, ChoCo, Hooktheory, within 3 s) and estimates the time offset between audio and annotation by chroma correlation (\texttt{align\_offset\_ms}, \texttt{align\_score}) \\
     \addlinespace
-    BeatHandler & Harmonic stem WAV & Beat times (seconds), tempo (BPM), time signature \\
+    SeparateHandler & WAV file & Harmonic stem (``other'' + ``bass'') from Demucs \texttt{htdemucs\_ft} on GPU or CPU; skipped for clean sources (Kaggle, GuitarSet, Pianoteq, local files) \\
     \addlinespace
-    SegmentHandler & Harmonic stem + beat times & List of 2-second audio segments aligned to beat boundaries \\
+    AnnotationHandler & Annotation file (or file name) & Chord timeline with raw labels (JAMS, Harte, RWC, JAAH, SWD, Hooktheory, or the chord in a Kaggle file name) \\
     \addlinespace
-    AnnotationHandler & Segments + annotation file path & Per-segment chord labels from JAMS / JAAH / Harte / RWC CSV / Kaggle filename \\
+    LabelHandler & Raw labels & Each label mapped to class ids (root, quality, extension, bass) with a status \texttt{ok}, \texttt{partial} or unusable \\
     \addlinespace
-    SummaryHandler & Segments + labels & Chord timeline (start/end/chord), detected key \\
+    SampleWriterHandler & Stem + labelled timeline & The stem written as 24 kHz audio under \texttt{training\_v2/}, a copy of the original under \texttt{raw/}, and the \texttt{training\_sections} and \texttt{training\_chords} rows (version 1: 2-second \texttt{.npy} clips and \texttt{training\_samples} rows) \\
     \addlinespace
-    AugmentHandler & Segments + labels & Pitch-shifted copies ($\pm$6 semitones) + noise variants; label-aware oversampling for rare extended chords \\
-    \addlinespace
-    FeatureHandler & Segments (original + augmented) & Chroma CQT, Mel-spectrogram, HPSS harmonic component per segment \\
+    BeatHandler, SegmentHandler & Stem & Version 1 only: beat times and 2-second segments aligned to beats \\
 \end{longtable}
 
-The annotation parser module supports six formats: JAMS (\texttt{JamsParser}), JAAH custom JSON (\texttt{JaahParser}), Harte notation (\texttt{HarteParser}), RWC CSV (\texttt{RwcParser}), and Kaggle filename convention. This makes the pipeline dataset-agnostic: adding a new dataset only requires adding a new parser.
+The annotation parser module supports the JAMS (\texttt{JamsParser}), Harte (\texttt{HarteParser}), RWC (\texttt{RwcParser}), JAAH (\texttt{JaahParser}), SWD (\texttt{SwdParser}) and Hooktheory (\texttt{HooktheoryParser}) formats, plus the Kaggle file-name convention. This makes the pipeline dataset-agnostic: adding a new dataset only requires adding a new parser.
 
 \subsubsection{Orchestration Layer (data\_ingest)}
 
 The Orchestration layer manages two services that correspond to the two ETL DAGs:
 \begin{itemize}
-    \item \textbf{IngestRawService (DAG 1):} Reads pending URLs from the \texttt{crawl\_queue} PostgreSQL table, calls \texttt{run\_data\_loader()} to download the WAV file, downloads any associated annotation file, and saves a \texttt{RawAudioJob} document to MongoDB. This is the Extract (E) phase.
-    \item \textbf{ProcessAudioService (DAG 2):} Reads pending \texttt{RawAudioJob} documents from MongoDB, validates that the WAV file exists on disk, runs the training pipeline chain, and saves the completed \texttt{SongAnalysis} to PostgreSQL. Cleans up temporary files afterwards. This is the Transform + Load (T+L) phase.
+    \item \textbf{IngestRawService (DAG 1):} For one \texttt{crawl\_queue} row: skips a URL that is already staged, downloads the declared annotation file (a declared but unavailable annotation fails the row, because unlabelled audio is useless for training), downloads the audio through the \texttt{AudioDispatcher} into \texttt{DATA\_DIR/tmp}, and saves a \texttt{RawAudioJob} document (status \texttt{pending}) to MongoDB. This is the Extract (E) phase.
+    \item \textbf{ProcessAudioService (DAG 2):} For one \texttt{RawAudioJob}: marks it \texttt{done} at once when the song is already in \texttt{training\_sections}, checks that the WAV still exists, runs the handler chain, replaces the song's rows in \texttt{training\_sections} and \texttt{training\_chords} (one transaction), and deletes the temporary directory. This is the Transform + Load (T+L) phase.
 \end{itemize}
 
-MongoDB acts as a decoupling layer between DAG 1 and DAG 2. If a download fails, it does not block the processing of audio files that were already downloaded. DAG 2 can also be re-triggered without re-downloading any files.
+MongoDB acts as a decoupling layer between DAG 1 and DAG 2. If a download fails, it does not block the processing of audio files that were already downloaded. DAG 2 can also be re-run without re-downloading any files, and both services are idempotent: a URL or song that was already handled is skipped.
 
 \subsection{Data Flow and Pipeline Architecture}
 
-Figure~\ref{fig:pipeline} illustrates the full three-DAG ETL architecture.
+Figure~\ref{fig:pipeline} shows the extract and transform-and-load DAGs as a UML activity diagram with one partition per DAG. DAG~1 ends with a send-signal action (\texttt{TriggerDagRunOperator}); DAG~2 starts with the matching accept-event action, so the two runs are independent and DAG~1 does not wait for DAG~2. Figure~\ref{fig:pipeline-dag3} shows the nightly analytics DAG.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\linewidth]{image/pipeline.jpg}
-    \caption{Data Engineering Pipeline --- Three-DAG ETL Architecture with Chain of Responsibility Handler Flow}
+    \includegraphics[width=\linewidth,height=0.82\textheight,keepaspectratio]{pipeline_activity.png}
+    \caption{Activity Diagram --- Training-Data ETL: DAG~1 (Extract) and DAG~2 (Transform and Load)}
     \label{fig:pipeline}
 \end{figure}
 
-\subsubsection{DAG 1: dag\_ingest\_raw (Extract) --- Every 2 Hours}
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.55\linewidth]{pipeline_dag3_activity.png}
+    \caption{Activity Diagram --- DAG~3: Nightly Analytics Roll-up}
+    \label{fig:pipeline-dag3}
+\end{figure}
+
+\subsubsection{DAG 1: dag\_ingest\_raw (Extract) --- Every 30 Minutes}
 
 \begin{center}
 \texttt{pick\_urls} $\to$ \texttt{download\_and\_stage} $\to$ \texttt{send\_summary} $\to$ \texttt{trigger\_dag\_process}
 \end{center}
 
-The DAG reads up to 10 pending rows from \texttt{crawl\_queue}, calls the \texttt{AudioDispatcher} to download each audio file, stages the \texttt{RawAudioJob} to MongoDB, and then fires \texttt{dag\_process\_audio} via a \texttt{TriggerDagRunOperator} (fire-and-forget, no wait).
+The DAG takes up to 20 pending rows from \texttt{crawl\_queue} (\texttt{INGEST\_BATCH\_SIZE}) and marks them \texttt{running} so that no concurrent run picks them, downloads and stages each one, records \texttt{failed} or \texttt{skipped} on the row, e-mails a batch summary, and fires \texttt{dag\_process\_audio} with a \texttt{TriggerDagRunOperator} (fire-and-forget). Staged rows stay \texttt{running} until DAG~2 marks them \texttt{done} or \texttt{failed}. At most one run is active at a time and a failed task is retried once after 10 minutes.
 
 \subsubsection{DAG 2: dag\_process\_audio (Transform + Load) --- Triggered by DAG 1}
 
 \begin{center}
-\texttt{pick\_pending\_jobs} $\to$ \texttt{process\_and\_save} $\to$ \texttt{send\_summary}
+\texttt{reset\_stale\_jobs} $\to$ \texttt{pick\_pending\_jobs} $\to$ \texttt{process\_and\_save} $\to$ \texttt{send\_summary}
 \end{center}
 
-The DAG reads pending \texttt{RawAudioJob} documents from MongoDB and runs the full training handler chain on each one. The resulting chord timeline, detected key, and tempo are saved to the \texttt{song\_analyses} PostgreSQL table. Temporary WAV files and stems are deleted after a successful save.
+The DAG first returns jobs (and crawl queue rows) that have been \texttt{processing} for more than 30 minutes to \texttt{pending}, so that a crashed run never leaves work stranded. It then takes up to 20 pending \texttt{RawAudioJob} documents, runs the version-2 handler chain on each, stores the result in \texttt{training\_sections} and \texttt{training\_chords}, closes the loop on the \texttt{crawl\_queue} row, and e-mails a summary.
 
 \subsubsection{DAG 3: dag\_analytics\_rollup (Analytics) --- Nightly at 23:30}
 
@@ -2904,27 +2912,27 @@ The DAG reads pending \texttt{RawAudioJob} documents from MongoDB and runs the f
 \texttt{aggregate\_attempts} $\to$ \texttt{rolling\_accuracy} $\to$ \texttt{update\_mastery}
 \end{center}
 
-This DAG aggregates all chord practice attempts recorded since the previous run, computes a rolling 3-day accuracy score per student per chord, and updates the \texttt{user\_chord\_mastery} table. This powers the student progress dashboard.
+This DAG computes today's accuracy per student and chord from \texttt{chord\_attempts}, averages it with the two previous days into a rolling accuracy, and upserts \texttt{user\_chord\_mastery}. The attempts are meant to come from the microphone practice mode (UC-06), which is planned; in the current build nothing writes \texttt{chord\_attempts}, so the DAG runs but has nothing to aggregate.
 
 \subsection{Database Schema}
 
 \subsubsection{PostgreSQL Tables}
 
 \begin{itemize}
-    \item \textbf{crawl\_queue} (id, source\_url, annotation\_url, source\_type, status, priority, error\_message, created\_at, processed\_at) --- URL queue managed by DAG 1. Status transitions: \texttt{pending} $\to$ \texttt{running} $\to$ \texttt{done} or \texttt{failed}.
-    \item \textbf{song\_analyses} (id, user\_id, source\_url, song\_title, status, detected\_key, tempo\_bpm, chord\_timeline, chord\_sheet, learning\_plan, error\_message, created\_at, updated\_at) --- Final output from DAG 2. \texttt{chord\_timeline} and \texttt{chord\_sheet} are JSONB columns.
-    \item \textbf{chord\_attempts} (id, user\_id, chord\_label, is\_correct, confidence, response\_time, attempted\_at) --- Individual practice attempts from Real-Time Practice Mode.
-    \item \textbf{user\_chord\_mastery} (user\_id, chord\_label, mastery\_level, total\_attempts, correct\_count, last\_practiced, is\_mastered) --- Aggregated mastery per (user, chord). Updated nightly by DAG 3.
+    \item \textbf{crawl\_queue} (id, source\_url, annotation\_url, source\_type, status, priority, error\_message, created\_at, processed\_at) --- URL queue of DAG~1. Status: \texttt{pending} $\to$ \texttt{running} $\to$ \texttt{done}, \texttt{failed} or \texttt{skipped}.
+    \item \textbf{training\_sections} (song\_id, source\_type, source\_url, audio\_path, raw\_audio\_path, duration\_ms, align\_offset\_ms, align\_score, align\_status, split, pipeline\_version, created\_at) --- One row per song written by DAG~2 (pipeline version 2), with the train/validation/test split.
+    \item \textbf{training\_chords} (id, song\_id, start\_ms, end\_ms, label\_raw, label\_status, root\_id, quality\_id, ext\_id, bass\_id) --- The time-stamped chords of each song, with the class ids used by the model.
+    \item \textbf{training\_samples} --- 2-second labelled clips of pipeline version 1, kept for the earlier segment classifier.
+    \item \textbf{chord\_attempts} (id, user\_id, chord\_label, is\_correct, confidence, response\_time, attempted\_at) --- Practice attempts of the planned microphone practice mode.
+    \item \textbf{user\_chord\_mastery} (user\_id, chord\_label, mastery\_level, total\_attempts, correct\_count, last\_practiced, is\_mastered) --- Mastery per (user, chord), updated nightly by DAG~3.
 \end{itemize}
+
+These tables belong to the data pipeline. The web application keeps its own tables (users, jobs, charts, cached analyses) in the \texttt{app} schema described in Chapter~5; the older \texttt{song\_analyses} table is no longer written by any DAG.
 
 \subsubsection{MongoDB Collections}
 
 \begin{itemize}
-    \item \textbf{raw\_audio\_jobs} --- Staging queue holding job metadata, WAV file paths, and annotation paths. Acts as the bridge between DAG 1 and DAG 2.
-    \item \textbf{raw\_audio} --- Binary audio clips from student practice sessions (TTL: 30 days).
-    \item \textbf{mel\_spectrograms} --- Mel-spectrogram matrices ($128 \times T$) cached for rapid model retraining (TTL: 90 days).
-    \item \textbf{training\_samples} --- Preprocessed training segments from academic datasets.
-    \item \textbf{song\_audio\_cache} --- Post-Demucs harmonic stems cached for 7 days to avoid redundant processing.
+    \item \textbf{raw\_audio\_jobs} --- The only collection in use: the staging queue between DAG~1 and DAG~2, holding the source, the WAV and annotation paths, the \texttt{crawl\_queue} id and the job status (\texttt{pending}, \texttt{processing}, \texttt{done}, \texttt{failed}).
 \end{itemize}
 
 \subsection{Technology Choice: Database Selection}
@@ -2983,7 +2991,7 @@ Table~\ref{tab:db_staging} compares three candidate databases for this role.
 
 \subsubsection{Final Storage: Why PostgreSQL?}
 
-After DAG~2 finishes, the output data is clean and well-structured: a detected key, a tempo value, and a chord event timeline. This data is stored permanently and is read by the web application. The final database must support queries across multiple tables (users, songs, and practice logs), and it must make sure that user edits are never lost or only partially saved.
+After DAG~2 finishes, the output data is clean and well-structured: one row per song (audio path, alignment, split) and its time-stamped chords with class ids. It is stored permanently and read by the model training code, which selects songs by split, source and label status. The same PostgreSQL server also holds the web application's tables (users, jobs, charts), where user edits must never be lost or only partially saved. The final database must therefore support queries across several tables and multi-row transactions.
 
 Table~\ref{tab:db_final} compares three candidate databases for this role.
 
