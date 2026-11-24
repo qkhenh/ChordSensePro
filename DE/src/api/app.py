@@ -4,6 +4,8 @@ import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager, suppress
 
+import httpx
+import structlog
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.ext.asyncio import create_async_engine
@@ -22,6 +24,24 @@ from src.persistence import database_url
 
 # The multipart envelope (boundaries, headers) rides on top of the file itself.
 _ENVELOPE_BYTES = 64 * 1024
+_HEALTH_TIMEOUT_S = 2.0
+
+log = structlog.get_logger("api")
+
+
+async def check_ai_service(url: str, *, transport: httpx.AsyncBaseTransport | None = None) -> bool:
+    """Ask the model service's ``/health``; a dead service is a warning, never a failed start
+    (jobs then fail with a retryable ``ai_failure`` until it comes up)."""
+    try:
+        async with httpx.AsyncClient(
+            base_url=url, transport=transport, timeout=_HEALTH_TIMEOUT_S
+        ) as client:
+            response = await client.get("/health")
+        response.raise_for_status()
+    except httpx.HTTPError as exc:
+        log.warning("ai_service_unreachable", url=url, error=str(exc))
+        return False
+    return True
 
 
 @asynccontextmanager
@@ -32,7 +52,10 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
         engine = create_async_engine(database_url(), pool_pre_ping=True)
         app.state.engine = engine
         app.state.container = build_container(AuthSettings(), engine)
-        app.state.ingestion = build_ingestion(IngestSettings(), engine, app.state.container)
+        settings = IngestSettings()
+        app.state.ingestion = build_ingestion(settings, engine, app.state.container)
+        if settings.engine == "ai":
+            await check_ai_service(settings.ai_service_url)
     ingestion = getattr(app.state, "ingestion", None)
     if ingestion is None:  # an identity-only app (tests): nothing to recover or sweep
         yield

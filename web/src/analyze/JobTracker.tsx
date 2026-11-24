@@ -38,7 +38,12 @@ export function JobTracker({ job, withFetch = false, onRetry, onDismiss, busy = 
   const headline =
     job.state === 'queued' ? t.analyze.tracker.queued : job.state === 'done' ? t.analyze.tracker.done : t.analyze.tracker.running
   const errors = t.analyze.errors as Record<string, string>
-  const reason = job.error ? (errors[job.error.code as ErrorCode] ?? errors.unknown) : null
+  // A retryable ai_failure is the model service being down or busy, not this song.
+  const reason = !job.error
+    ? null
+    : job.error.code === 'ai_failure' && job.error.retryable
+      ? t.analyze.tracker.aiUnavailable
+      : (errors[job.error.code as ErrorCode] ?? errors.unknown)
 
   return (
     <section className="rounded-2xl border border-white/10 bg-white/5 p-5">

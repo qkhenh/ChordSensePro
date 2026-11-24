@@ -88,6 +88,17 @@ describe('failures', () => {
     expect(screen.getByRole('alert')).not.toHaveTextContent('server text')
   })
 
+  it('says the chord recognizer is not ready when the model service fails in a retryable way', () => {
+    setup(failed('ai_failure', true))
+    expect(screen.getByRole('alert')).toHaveTextContent('Bộ nhận diện hợp âm chưa sẵn sàng, thử lại sau.')
+  })
+
+  it('keeps "could not analyze this song" for an ai_failure that retrying cannot fix', () => {
+    setup(failed('ai_failure', false))
+    expect(screen.getByRole('alert')).toHaveTextContent(/không phân tích được/i)
+    expect(screen.getByRole('alert')).not.toHaveTextContent(/chưa sẵn sàng/i)
+  })
+
   it('offers a retry only when the failure is retryable and a retry exists', async () => {
     const { user, onRetry } = setup(failed('ai_failure', true))
     await user.click(screen.getByRole('button', { name: 'Thử lại' }))
@@ -131,5 +142,15 @@ describe('language', () => {
     )
     expect(steps()[1]).toHaveTextContent('Separating instruments')
     expect(screen.getByRole('button', { name: 'Stop watching' })).toBeInTheDocument()
+  })
+
+  it('says the chord recognizer is not ready in English too', () => {
+    localStorage.setItem('chordsense.lang', 'en')
+    render(
+      <I18nProvider>
+        <JobTracker job={failed('ai_failure', true)} onDismiss={vi.fn()} />
+      </I18nProvider>,
+    )
+    expect(screen.getByRole('alert')).toHaveTextContent('The chord recognizer is not ready, try again later.')
   })
 })

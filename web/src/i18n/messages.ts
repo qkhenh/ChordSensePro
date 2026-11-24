@@ -64,6 +64,8 @@ const vi = {
       close: 'Đóng',
       retry: 'Thử lại',
       loading: 'Đang tải…',
+      // A retryable ai_failure: the model service is down, busy or timed out.
+      aiUnavailable: 'Bộ nhận diện hợp âm chưa sẵn sàng, thử lại sau.',
     },
     errors: {
       unsupported_format: 'Tệp không phải âm thanh hợp lệ (MP3, WAV, FLAC, M4A hoặc OGG).',
@@ -313,6 +315,7 @@ const en: Messages = {
       close: 'Close',
       retry: 'Try again',
       loading: 'Loading…',
+      aiUnavailable: 'The chord recognizer is not ready, try again later.',
     },
     errors: {
       unsupported_format: 'This is not a valid audio file (MP3, WAV, FLAC, M4A or OGG).',

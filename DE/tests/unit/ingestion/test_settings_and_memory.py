@@ -17,9 +17,21 @@ def test_defaults_follow_the_spec_limits():
     s = IngestSettings()
     assert s.max_upload_bytes == 100 * 1024 * 1024
     assert s.max_duration_ms == 600_000
-    assert s.job_timeout_s == 90
-    assert s.job_deadline_s == 300  # fetch 30 s + decode + analysis 90 s, with room to spare
+    # The real model on a CPU: ~250 s for a 10-minute song plus ~60 s of beat tracking.
+    assert s.job_timeout_s == 540
+    assert s.job_deadline_s == 600
     assert s.job_runner == "inprocess"
+
+
+def test_defaults_use_the_real_model_service_and_real_links(monkeypatch):
+    for name in ("ENGINE", "MEDIA_RESOLVER", "AI_SERVICE_URL", "AI_TIMEOUT_S", "AI_MODEL_NAME"):
+        monkeypatch.delenv(f"INGEST_{name}", raising=False)
+    s = IngestSettings(_env_file=None)
+    assert s.engine == "ai"
+    assert s.media_resolver == "real"
+    assert s.ai_service_url == "http://127.0.0.1:8001"
+    assert s.ai_timeout_s == 480
+    assert s.ai_model_name == "v5.1-fullsong-p3"
 
 
 async def test_repository_never_overwrites_a_finished_job():

@@ -4,8 +4,11 @@ import os
 from dataclasses import replace
 from uuid import uuid4
 
+import httpx
+import structlog
+
 from src.analysis_contract.models import JobStage, JobState, SourceKind
-from src.api.app import create_app
+from src.api.app import check_ai_service, create_app
 from src.api.settings import ApiSettings
 from src.ingestion.domain.job import new_job
 from src.ingestion.infrastructure.ffmpeg import FfmpegNormalizer
@@ -68,3 +71,34 @@ async def test_startup_fails_jobs_a_crashed_process_left_behind_even_fresh_ones(
         assert (await container.quota.status(user)).used == 0
         assert not app.state.recovery.done()
     assert app.state.recovery.done()
+
+
+async def test_an_unreachable_model_service_is_only_a_warning():
+    def refused(request: httpx.Request) -> httpx.Response:
+        raise httpx.ConnectError("connection refused", request=request)
+
+    with structlog.testing.capture_logs() as logs:
+        healthy = await check_ai_service("http://ai.test", transport=httpx.MockTransport(refused))
+    assert healthy is False
+    assert {"event": "ai_service_unreachable", "url": "http://ai.test"}.items() <= logs[0].items()
+    assert logs[0]["log_level"] == "warning"
+
+
+async def test_a_failing_health_answer_is_only_a_warning():
+    transport = httpx.MockTransport(lambda _r: httpx.Response(503))
+    with structlog.testing.capture_logs() as logs:
+        assert await check_ai_service("http://ai.test", transport=transport) is False
+    assert logs[0]["event"] == "ai_service_unreachable"
+
+
+async def test_a_healthy_model_service_is_quiet():
+    seen: list[str] = []
+
+    def health(request: httpx.Request) -> httpx.Response:
+        seen.append(request.url.path)
+        return httpx.Response(200, json={"status": "ok"})
+
+    with structlog.testing.capture_logs() as logs:
+        assert await check_ai_service("http://ai.test", transport=httpx.MockTransport(health))
+    assert seen == ["/health"]
+    assert logs == []

@@ -30,6 +30,7 @@ def migrated():
 @pytest.fixture
 async def client(monkeypatch):
     monkeypatch.setenv("DATABASE_URL", os.environ["TEST_DATABASE_URL"])
+    monkeypatch.setenv("INGEST_ENGINE", "mock")  # no model service in tests
     app = create_app()
     async with app.router.lifespan_context(app):
         transport = httpx.ASGITransport(app=app)
@@ -73,6 +74,7 @@ async def test_an_uploaded_wav_becomes_a_chart_in_the_real_database(monkeypatch,
 
     monkeypatch.setenv("DATABASE_URL", os.environ["TEST_DATABASE_URL"])
     monkeypatch.setenv("INGEST_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("INGEST_ENGINE", "mock")  # the fixture pipeline, not the model service
     app = create_app()
     async with app.router.lifespan_context(app):
         transport = httpx.ASGITransport(app=app)

@@ -5,9 +5,12 @@ add its factory to ``ENGINES``.
 """
 
 import asyncio
+import json
 from collections.abc import Callable
+from pathlib import Path
 from uuid import uuid4
 
+import httpx
 import pytest
 
 from src.analysis_contract.models import (
@@ -20,10 +23,40 @@ from src.analysis_contract.models import (
     SourceKind,
 )
 from src.analysis_contract.ports import AnalysisEngine, AnalysisError
+from src.ingestion.infrastructure.ai_engine import HttpAnalysisEngine
 from src.ingestion.infrastructure.mock_engine import FIXTURES_DIR, MockAnalysisEngine
+
+_PREDICT = json.loads(
+    (
+        Path(__file__).parents[3] / "contracts" / "fixtures" / "ai" / "predict_ii_v_i_c.json"
+    ).read_text(encoding="utf-8")
+)
+
+
+def _fake_model_service(request: httpx.Request) -> httpx.Response:
+    """The recorded ``/predict`` answer; a 500 for an upload named ``fail-ai``."""
+    if b"fail-ai" in request.read():
+        return httpx.Response(500, text="model crashed")
+    return httpx.Response(200, json=_PREDICT)
+
+
+def _http_engine() -> HttpAnalysisEngine:
+    client = httpx.AsyncClient(
+        transport=httpx.MockTransport(_fake_model_service), base_url="http://ai.test"
+    )
+    return HttpAnalysisEngine(
+        client,
+        model_name="v5.1-fullsong-p3",
+        timeout_s=5,
+        rhythm_analyzer=None,
+        duration_reader=lambda _path: 9000,
+        audio_reader=lambda _path: b"RIFF-fake-wav",
+    )
+
 
 ENGINES: dict[str, Callable[[], AnalysisEngine]] = {
     "mock": lambda: MockAnalysisEngine(FIXTURES_DIR),
+    "http": _http_engine,
 }
 HASH = "ab" * 32
 

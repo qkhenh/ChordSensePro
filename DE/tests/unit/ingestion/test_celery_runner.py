@@ -9,9 +9,11 @@ from sqlalchemy.ext.asyncio import create_async_engine
 
 from src.analysis_contract.models import ErrorCode, JobState
 from src.api.wiring import build_ingestion
+from src.ingestion.infrastructure.ai_engine import HttpAnalysisEngine
 from src.ingestion.infrastructure.celery_app import CeleryJobRunner, configure, make_celery
 from src.ingestion.infrastructure.events import InMemoryJobEvents
 from src.ingestion.infrastructure.events_redis import RedisJobEvents
+from src.ingestion.infrastructure.mock_engine import MockAnalysisEngine
 from src.ingestion.infrastructure.runner import InProcessJobRunner
 from src.ingestion.settings import IngestSettings
 from tests.support.identity import make_container
@@ -100,6 +102,21 @@ class TestWiring:
         )
         assert isinstance(ingestion.runner, InProcessJobRunner)
         assert isinstance(ingestion.events, InMemoryJobEvents)
+
+    def test_the_ai_engine_analyses_and_keys_the_cache(self, tmp_path):
+        settings = IngestSettings(data_dir=tmp_path, engine="ai", ai_model_name="v9-test")
+        ingestion = build_ingestion(settings, self.engine(), self.container())
+        engine = ingestion.executor._engine
+        assert isinstance(engine, HttpAnalysisEngine)
+        assert engine.model_version.startswith("chordsense-v9-test+")
+        assert ingestion.executor._cache._model_version == engine.model_version
+
+    def test_the_mock_engine_stays_available_for_tests(self, tmp_path):
+        settings = IngestSettings(data_dir=tmp_path, engine="mock")
+        ingestion = build_ingestion(settings, self.engine(), self.container())
+        engine = ingestion.executor._engine
+        assert isinstance(engine, MockAnalysisEngine)
+        assert ingestion.executor._cache._model_version == engine.model_version
 
     def test_celery_selects_the_broker_runner_and_redis_events(self, tmp_path):
         settings = IngestSettings(data_dir=tmp_path, job_runner="celery")

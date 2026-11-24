@@ -3,6 +3,7 @@
 from datetime import timedelta
 from threading import Thread
 
+import httpx
 from sqlalchemy.ext.asyncio import AsyncEngine
 
 from src.api.container import Container, IngestionContainer
@@ -17,6 +18,7 @@ from src.identity.settings import AuthSettings
 from src.ingestion.application.demo import DemoCatalog
 from src.ingestion.application.executor import JobExecutor
 from src.ingestion.application.submission import SubmissionService
+from src.ingestion.infrastructure.ai_engine import HttpAnalysisEngine
 from src.ingestion.infrastructure.events import InMemoryJobEvents
 from src.ingestion.infrastructure.ffmpeg import FfmpegNormalizer
 from src.ingestion.infrastructure.media import FakeMediaResolver
@@ -45,6 +47,26 @@ def _mock_engine(settings: IngestSettings) -> MockAnalysisEngine:
     )
 
 
+def _ai_engine(settings: IngestSettings) -> HttpAnalysisEngine:
+    """The real model service, with beats measured in this process when the analyzer exists."""
+    from src.rhythm.analyzer import build_analyzers, read_duration_ms, warm_up
+
+    rhythm, _structure = build_analyzers()
+    if rhythm is not None:
+        Thread(target=warm_up, args=(rhythm,), name="rhythm-analyzer-warm-up", daemon=True).start()
+    return HttpAnalysisEngine(
+        httpx.AsyncClient(base_url=settings.ai_service_url),
+        model_name=settings.ai_model_name,
+        timeout_s=settings.ai_timeout_s,
+        rhythm_analyzer=rhythm,
+        duration_reader=read_duration_ms,
+    )
+
+
+def _engine(settings: IngestSettings) -> HttpAnalysisEngine | MockAnalysisEngine:
+    return _ai_engine(settings) if settings.engine == "ai" else _mock_engine(settings)
+
+
 def build_container(settings: AuthSettings, engine: AsyncEngine) -> Container:
     users = PgUserRepository(engine)
     tokens = TokenService(
@@ -70,11 +92,11 @@ def build_container(settings: AuthSettings, engine: AsyncEngine) -> Container:
 def build_ingestion(
     settings: IngestSettings, engine: AsyncEngine, container: Container
 ) -> IngestionContainer:
-    mock = _mock_engine(settings)
+    analysis = _engine(settings)
     jobs, charts, cache = (
         PgJobRepository(engine),
         PgChartRepository(engine),
-        PgAnalysisCache(engine, model_version=mock.model_version),
+        PgAnalysisCache(engine, model_version=analysis.model_version),
     )
     normalizer = FfmpegNormalizer()
     distributed = settings.job_runner == "celery"
@@ -92,8 +114,9 @@ def build_ingestion(
         jobs=jobs,
         charts=charts,
         cache=cache,
-        engine=mock,
+        engine=analysis,
         normalizer=normalizer,
+        # Both "real" and "fake" use the fake resolver until RealMediaResolver lands (Task 9).
         resolver=FakeMediaResolver(None),
         quota=container.quota,
         events=events,

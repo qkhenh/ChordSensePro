@@ -33,6 +33,7 @@ def migrated():
 async def test_ten_simultaneous_uploads_never_exceed_the_daily_limit(monkeypatch, tmp_path):
     monkeypatch.setenv("DATABASE_URL", os.environ["TEST_DATABASE_URL"])
     monkeypatch.setenv("INGEST_DATA_DIR", str(tmp_path))
+    monkeypatch.setenv("INGEST_ENGINE", "mock")  # the fixture pipeline, not the model service
     app = create_app()
     async with app.router.lifespan_context(app):
         transport = httpx.ASGITransport(app=app)

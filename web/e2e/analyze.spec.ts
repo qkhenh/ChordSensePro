@@ -83,7 +83,7 @@ test('unsafe links are explained, a public link is analysed', async ({ page }) =
 test('a failing analysis says why and can be retried', async ({ page }) => {
   await signUp(page)
   await analyzeFile(page, 'fail-ai.wav')
-  await expect(page.getByRole('alert')).toContainText('không phân tích được')
+  await expect(page.getByRole('alert')).toContainText('chưa sẵn sàng') // a retryable ai_failure
   await expect(page.getByRole('button', { name: 'Thử lại' })).toBeVisible()
   await expect(badge(page)).toContainText('còn 5/5') // the charge came back
 })
