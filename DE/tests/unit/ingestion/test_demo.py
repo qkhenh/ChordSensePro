@@ -77,7 +77,8 @@ class TestChordTones:
             5,
             9,
         }
-        assert chord_pitch_classes(label(RootNote.C, ChordQuality.sus)) == {0, 5, 7}
+        assert chord_pitch_classes(label(RootNote.C, ChordQuality.sus4)) == {0, 5, 7}
+        assert chord_pitch_classes(label(RootNote.C, ChordQuality.sus2)) == {0, 2, 7}
 
     def test_altered_fifth_and_extensions(self):
         assert chord_pitch_classes(label(RootNote.C, ChordQuality.major, "b5")) == {0, 4, 6}

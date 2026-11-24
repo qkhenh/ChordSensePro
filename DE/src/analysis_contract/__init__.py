@@ -1,4 +1,4 @@
-"""Gateway <-> AI contract (v1.1). See models.py."""
+"""Gateway <-> AI contract (v1.2). See models.py."""
 
 from .models import (
     ERROR_HTTP_STATUS,

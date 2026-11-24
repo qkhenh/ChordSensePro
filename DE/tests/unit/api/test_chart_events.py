@@ -63,7 +63,9 @@ class TestPatch:
         )
 
         r = await api.client.patch(
-            url(chart), headers=headers, json=body([edit(chart, quality="dominant")])
+            url(chart),
+            headers=headers,
+            json=body([edit(chart, quality="dominant", extension="dom7")]),
         )
         assert r.status_code == 409
         assert r.json()["code"] == "version_conflict"

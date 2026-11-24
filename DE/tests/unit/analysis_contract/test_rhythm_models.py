@@ -66,8 +66,8 @@ def metadata(duration_ms=10_000, **kw):
     )
 
 
-def test_schema_version_is_1_1():
-    assert SCHEMA_VERSION == "1.1"
+def test_schema_version_is_1_2():
+    assert SCHEMA_VERSION == "1.2"
 
 
 def test_detected_validates():

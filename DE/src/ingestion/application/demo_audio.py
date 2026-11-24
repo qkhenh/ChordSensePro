@@ -18,7 +18,8 @@ _BASE = {
     ChordQuality.minor: (0, 3, 7),
     ChordQuality.dominant: (0, 4, 7),
     ChordQuality.dim: (0, 3, 6),
-    ChordQuality.sus: (0, 5, 7),
+    ChordQuality.sus2: (0, 2, 7),
+    ChordQuality.sus4: (0, 5, 7),
 }
 _ADDED = {
     "maj7": (11,),

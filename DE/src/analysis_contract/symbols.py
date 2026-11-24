@@ -1,15 +1,21 @@
 """Chord symbol text -> ``ChordLabelDTO``: the inverse of ``chord_symbol``.
 
-Used to reject a symbol the contract could never have produced (``PATCH`` of a chord edit). A
-symbol does not always say which of two labels it came from (``G7`` is dominant+dom7, ``Cm7`` is
-minor+min7), so the canonical one is picked: dominant for any ``7...`` suffix, major otherwise,
-and dom7 for ``sus7``. The TypeScript twin is ``web/src/harmony/symbol.ts``; both are pinned by
-``contracts/fixtures/harmony/symbols_golden.json``.
+Used to reject a symbol the contract could never have produced (``PATCH`` of a chord edit). The
+suffix table is ``CHORD_SUFFIX`` over ``VALID_COMBOS``, which is injective, so every suffix names
+exactly one label. Two pre-1.2 spellings are still accepted and read as sus4: ``sus`` (``Csus4``)
+and ``sus7`` (``C7sus4``). The TypeScript twin is ``web/src/harmony/symbol.ts``; both are pinned
+by ``contracts/fixtures/harmony/symbols_golden.json``.
 """
 
-from src.shared.domain.value_objects import ChordExtension, ChordQuality, RootNote
+from src.shared.domain.value_objects import (
+    CHORD_SUFFIX,
+    VALID_COMBOS,
+    ChordExtension,
+    ChordQuality,
+    RootNote,
+)
 
-from .models import ChordLabelDTO, chord_symbol
+from .models import ChordLabelDTO
 
 MAX_LENGTH = 32
 
@@ -27,26 +33,17 @@ class InvalidSymbol(ValueError):
     """The text is not a chord symbol the contract can express."""
 
 
+_ALIASES = {
+    "sus": (ChordQuality.sus4, ChordExtension.none),
+    "sus7": (ChordQuality.sus4, ChordExtension.dom7),
+}
+
+
 def _suffix_table() -> dict[str, tuple[ChordQuality, ChordExtension]]:
-    options: dict[str, list[tuple[ChordQuality, ChordExtension]]] = {}
-    for quality in ChordQuality:
-        for extension in ChordExtension:
-            label = ChordLabelDTO(root=RootNote.C, quality=quality, extension=extension)
-            options.setdefault(chord_symbol(label)[1:], []).append((quality, extension))
-    table = {}
-    for suffix, found in options.items():
-        dominant = [o for o in found if o[0] == ChordQuality.dominant]
-        if suffix == "7":
-            table[suffix] = (ChordQuality.dominant, ChordExtension.dom7)
-        elif suffix == "m7":
-            table[suffix] = (ChordQuality.minor, ChordExtension.min7)
-        elif suffix == "sus7":
-            table[suffix] = (ChordQuality.sus, ChordExtension.dom7)
-        elif suffix.startswith("7") and dominant:
-            table[suffix] = dominant[0]
-        else:
-            table[suffix] = found[0]
-    return table
+    table = {CHORD_SUFFIX[combo]: combo for combo in VALID_COMBOS}
+    if len(table) != len(VALID_COMBOS) or table.keys() & _ALIASES.keys():
+        raise RuntimeError("CHORD_SUFFIX must be injective and must not clash with an alias")
+    return table | _ALIASES
 
 
 _SUFFIXES = _suffix_table()

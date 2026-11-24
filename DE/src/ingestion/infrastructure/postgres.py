@@ -7,6 +7,7 @@ from sqlalchemy import Float, Integer, cast, func, null, or_, select, tuple_, up
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncEngine
 
+from src.analysis_contract.legacy import upgrade_chart_row, upgrade_result
 from src.analysis_contract.models import (
     AnalysisResult,
     Chart,
@@ -291,22 +292,24 @@ class PgChartRepository:
             return None
         data = row._mapping
         return Chart.model_validate(
-            {
-                "id": data["id"],
-                "owner_id": data["owner_id"],
-                "title": data["title"],
-                "artist": data["artist"],
-                "source": data["source"],
-                "metadata": data["metadata"],
-                "ai_events": data["ai_events"],
-                "overrides": data["overrides"],
-                "rhythm_edits": data["rhythm_edits"],
-                "is_customized": data["is_customized"],
-                "forked_from": data["forked_from"],
-                "version": data["version"],
-                "created_at": data["created_at"],
-                "updated_at": data["updated_at"],
-            }
+            upgrade_chart_row(
+                {
+                    "id": data["id"],
+                    "owner_id": data["owner_id"],
+                    "title": data["title"],
+                    "artist": data["artist"],
+                    "source": data["source"],
+                    "metadata": data["metadata"],
+                    "ai_events": data["ai_events"],
+                    "overrides": data["overrides"],
+                    "rhythm_edits": data["rhythm_edits"],
+                    "is_customized": data["is_customized"],
+                    "forked_from": data["forked_from"],
+                    "version": data["version"],
+                    "created_at": data["created_at"],
+                    "updated_at": data["updated_at"],
+                }
+            )
         )
 
 
@@ -324,7 +327,7 @@ class PgAnalysisCache:
             stmt = stmt.where(analyses.c.model_version == self._model_version)
         async with self._engine.connect() as conn:
             value = (await conn.execute(stmt)).scalar()
-        return AnalysisResult.model_validate(value) if value else None
+        return AnalysisResult.model_validate(upgrade_result(value)) if value else None
 
     async def put(self, result: AnalysisResult) -> None:
         row = insert(analyses).values(

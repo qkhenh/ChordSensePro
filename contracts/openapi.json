@@ -111,10 +111,11 @@
             }
           },
           "schema_version": {
-            "default": "1.1",
+            "default": "1.2",
             "enum": [
               "1.0",
-              "1.1"
+              "1.1",
+              "1.2"
             ],
             "title": "Schema Version",
             "type": "string"
@@ -170,7 +171,8 @@
           "schema_version": {
             "enum": [
               "1.0",
-              "1.1"
+              "1.1",
+              "1.2"
             ],
             "title": "Schema Version",
             "type": "string"
@@ -641,6 +643,7 @@
       },
       "ChordLabelDTO": {
         "additionalProperties": false,
+        "description": "A real chord: (quality, extension) must be one of ``VALID_COMBOS`` (schema 1.2).",
         "properties": {
           "bass": {
             "anyOf": [
@@ -672,13 +675,14 @@
         "type": "object"
       },
       "ChordQuality": {
-        "description": "5 chord qualities — 'aug' excluded, mapped to major + sharp5.",
+        "description": "6 chord qualities — 'aug' excluded, mapped to major + sharp5.\n\nEnum order == quality_id in the database / exported dataset (do not reorder).",
         "enum": [
           "major",
           "minor",
           "dominant",
           "diminished",
-          "suspended"
+          "sus2",
+          "sus4"
         ],
         "title": "ChordQuality",
         "type": "string"
@@ -1616,7 +1620,7 @@
   },
   "info": {
     "title": "ChordSense Pro analysis contract",
-    "version": "1.1"
+    "version": "1.2"
   },
   "openapi": "3.1.0",
   "paths": {}

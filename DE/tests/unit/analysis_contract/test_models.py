@@ -92,6 +92,31 @@ class TestChordSymbol:
     def test_known_symbols(self, root, quality, ext, bass, expected):
         assert chord_symbol(label(root, quality, ext, bass)) == expected
 
+    @pytest.mark.parametrize(
+        ("root", "quality", "ext", "expected"),
+        [
+            (RootNote.C, ChordQuality.major, ChordExtension.nat9, "Cmaj9"),
+            (RootNote.C, ChordQuality.dominant, ChordExtension.nat9, "C9"),
+            (RootNote.C, ChordQuality.minor, ChordExtension.maj7, "Cm(maj7)"),
+            (RootNote.G, ChordQuality.sus4, ChordExtension.nat9, "G9sus4"),
+            (RootNote.D, ChordQuality.sus2, ChordExtension.none, "Dsus2"),
+        ],
+    )
+    def test_schema_1_2_symbols(self, root, quality, ext, expected):
+        assert chord_symbol(label(root, quality, ext)) == expected
+
+    @pytest.mark.parametrize(
+        ("quality", "ext"),
+        [
+            (ChordQuality.major, ChordExtension.min7),
+            (ChordQuality.dominant, ChordExtension.none),
+            (ChordQuality.sus2, ChordExtension.add9),
+        ],
+    )
+    def test_a_pair_that_is_not_a_real_chord_is_rejected(self, quality, ext):
+        with pytest.raises(ValidationError, match="not a real chord"):
+            label(root=RootNote.C, quality=quality, ext=ext)
+
     def test_major_ninth_is_distinguished_from_dominant_ninth(self):
         # DE's ChordLabel.display_name renders both as "C9"; the contract must not.
         assert chord_symbol(label(quality=ChordQuality.major, ext=ChordExtension.nat9)) == "Cmaj9"

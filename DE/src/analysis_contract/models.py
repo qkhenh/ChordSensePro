@@ -1,4 +1,4 @@
-"""Gateway <-> AI contract v1.1: the single source of truth for chart/job payloads.
+"""Gateway <-> AI contract v1.2: the single source of truth for chart/job payloads.
 
 Pydantic here generates ``contracts/openapi.json`` and, from it, the frontend types.
 Time is always absolute integer milliseconds; the grid/bar view is derived by clients.
@@ -22,14 +22,17 @@ from pydantic import (
 )
 
 from src.shared.domain.value_objects import (
+    CHORD_SUFFIX,
+    VALID_COMBOS,
     ChordExtension,
-    ChordLabel,
     ChordQuality,
     RootNote,
 )
 
-SCHEMA_VERSION = "1.1"
-SchemaVersion = Literal["1.0", "1.1"]  # 1.0 results (no rhythm/sections) stay readable
+SCHEMA_VERSION = "1.2"
+# 1.0 results (no rhythm/sections) stay readable; 1.0/1.1 chord vocabularies (``suspended``,
+# pairs that are not real chords) are upgraded on read by ``legacy.py``.
+SchemaVersion = Literal["1.0", "1.1", "1.2"]
 
 Mode = Literal["major", "minor"]
 UnitInterval = Annotated[float, Field(ge=0.0, le=1.0)]
@@ -97,34 +100,27 @@ class OverrideOp(StrEnum):
 
 # --- chord vocabulary -------------------------------------------------------------
 
-# DE's ChordLabel.display_name renders Cmaj9 and C9 both as "C9" because the two share
-# ChordExtension.nat9; for a MAJOR quality the natural 9/11/13 must read maj9/11/13.
-_MAJOR_NATURAL_EXTENSIONS = {
-    ChordExtension.nat9: "maj9",
-    ChordExtension.nat11: "maj11",
-    ChordExtension.nat13: "maj13",
-}
-
 
 class ChordLabelDTO(ContractModel):
+    """A real chord: (quality, extension) must be one of ``VALID_COMBOS`` (schema 1.2)."""
+
     root: RootNote
     quality: ChordQuality
     extension: ChordExtension = ChordExtension.none
     bass: RootNote | None = None  # slash-chord bass; null when the model does not detect it
 
     @model_validator(mode="after")
-    def _bass_differs_from_root(self):
+    def _real_chord(self):
+        if (self.quality, self.extension) not in VALID_COMBOS:
+            raise ValueError(f"not a real chord: {self.quality.value} + {self.extension.value}")
         if self.bass is not None and self.bass == self.root:
             raise ValueError("bass must differ from root (omit it for root position)")
         return self
 
 
 def chord_symbol(chord: ChordLabelDTO) -> str:
-    """Canonical (Chordie-style) symbol: ``Am7``, ``Cmaj9``, ``G7/B``."""
-    if chord.quality == ChordQuality.major and chord.extension in _MAJOR_NATURAL_EXTENSIONS:
-        base = f"{chord.root.value}{_MAJOR_NATURAL_EXTENSIONS[chord.extension]}"
-    else:
-        base = ChordLabel(chord.root, chord.quality, chord.extension).display_name
+    """Canonical (Chordie-style) symbol: ``Am7``, ``Cmaj9``, ``G7sus4``, ``G7/B``."""
+    base = chord.root.value + CHORD_SUFFIX[(chord.quality, chord.extension)]
     return f"{base}/{chord.bass.value}" if chord.bass is not None else base
 
 
