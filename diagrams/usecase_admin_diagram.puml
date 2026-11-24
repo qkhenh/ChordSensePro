@@ -1,0 +1,71 @@
+@startuml usecase_admin_diagram
+!pragma layout smetana
+' UML 2.5 use case diagram (2 of 2) — Education package and administration. Build of 2026-11-25.
+' All use cases here are <<planned>>; UC-01 and UC-04 are shown again only because the
+' actors of this diagram take part in them (they are specified in diagram 1).
+left to right direction
+skinparam dpi 200
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam usecase {
+  BackgroundColor #FFFFFF
+  BorderColor #1F2937
+  BackgroundColor<<planned>> #EEEEEE
+  BorderColor<<planned>> #9CA3AF
+  FontColor<<planned>> #6B7280
+  StereotypeFontColor<<planned>> #6B7280
+}
+skinparam rectangle {
+  BackgroundColor #FFFFFF
+  BorderColor #1F2937
+}
+
+actor "Registered User" as Registered
+actor "Paid User (Pro)" as Paid
+actor "Teacher" as Teacher
+actor "Student" as Student
+actor "Music Platform\nManager" as PM
+actor "IT Administrator" as IT
+
+actor "E-mail Service" as Mail <<system>>
+actor "AI Model Service" as AIS <<system>>
+
+Teacher -|> Paid
+Student -|> Paid
+PM -|> Registered
+IT -|> Registered
+
+rectangle "ChordSense Pro" {
+  usecase "UC-01 Login" as UC01
+  usecase "UC-04 A/B Loop and\nPractice Tools" as UC04
+  usecase "UC-08 Create Class and\nEnroll Students" as UC08 <<planned>>
+  usecase "UC-09 Publish Repertoire and\nAnnotate Master Chart" as UC09 <<planned>>
+  usecase "UC-11 Monitor Practice\nTelemetry" as UC11 <<planned>>
+  usecase "UC-10 Join Class and Practice\nAssigned Repertoire" as UC10 <<planned>>
+  usecase "UC-12 Monitor Revenue\nand Usage" as UC12 <<planned>>
+  usecase "UC-13 Configure\nSubscription Policy" as UC13 <<planned>>
+  usecase "UC-14 Handle Feedback and\nFlag AI Quality" as UC14 <<planned>>
+  usecase "UC-15 Monitor Infrastructure" as UC15 <<planned>>
+  usecase "UC-16 Protect Gateway and\nReview Audit Logs" as UC16 <<planned>>
+  usecase "UC-17 Deploy or Roll Back\nAI Model" as UC17 <<planned>>
+}
+
+Registered -- UC01
+Paid -- UC04
+Teacher -- UC08
+Teacher -- UC09
+Teacher -- UC11
+Student -- UC10
+PM -- UC12
+PM -- UC13
+PM -- UC14
+IT -- UC15
+IT -- UC16
+IT -- UC17
+
+UC08 -- Mail
+UC17 -- AIS
+
+' Include: from the base use case to the included use case.
+UC10 .> UC04 : <<include>>
+@enduml

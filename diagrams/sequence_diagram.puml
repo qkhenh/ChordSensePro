@@ -2,6 +2,7 @@
 ' UML 2.5 sequence diagram — analysing an uploaded song (UC-02), build of 2026-11-25.
 ' Solid arrow with filled head = synchronous call; open head (->>) = asynchronous message;
 ' dashed arrow = reply.
+skinparam dpi 200
 skinparam shadowing false
 skinparam defaultFontName Helvetica
 skinparam sequenceMessageAlign left
@@ -34,13 +35,13 @@ alt quota used up
 else accepted
   A -> DB : consume analysis, insert job (queued)
   A ->> X : enqueue(job_id)
+  activate X
   A --> C : 202 {job_id}
   deactivate A
   C -> A : open WS /api/v1/ws/jobs/{job_id}
   activate A
 end
 
-activate X
 X -> N : normalize(file)
 activate N
 N --> X : WAV 44.1 kHz mono, content hash

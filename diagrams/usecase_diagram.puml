@@ -1,9 +1,11 @@
 @startuml usecase_diagram
 !pragma layout smetana
-' UML 2.5 use case diagram — ChordSense Pro (build of 2026-11-25).
+' UML 2.5 use case diagram (1 of 2) — learning and practice. Build of 2026-11-25.
 ' Primary actors on the left, secondary (supporting) actors on the right.
 ' <<planned>> = specified, not implemented yet (Table "Use Case Implementation Status").
+' Education and administration use cases: usecase_admin_diagram.puml.
 left to right direction
+skinparam dpi 200
 skinparam shadowing false
 skinparam defaultFontName Helvetica
 skinparam usecase {
@@ -23,28 +25,20 @@ actor "Guest" as Guest
 actor "Registered User" as Registered
 actor "Free User" as Free
 actor "Paid User (Pro)" as Paid
-actor "Teacher" as Teacher
-actor "Student" as Student
-actor "Music Platform\nManager" as PM
-actor "IT Administrator" as IT
 
 actor "AI Model Service" as AIS <<system>>
 actor "Media Platform\n(YouTube, SoundCloud,\nweb host)" as Media <<system>>
 actor "MIDI Device" as MIDI <<device>>
-actor "E-mail Service" as Mail <<system>>
 
-' Generalization: a specialised actor takes part in every use case of its parent.
+' Generalization: the specialised actor takes part in every use case of its parent.
 Free -|> Registered
-PM -|> Registered
-IT -|> Registered
 Paid -|> Free
-Teacher -|> Paid
-Student -|> Paid
 
 rectangle "ChordSense Pro" {
   usecase "UC-00 Register" as UC00
   usecase "UC-01 Login" as UC01
   usecase "UC-02 Ingest Audio\nand Analyze" as UC02
+  usecase "UC-07 Manage Library\nand Playlists" as UC07
   usecase UC04 as "UC-04 A/B Loop and Practice Tools
 --
 extension points
@@ -55,56 +49,29 @@ correct rhythm"
 --
 extension points
 report error"
-  usecase "UC-07 Manage Library\nand Playlists" as UC07
   usecase "UC-18 Use Metronome" as UC18
   usecase "UC-20 Correct Rhythm\nand Song Sections" as UC20
   usecase "UC-19 Report Chord Error\nand Send Feedback" as UC19 <<planned>>
   usecase "UC-03 Detect Chords from\nMIDI Instrument" as UC03 <<planned>>
   usecase "UC-06 Practice with\nMicrophone" as UC06 <<planned>>
-  usecase "UC-08 Create Class and\nEnroll Students" as UC08 <<planned>>
-  usecase "UC-09 Publish Repertoire and\nAnnotate Master Chart" as UC09 <<planned>>
-  usecase "UC-10 Join Class and Practice\nAssigned Repertoire" as UC10 <<planned>>
-  usecase "UC-11 Monitor Practice\nTelemetry" as UC11 <<planned>>
-  usecase "UC-12 Monitor Revenue\nand Usage" as UC12 <<planned>>
-  usecase "UC-13 Configure\nSubscription Policy" as UC13 <<planned>>
-  usecase "UC-14 Handle Feedback and\nFlag AI Quality" as UC14 <<planned>>
-  usecase "UC-15 Monitor Infrastructure" as UC15 <<planned>>
-  usecase "UC-16 Protect Gateway and\nReview Audit Logs" as UC16 <<planned>>
-  usecase "UC-17 Deploy or Roll Back\nAI Model" as UC17 <<planned>>
 }
 
-' Associations (primary actors)
 Guest -- UC00
 Registered -- UC01
 Free -- UC02
-Free -- UC04
 Free -- UC07
+Free -- UC04
 Free -- UC19
 Paid -- UC03
 Paid -- UC06
-Teacher -- UC08
-Teacher -- UC09
-Teacher -- UC11
-Student -- UC10
-PM -- UC12
-PM -- UC13
-PM -- UC14
-IT -- UC15
-IT -- UC16
-IT -- UC17
 
-' Associations (secondary actors)
 UC02 -- AIS
 UC02 -- Media
 UC03 -- MIDI
-UC08 -- Mail
-UC17 -- AIS
 
 ' Extend: from the extending use case to the base use case, at a named extension point.
 UC05 .> UC04 : <<extend>>\n(edit chord)
 UC18 .> UC04 : <<extend>>\n(metronome)
 UC20 .> UC04 : <<extend>>\n(correct rhythm)
 UC19 .> UC05 : <<extend>>\n(report error)
-' Include: from the base use case to the included use case.
-UC10 .> UC04 : <<include>>
 @enduml

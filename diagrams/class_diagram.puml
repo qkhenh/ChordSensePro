@@ -3,6 +3,7 @@
 ' UML 2.5 class diagram — core domain model of the build of 2026-11-25.
 ' Source: DE/src/analysis_contract/models.py (contract 1.2), DE/src/identity/domain/models.py,
 ' DE/src/ingestion/domain/job.py. Value objects shown as classes; composition = filled diamond.
+skinparam dpi 200
 skinparam shadowing false
 skinparam defaultFontName Helvetica
 skinparam classAttributeIconSize 0

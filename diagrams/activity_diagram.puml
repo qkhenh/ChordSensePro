@@ -1,6 +1,7 @@
 @startuml activity_diagram
 ' UML 2.5 activity diagram — Learning Flow: ingest a song, practise it, correct a chord.
 ' Partitions (swimlanes) follow the real components of the build of 2026-11-25.
+skinparam dpi 200
 skinparam shadowing false
 skinparam defaultFontName Helvetica
 skinparam conditionStyle diamond
@@ -75,22 +76,21 @@ endif
 :Open Practice Workspace:\ngrid, waveform, Roman numerals;
 
 |Musician|
-repeat
+while (Keep practising?) is ([yes])
   :Play, loop a section,\nuse the metronome;
   if (A chord is wrong?) then ([yes])
     :Edit the chord;
     |Web Client|
     :Apply override and\nrecompute Roman numeral;
-    if (Paid user?) then ([yes])
+    if (Paid user?) then ([no])
+      :Keep override on this device\n(IndexedDB);
+    else ([yes])
       |API Server|
       :Save override layer\nif base version matches;
-    else ([no])
-      |Web Client|
-      :Keep override on this device\n(IndexedDB);
     endif
   else ([no])
   endif
   |Musician|
-repeat while (Keep practising?) is ([yes]) not ([no])
+endwhile ([no])
 stop
 @enduml

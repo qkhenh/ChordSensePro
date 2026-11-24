@@ -1338,7 +1338,7 @@ The system has twenty-one use cases (UC-00 to UC-20), grouped as follows: core l
 \end{itemize}
 
 
-\textbf{Implementation status.} Every use case carries a \emph{Status} row. \textbf{Implemented}: all flows exist in the current build. \textbf{Partial}: the basic flow exists and the flows marked ``(planned)'' do not. \textbf{Planned}: specified for a later release, no code yet. In the use case diagram (Figure~\ref{fig:usecase-diagram}) planned use cases carry the stereotype «planned». The status below reflects the build of 25 November 2026.
+\textbf{Implementation status.} Every use case carries a \emph{Status} row. \textbf{Implemented}: all flows exist in the current build. \textbf{Partial}: the basic flow exists and the flows marked ``(planned)'' do not. \textbf{Planned}: specified for a later release, no code yet. In the use case diagrams (Figures~\ref{fig:usecase-diagram} and~\ref{fig:usecase-admin-diagram}) planned use cases are shaded grey and carry the stereotype «planned». The status below reflects the build of 25 November 2026.
 
 \begin{longtable}{@{}
     >{\raggedright\arraybackslash}p{0.12\linewidth}
@@ -1373,11 +1373,20 @@ The system has twenty-one use cases (UC-00 to UC-20), grouped as follows: core l
     UC-20 & Correct the detected rhythm and sections & Implemented & Meter alternatives, bar and section edits, re-detection, background sections \\
 \end{longtable}
 
+The use cases are drawn in two diagrams, one per group of actors. Figure~\ref{fig:usecase-diagram} covers learning and practice: a Paid User is a specialised Free User (UML generalization) and therefore takes part in every use case of the Free User, and chord editing, the metronome and rhythm correction extend the practice workspace (UC-04) at named extension points. Figure~\ref{fig:usecase-admin-diagram} covers the Education package and the two administrative roles; Teacher and Student specialise the Paid User, and UC-01 and UC-04 appear again only because these actors take part in them.
+
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.92\textwidth]{usecase_diagram.png}
-    \caption{Use Case Diagram --- ChordSense Pro Platform}
+    \includegraphics[width=0.85\textwidth]{usecase_diagram.png}
+    \caption{Use Case Diagram (1 of 2) --- Learning and Practice}
     \label{fig:usecase-diagram}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.72\textwidth]{usecase_admin_diagram.png}
+    \caption{Use Case Diagram (2 of 2) --- Education Package and Administration}
+    \label{fig:usecase-admin-diagram}
 \end{figure}
 
 % ─── UC table settings ────────────────────────────────────────────────
@@ -2603,12 +2612,12 @@ The evaluation of the front end, the backend gateway, and the architectural styl
 
 The Deployment Diagram in Figure~\ref{fig:architecture} shows where the parts of the current build run. The browser holds the single-page application, the Practice Workspace with its Web Audio clock and Harmony Engine, and the IndexedDB store for the edit layers of Free users. One Python process on the application server runs the FastAPI gateway together with the Identity, Ingestion and Rhythm modules (the modular monolith of Table~\ref{tab:gateway_contexts}); it calls ffmpeg and yt-dlp, keeps the normalised audio under \texttt{DATA\_DIR}, and stores users, jobs, charts and cached results in PostgreSQL. The chord model runs as a separate AI Model Service with its own Python environment and is reached only through \texttt{POST /predict}, so the model can be replaced or moved to a GPU host without touching the gateway. When \texttt{INGEST\_JOB\_RUNNER=celery}, jobs and the background section stage run in Celery workers that receive work and publish progress through Redis (dashed nodes); otherwise they run as tasks of the API process.
 
-\begin{figure}[H]
+\begin{sidewaysfigure}
     \centering
-    \includegraphics[width=0.95\textwidth]{deployment_diagram.png}
+    \includegraphics[width=\textheight,height=0.85\textwidth,keepaspectratio]{deployment_diagram.png}
     \caption{Deployment Diagram --- Overall System Architecture of ChordSense Pro}
     \label{fig:architecture}
-\end{figure}
+\end{sidewaysfigure}
 
 \subsubsection{Sequence Diagrams}
 
@@ -2632,12 +2641,12 @@ Figure~\ref{fig:sequence-diagram} shows the messages exchanged while an uploaded
 
 Figure~\ref{fig:class-diagram} shows the core domain model. A \texttt{Job} produces an \texttt{AnalysisResult}, which is cached by content hash and model version and from which a \texttt{Chart} is created. The chart keeps the AI baseline (\texttt{aiEvents} and \texttt{metadata}) unchanged and stores the person's corrections as two separate layers, \texttt{overrides} for chords and \texttt{rhythmEdits} for the rhythm; \texttt{version} is the optimistic lock shared by both layers.
 
-\begin{figure}[H]
+\begin{sidewaysfigure}
     \centering
-    \includegraphics[width=0.95\textwidth]{class_diagram.png}
+    \includegraphics[width=\textheight,height=0.85\textwidth,keepaspectratio]{class_diagram.png}
     \caption{Class Diagram --- Core Domain Model}
     \label{fig:class-diagram}
-\end{figure}
+\end{sidewaysfigure}
 
 \subsubsection{API Design}
 
