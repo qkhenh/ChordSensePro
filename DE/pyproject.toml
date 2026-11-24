@@ -140,6 +140,7 @@ markers = [
     "integration: needs PostgreSQL (skipped without TEST_DATABASE_URL)",
     "redis: needs Redis (skipped without TEST_REDIS_URL)",
     "network: downloads from the public internet (skipped without RUN_NETWORK_TESTS=1)",
+    "ai_live: needs the model service on INGEST_AI_SERVICE_URL (skipped when its /health fails)",
 ]
 asyncio_mode = "auto"
 testpaths = ["tests"]
