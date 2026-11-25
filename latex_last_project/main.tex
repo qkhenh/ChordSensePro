@@ -1379,7 +1379,9 @@ The system has twenty-three use cases (UC-00 to UC-22), grouped as follows: core
 
 The use cases are drawn in two diagrams, one per group of actors, following common use case diagram conventions: actors are roles of people who use the system, drawn outside the system boundary, with the primary actors at the top left and a specialised actor below the actor it specialises; use cases are named with a strong verb and stacked in the order they happen; an extending use case is placed below the use case it extends and an included use case to the right of the use case that includes it; associations carry no arrowheads. The chord recognition model is a component of ChordSense Pro itself, and the streaming platforms and MIDI instruments are only channels through which the musician's songs and notes arrive; none of them has goals of its own in the system, so none is drawn as an actor (they appear in the deployment diagram, Figure~\ref{fig:architecture}).
 
-Figure~\ref{fig:usecase-diagram} covers learning and practice: a Paid User is a specialised Free User (UML generalization) and therefore takes part in every use case of the Free User, and chord editing, the metronome and rhythm correction extend UC-04 Practice a Song; exporting a chart, MIDI input and microphone practice belong to the Paid User. Figure~\ref{fig:usecase-admin-diagram} covers the Education package, the chord dictionary and the two administrative roles; Teacher and Student specialise the Paid User, and Music Platform Manager, Expert and IT Administrator specialise the Registered User (the specialised actors of one general actor share a single hollow triangle under it), and UC-04 appears again only as the use case included by UC-10. Extending use cases (UC-05, UC-18, UC-20, UC-19) have no association of their own: they are reached from the base use case they extend.
+Figure~\ref{fig:usecase-diagram} covers learning and practice: a Paid User is a specialised Free User (UML generalization) and therefore takes part in every use case of the Free User, and chord editing, the metronome and rhythm correction extend UC-04 Practice a Song; reporting a chord error or sending feedback (UC-19) is a use case of its own, which the user starts from the feedback widget or from the chord edit dialog; exporting a chart, MIDI input and microphone practice belong to the Paid User. Figure~\ref{fig:usecase-admin-diagram} covers the Education package, the chord dictionary and the two administrative roles; Teacher and Student specialise the Paid User, and Music Platform Manager, Expert and IT Administrator specialise the Registered User (the specialised actors of one general actor share a single hollow triangle under it), and UC-04 appears again only as the use case included by UC-10. Extending use cases (UC-05, UC-18, UC-20) have no association of their own: they are reached from the base use case they extend.
+
+Each use case is specified in one table with the same rows. \emph{Actor} names only the actors drawn for that use case in the diagrams; people who are merely notified, or who act in another use case, are named in the description instead. \emph{Relationships} gives the «extend» and «include» relationships of the diagrams and, for a base use case, its extension points. Each alternative flow (AF) and exception flow (EF) names, in brackets, the step of the basic flow at which it starts; unless it says otherwise, an alternative flow returns to the basic flow and an exception flow ends the use case.
 
 \begin{figure}[H]
     \centering
@@ -1409,6 +1411,7 @@ Name & Register an Account \\ \hline
 ID & UC-00 \\ \hline
 Status & \textbf{Partial} --- e-mail and password sign-up is implemented; sign-up with Google (AF1) is planned. \\ \hline
 Actor & Primary: Guest \\ \hline
+Relationships & None \\ \hline
 Description & A visitor creates an account with an e-mail address, a password and an optional display name. The new account has the Free role. The system signs the user in at once and opens the Workspace. \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -1433,18 +1436,18 @@ Basic Flow &
 \end{enumerate}
 \\ \hline
 Alternative Flow &
-\textbf{AF1: Register with Google (planned)}
+\textbf{AF1 (step 1): Register with Google (planned)}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item Not available in the current version; the button is not shown
 \end{enumerate}
 \\ \hline
 Exception Flow &
-\textbf{EF1: E-mail already registered}
+\textbf{EF1 (step 4): E-mail already registered}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item System answers HTTP~409 \texttt{email\_taken}
     \item The client shows ``This e-mail is already registered'' and links to Login
 \end{enumerate}
-\textbf{EF2: Invalid input}
+\textbf{EF2 (step 3): Invalid input}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item System answers HTTP~422 with the failing fields
     \item The client shows each message next to its field
@@ -1461,7 +1464,8 @@ Exception Flow &
 Name & Log In \\ \hline
 ID & UC-01 \\ \hline
 Status & \textbf{Partial} --- e-mail/password login, token refresh and logout are implemented for every role; role-specific consoles, Google login and account lock-out are planned. \\ \hline
-Actor & Primary: every registered user (Free User, Paid User, Teacher, Student, Expert, Music Platform Manager, IT Administrator) \\ \hline
+Actor & Primary: Registered User (every signed-in role: Free User, Paid User, Teacher, Student, Expert, Music Platform Manager, IT Administrator) \\ \hline
+Relationships & None \\ \hline
 Description & A registered user signs in with e-mail and password and receives a short-lived access token and a rotating refresh token. In the current version every role lands in the Workspace; the Class Console, Business Dashboard and Operations Console are planned (UC-08 to UC-17). \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -1485,30 +1489,30 @@ Basic Flow &
 \end{enumerate}
 \\ \hline
 Alternative Flow &
-\textbf{AF1: Access token expires during use}
+\textbf{AF1 (after step 6): Access token expires during use}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item An API call answers HTTP~401; the client calls \texttt{POST /api/v1/auth/refresh} once with the refresh token
     \item System revokes the presented refresh token and issues a new pair (rotation); the client repeats the call
 \end{enumerate}
-\textbf{AF2: User logs out}
+\textbf{AF2 (after step 6): User logs out}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item The client sends \texttt{POST /api/v1/auth/logout}; the system revokes the refresh token (idempotent, never fails) and the client clears its tokens
 \end{enumerate}
-\textbf{AF3: Login with Google (planned)}
+\textbf{AF3 (step 1): Login with Google (planned)}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item Not available in the current version
 \end{enumerate}
 \\ \hline
 Exception Flow &
-\textbf{EF1: Wrong e-mail or password}
+\textbf{EF1 (step 3): Wrong e-mail or password}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item System answers HTTP~401 \texttt{invalid\_credentials}; the client shows one generic message
 \end{enumerate}
-\textbf{EF2: Account disabled}
+\textbf{EF2 (step 4): Account disabled}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item System answers HTTP~403 \texttt{account\_disabled}
 \end{enumerate}
-\textbf{EF3: Repeated failures (planned)}
+\textbf{EF3 (step 3): Repeated failures (planned)}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item Locking the account after 5 failed attempts is not implemented yet
 \end{enumerate}
@@ -1525,6 +1529,7 @@ Name & Analyze a Song \\ \hline
 ID & UC-02 \\ \hline
 Status & \textbf{Partial} --- file upload, external link (YouTube, SoundCloud, direct URL) and built-in demo tracks are implemented with the real chord model; microphone recording and the Education pooled quota are planned. \\ \hline
 Actor & Primary: Free User, Paid User (Pro); Teacher and Student seats have the same entitlements \\ \hline
+Relationships & None \\ \hline
 Description & The user adds a song from a file, a link or a demo track. The server answers at once with a job ID and analyses the song asynchronously: the audio is normalised, chords come from the AI Model Service, beats, bar lines and meter from the Beat This! model and the rhythm decoder, and the key is estimated from the chords. Progress is pushed over WebSocket. On the development CPU the analysis takes about 0.45 seconds per second of audio (128.5 seconds for a 267-second song), so the earlier 90-second target is not met without a GPU. (HOTL) \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -1554,37 +1559,37 @@ Basic Flow &
 \end{enumerate}
 \\ \hline
 Alternative Flow &
-\textbf{AF1: The link cannot be resolved}
+\textbf{AF1 (step 5): The link cannot be resolved}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item System fails the job with \texttt{url\_unresolvable} and suggests uploading the file instead
 \end{enumerate}
-\textbf{AF2: The same audio was analysed before}
+\textbf{AF2 (step 7): The same audio was analysed before}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item The content hash matches a cached result of the current model version; the chart is built from it at once and the analysis is refunded
 \end{enumerate}
-\textbf{AF3: WebSocket unavailable}
+\textbf{AF3 (step 4): WebSocket unavailable}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item The client polls \texttt{GET /api/v1/analyze/status/\{id\}} every 2 seconds until the job ends
 \end{enumerate}
-\textbf{AF4: Microphone recording (planned)}
+\textbf{AF4 (step 1): Microphone recording (planned)}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item A Record source is not available in the current version
 \end{enumerate}
 \\ \hline
 Exception Flow &
-\textbf{EF1: The analysis runs too long}
+\textbf{EF1 (step 7): The analysis runs too long}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item After 540 seconds of analysis, or 600 seconds for the whole job, the job fails with \texttt{analysis\_timeout} and the analysis is refunded
 \end{enumerate}
-\textbf{EF2: Free quota used up}
+\textbf{EF2 (step 3): Free quota used up}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item System answers HTTP~429 \texttt{quota\_exceeded}; the client shows the reset time and the Pro upgrade
 \end{enumerate}
-\textbf{EF3: Unsafe or invalid source}
+\textbf{EF3 (steps 3 and 5): Unsafe or invalid source}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item HTTP~422 \texttt{ssrf\_blocked} (private, loopback or link-local address, or a redirect to one), HTTP~415 \texttt{unsupported\_format}, HTTP~413 \texttt{file\_too\_large} or \texttt{duration\_too\_long}; nothing is fetched or processed
 \end{enumerate}
-\textbf{EF4: AI Model Service unavailable or failing}
+\textbf{EF4 (step 7): AI Model Service unavailable or failing}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item The job fails with \texttt{ai\_failure} (retryable) and the analysis is refunded
 \end{enumerate}
@@ -1601,6 +1606,7 @@ Name & Detect Chords from a MIDI Instrument \\ \hline
 ID & UC-03 \\ \hline
 Status & \textbf{Planned} --- Web MIDI input is specified for a later release; no code exists yet. \\ \hline
 Actor & Primary: Paid User (Pro) \\ \hline
+Relationships & None \\ \hline
 Description & A Paid user connects a Digital Piano or MIDI keyboard (USB or Bluetooth) and grants the browser access through the Web MIDI API. The Client-Side Harmonic Engine listens to \texttt{noteOn} and \texttt{noteOff} messages, keeps the set of sounding notes, and infers the chord from its pitch-class structure in real time. Everything runs locally in the browser: there is zero network latency and no AI audio inference. The Free plan does not include this feature; a Free User who opens the MIDI tab sees an upgrade prompt. (HITL) \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -1629,25 +1635,25 @@ Basic Flow &
 \end{enumerate}
 \\ \hline
 Alternative Flow &
-\textbf{AF1: MIDI device disconnects during the session}
+\textbf{AF1 (steps 5--8): MIDI device disconnects during the session}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item The \texttt{statechange} event reports that the port is disconnected
     \item The Engine clears the active note set (to avoid stuck notes) and shows a reconnect message
     \item User plugs the device back in; the session resumes without a page reload
 \end{enumerate}
-\textbf{AF2: Ambiguous note set}
+\textbf{AF2 (step 7): Ambiguous note set}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item The played notes match more than one chord (e.g., Am7 and C6/A)
     \item The Engine ranks candidates using the bass note and the current key, shows the best one, and lists the alternatives in a small popup
 \end{enumerate}
 \\ \hline
 Exception Flow &
-\textbf{EF1: Permission denied or browser unsupported}
+\textbf{EF1 (step 2): Permission denied or browser unsupported}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item The user denies the permission, or \texttt{requestMIDIAccess} is not available (e.g., Safari)
     \item System shows instructions for enabling the permission or for using a supported browser, and offers the on-screen keyboard as an alternative input
 \end{enumerate}
-\textbf{EF2: Free User requests MIDI}
+\textbf{EF2 (step 1): Free User requests MIDI}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item A Free User clicks ``Connect MIDI Device''
     \item System blocks the action on the client and shows the Pro upgrade prompt; the server would also deny any MIDI session save (HTTP~403)
@@ -1665,6 +1671,7 @@ Name & Practice a Song \\ \hline
 ID & UC-04 \\ \hline
 Status & \textbf{Partial} --- playback, the bar grid, the A--B loop, speed control and the Free/Pro gating are implemented; saved loop regions and opening the Chord Dictionary from a chord are planned. \\ \hline
 Actor & Primary: Free User (loop at normal speed), Paid User (Pro); Teacher and Student seats have the same entitlements \\ \hline
+Relationships & Extended by UC-05 (extension point \emph{Edit chord}: the bar menu), UC-18 (\emph{Metronome}: the control bar) and UC-20 (\emph{Rhythm and sections}: the meter display and the bar menu); included by UC-10 \\ \hline
 Description & In the Practice Workspace the user plays the song, follows the playhead on the lead-sheet grid (one cell per bar) and repeats a section (A--B loop). Paid users can slow the song down to $0.5\times$ or $0.75\times$ with the pitch kept, also inside the loop. All timing runs in the browser. \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -1690,25 +1697,25 @@ Basic Flow &
 \end{enumerate}
 \\ \hline
 Alternative Flow &
-\textbf{AF1: The browser blocks autoplay}
+\textbf{AF1 (step 2): The browser blocks autoplay}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item System asks the user to enable sound and starts playback after the click
 \end{enumerate}
-\textbf{AF2: The video cannot be embedded}
+\textbf{AF2 (step 2): The video cannot be embedded}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item System says so and suggests uploading the audio file instead
 \end{enumerate}
-\textbf{AF3: Save the loop region (planned)}
+\textbf{AF3 (step 5): Save the loop region (planned)}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item Loop regions are kept for the current session only
 \end{enumerate}
 \\ \hline
 Exception Flow &
-\textbf{EF1: A Free User changes the speed}
+\textbf{EF1 (step 6): A Free User changes the speed}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item System keeps playing at $1\times$, the loop keeps running, and the Pro upgrade prompt is shown
 \end{enumerate}
-\textbf{EF2: The stored audio stops working}
+\textbf{EF2 (steps 2--7): The stored audio stops working}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item System requests a new ticket and resumes from the same position; after a second failure it offers ``Retry''
 \end{enumerate}
@@ -1725,6 +1732,7 @@ Name & Edit a Chord \\ \hline
 ID & UC-05 \\ \hline
 Status & \textbf{Partial} --- equivalent names, chord pickers, typed symbols, Reset to AI, device storage for Free users and versioned cloud saves for Paid users are implemented; forking, the Custom Chord Creator, the personal chord palette and the Teacher master layer are planned. \\ \hline
 Actor & Primary: Free User, Paid User (Pro); Teacher and Student seats have the same entitlements \\ \hline
+Relationships & Extends UC-04 at the extension point \emph{Edit chord} \\ \hline
 Description & The user corrects a chord of the AI analysis. Corrections are an override layer on top of the preserved AI baseline: a Free user's layer stays on the device (IndexedDB); a Paid user's layer is saved to the account under an optimistic version lock, so that two tabs or devices never overwrite each other silently. Roman numerals and scales are recomputed in the browser. \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -1749,26 +1757,26 @@ Basic Flow &
 \end{enumerate}
 \\ \hline
 Alternative Flow &
-\textbf{AF1: Reset to AI}
+\textbf{AF1 (step 3): Reset to AI}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item User chooses ``Reset to AI''; the override is removed and the AI chord is shown again
 \end{enumerate}
-\textbf{AF2: Version conflict}
+\textbf{AF2 (step 5): Version conflict}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item The server answers HTTP~409 \texttt{version\_conflict} with the current version
     \item The client keeps the change on the device and offers ``Reload'', which loads the stored chart
 \end{enumerate}
-\textbf{AF3: Fork as a new chart, Custom Chord Creator, personal palette (planned)}
+\textbf{AF3 (step 4): Fork as a new chart, Custom Chord Creator, personal palette (planned)}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item Not available in the current version
 \end{enumerate}
 \\ \hline
 Exception Flow &
-\textbf{EF1: Invalid chord}
+\textbf{EF1 (steps 3 and 5): Invalid chord}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item The client refuses a symbol it cannot parse; the server refuses an unsupported quality or overlapping events with HTTP~422
 \end{enumerate}
-\textbf{EF2: A Free User's layer reaches the server}
+\textbf{EF2 (step 6): A Free User's layer reaches the server}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item The endpoint answers HTTP~403; the client never sends it because Free edits stay on the device
 \end{enumerate}
@@ -1785,12 +1793,19 @@ Name & Practice with the Microphone \\ \hline
 ID & UC-06 \\ \hline
 Status & \textbf{Planned} --- the microphone practice mode is specified for a later release; no code exists yet. \\ \hline
 Actor & Primary: Paid User (Pro) \\ \hline
+Relationships & None \\ \hline
 Description & A Paid user plays an instrument in front of the computer's microphone. The system listens, detects the chord being played, and shows whether it matches the target chord in the song. The user gets colour feedback after each beat. Because this path needs audio inference, its latency target ($<$200\,ms) is conditional on an on-device quantized model; users who own a MIDI instrument should prefer UC-03, which has no such dependency. (HITL) \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item User is logged in with a Paid (Pro) account
     \item A song analysis is open in the workspace
     \item User has allowed the browser to use the microphone
+\end{itemize}
+\\ \hline
+Postconditions &
+\begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
+    \item \textbf{Success:} the session score and the chord log are saved to the user's profile.
+    \item \textbf{Failure:} if the microphone stops, the session ends with the results recorded so far; nothing else changes.
 \end{itemize}
 \\ \hline
 Basic Flow &
@@ -1805,8 +1820,14 @@ Basic Flow &
     \item At the end of the session, the score and chord log are saved to the user's profile
 \end{enumerate}
 \\ \hline
+Alternative Flow &
+\textbf{AF1 (steps 4--6): The user practises inside an A--B loop}
+\begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
+    \item The comparison restarts at each pass of the loop and the score is kept per pass
+\end{enumerate}
+\\ \hline
 Exception Flow &
-\textbf{EF1: Device cannot meet the latency target}
+\textbf{EF1 (step 3): Device cannot meet the latency target}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item The measured inference time exceeds the 200\,ms budget on the user's hardware
     \item System warns the user, lowers the analysis rate, or switches to the best-effort server path (\texttt{POST /api/v1/recognize}) with an on-screen note that feedback will be delayed
@@ -1824,6 +1845,7 @@ Name & Manage the Library and Playlists \\ \hline
 ID & UC-07 \\ \hline
 Status & \textbf{Partial} --- the personal library (list and open) is implemented; playlists are planned. \\ \hline
 Actor & Primary: Free User, Paid User (Pro); Teacher and Student seats have the same entitlements \\ \hline
+Relationships & None \\ \hline
 Description & Every analysed song is saved to the user's library. The user browses it newest first and opens a chart. Creating, renaming, ordering and deleting playlists is planned. \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -1845,9 +1867,15 @@ Basic Flow &
 \end{enumerate}
 \\ \hline
 Alternative Flow &
-\textbf{AF1: Playlists (planned)}
+\textbf{AF1 (after step 3): Playlists (planned)}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item Create, rename, reorder and delete playlists are not available in the current version
+\end{enumerate}
+\\ \hline
+Exception Flow &
+\textbf{EF1 (step 2): The library cannot be loaded}
+\begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
+    \item System shows the error with a ``Retry'' action; the charts already shown stay visible
 \end{enumerate}
 \\ \hline
 \caption{UC\_07: Manage the Library and Playlists}\label{tab:uc07}
@@ -1861,8 +1889,9 @@ Alternative Flow &
 Name & Create a Class and Enroll Students \\ \hline
 ID & UC-08 \\ \hline
 Status & \textbf{Planned} --- the Education package is specified for a later release; no code exists yet. The Teacher and Student roles exist in the role model and currently receive the Pro entitlements. \\ \hline
-Actor & Primary: Teacher. Secondary: Student \\ \hline
-Description & A Teacher with an active Education subscription creates a class and fills the Student Seats (15 to 50, within the plan limit) by e-mail invitation, Class Code, or CSV import. The Teacher is the Master Admin of the class. \\ \hline
+Actor & Primary: Teacher \\ \hline
+Relationships & None \\ \hline
+Description & A Teacher with an active Education subscription creates a class and fills the Student Seats (15 to 50, within the plan limit) by e-mail invitation, Class Code, or CSV import; the Students accept in UC-10. The Teacher is the Master Admin of the class. \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item User is logged in as a Teacher with an active Education plan (Classroom: up to 20 students; Studio: up to 50)
@@ -1880,31 +1909,31 @@ Basic Flow &
     \item System creates the class, assigns the Teacher Seat as Master Admin, and shows seat usage (for example 0 of 20)
     \item Teacher chooses an enrollment method: (a) e-mail invitation --- enters addresses, the system sends single-use links valid for 7 days; (b) Class Code --- the system generates a code and the Teacher sets its expiry and an optional approval requirement; (c) CSV import --- the Teacher uploads a file of names and e-mail addresses (at most 50 rows)
     \item For a CSV file, the system validates every row, removes duplicates, sends the invitations, and shows a row-level report of rejected lines
-    \item Each Student opens the link or enters the code, registers or logs in, and (where regulation requires it) records guardian consent; the Student then occupies a seat
+    \item Each invited Student joins the class (UC-10) and then occupies a seat
     \item If approval is required, the Teacher approves pending students in the roster
     \item Teacher may deactivate a student or reassign a seat (rate-limited per month)
 \end{enumerate}
 \\ \hline
 Alternative Flow &
-\textbf{AF1: Seat limit is reached}
+\textbf{AF1 (step 5): Seat limit is reached}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item System rejects further enrollment and offers the upgrade from Classroom to Studio
 \end{enumerate}
-\textbf{AF2: CSV file is partly invalid}
+\textbf{AF2 (step 4): CSV file is partly invalid}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item Valid rows are processed and invalid rows are listed with the reason
 \end{enumerate}
-\textbf{AF3: Class Code is shared outside the class}
+\textbf{AF3 (step 3): Class Code is shared outside the class}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item Teacher rotates the code; the old code stops working and enrolled students are not affected
 \end{enumerate}
 \\ \hline
 Exception Flow &
-\textbf{EF1: Subscription has lapsed}
+\textbf{EF1 (any step): Subscription has lapsed}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item The class becomes read-only for a 30-day grace period and new enrollment is blocked
 \end{enumerate}
-\textbf{EF2: Invitation link has expired}
+\textbf{EF2 (step 5): Invitation link has expired}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item Teacher resends the invitation
 \end{enumerate}
@@ -1920,8 +1949,9 @@ Exception Flow &
 Name & Publish Repertoire and Annotate the Master Chart \\ \hline
 ID & UC-09 \\ \hline
 Status & \textbf{Planned} --- the Education package is specified for a later release; no code exists yet. The Teacher and Student roles exist in the role model and currently receive the Pro entitlements. \\ \hline
-Actor & Primary: Teacher. Secondary: Student (recipient) \\ \hline
-Description & The Teacher builds a repertoire list of analysed songs with assigned loop regions and target tempo, adds a master layer with reference chords, voicings, scale analysis, and notes, and publishes it. The list appears at once in every enrolled Student's workspace, and the master layer is read-only for Students. \\ \hline
+Actor & Primary: Teacher \\ \hline
+Relationships & None \\ \hline
+Description & The Teacher builds a repertoire list of analysed songs with assigned loop regions and target tempo, adds a master layer with reference chords, voicings, scale analysis, and notes, and publishes it. The list appears at once in every enrolled Student's workspace (where the Students use it in UC-10), and the master layer is read-only for Students. \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item Teacher is logged in; the class has at least one enrolled Student
@@ -1947,21 +1977,21 @@ Basic Flow &
 \end{enumerate}
 \\ \hline
 Alternative Flow &
-\textbf{AF1: Teacher wants Students to experiment on a chart}
+\textbf{AF1 (step 4): Teacher wants Students to experiment on a chart}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item Teacher unlocks editing for the class or for one Student; edits still go to the personal layer
 \end{enumerate}
-\textbf{AF2: Student is offline during publication}
+\textbf{AF2 (step 7): Student is offline during publication}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item The update is delivered when the Student reconnects
 \end{enumerate}
 \\ \hline
 Exception Flow &
-\textbf{EF1: A Student tries to modify the master layer through the API}
+\textbf{EF1 (after step 6): A Student tries to modify the master layer through the API}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item System rejects the request (HTTP~403); the Student can write only to the personal layer
 \end{enumerate}
-\textbf{EF2: A selected song has not finished analysis}
+\textbf{EF2 (step 1): A selected song has not finished analysis}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item System shows the job status and keeps the item as a draft until it is done
 \end{enumerate}
@@ -1977,7 +2007,8 @@ Exception Flow &
 Name & Join a Class and Practice the Assigned Repertoire \\ \hline
 ID & UC-10 \\ \hline
 Status & \textbf{Planned} --- the Education package is specified for a later release; no code exists yet. The Teacher and Student roles exist in the role model and currently receive the Pro entitlements. \\ \hline
-Actor & Primary: Student. Secondary: Teacher \\ \hline
+Actor & Primary: Student \\ \hline
+Relationships & Includes UC-04 (the Student practises each assigned song as in UC-04) \\ \hline
 Description & A Student joins the Teacher's class by invitation or Class Code, opens the assigned songs on a laptop or tablet, and practices with the advanced A/B Loop, metronome, and Web MIDI or microphone input. Practice events are recorded for the Teacher's dashboard. \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -2006,29 +2037,29 @@ Basic Flow &
 \end{enumerate}
 \\ \hline
 Alternative Flow &
-\textbf{AF1: Tablet browser has no Web MIDI (for example Safari on iPad)}
+\textbf{AF1 (step 6): Tablet browser has no Web MIDI (for example Safari on iPad)}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item System offers microphone practice or the on-screen keyboard
 \end{enumerate}
-\textbf{AF2: Student is offline}
+\textbf{AF2 (step 7): Student is offline}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item Telemetry is buffered in IndexedDB and uploaded when the connection returns
 \end{enumerate}
-\textbf{AF3: Student uses two devices (laptop and tablet)}
+\textbf{AF3 (step 4): Student uses two devices (laptop and tablet)}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item Both sessions are allowed (limit of two per seat)
 \end{enumerate}
 \\ \hline
 Exception Flow &
-\textbf{EF1: A third concurrent session is started}
+\textbf{EF1 (step 4): A third concurrent session is started}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item System refuses it and asks the Student to close another session
 \end{enumerate}
-\textbf{EF2: Class Code expired or class full}
+\textbf{EF2 (step 1): Class Code expired or class full}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item System shows a message and asks the Student to contact the Teacher
 \end{enumerate}
-\textbf{EF3: Student tries to export a chart}
+\textbf{EF3 (any step): Student tries to export a chart}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item System blocks the action; export is not part of Student Seats
 \end{enumerate}
@@ -2045,6 +2076,7 @@ Name & Monitor Practice Telemetry \\ \hline
 ID & UC-11 \\ \hline
 Status & \textbf{Planned} --- the Education package is specified for a later release; no code exists yet. The Teacher and Student roles exist in the role model and currently receive the Pro entitlements. \\ \hline
 Actor & Primary: Teacher \\ \hline
+Relationships & None \\ \hline
 Description & The Teacher opens the Tracking Dashboard to see practice time, A/B Loop repetitions, and chord accuracy (from Web MIDI or microphone practice) for each Student and for the class, and uses the findings to prepare the next lesson. \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -2068,17 +2100,17 @@ Basic Flow &
 \end{enumerate}
 \\ \hline
 Alternative Flow &
-\textbf{AF1: A Student has no recorded practice}
+\textbf{AF1 (step 3): A Student has no recorded practice}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item The dashboard shows ``no practice recorded'' rather than a zero accuracy
 \end{enumerate}
-\textbf{AF2: A Student leaves the class}
+\textbf{AF2 (step 3): A Student leaves the class}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item Access to that Student's telemetry is removed according to the retention rule
 \end{enumerate}
 \\ \hline
 Exception Flow &
-\textbf{EF1: Teacher requests another Teacher's class}
+\textbf{EF1 (step 1): Teacher requests another Teacher's class}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item System denies the request (HTTP~403)
 \end{enumerate}
@@ -2095,6 +2127,7 @@ Name & Monitor Revenue and Product Usage \\ \hline
 ID & UC-12 \\ \hline
 Status & \textbf{Planned} --- the Business Dashboard is specified for a later release; no code exists yet. The Music PM role exists in the role model; quota values come from a static policy. \\ \hline
 Actor & Primary: Music Platform Manager (Business and Content Admin) \\ \hline
+Relationships & None \\ \hline
 Description & The Music PM reviews monthly recurring revenue (MRR) by plan (Pro, Education Classroom, Education Studio), subscriber counts of Free, Pro, and Education, churn rate, average revenue per user (ARPU), and customer lifetime value (LTV = ARPU $\times$ gross margin $\div$ churn rate), together with daily and monthly active users and the most used features. \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -2119,13 +2152,13 @@ Basic Flow &
 \end{enumerate}
 \\ \hline
 Alternative Flow &
-\textbf{AF1: Payment feed is delayed}
+\textbf{AF1 (step 2): Payment feed is delayed}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item A banner shows the last synchronization time and figures are marked provisional
 \end{enumerate}
 \\ \hline
 Exception Flow &
-\textbf{EF1: Music PM requests infrastructure metrics, rate-limit settings, or audit logs}
+\textbf{EF1 (any step): Music PM requests infrastructure metrics, rate-limit settings, or audit logs}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item System denies the request (HTTP~403); these belong to the IT Administrator
 \end{enumerate}
@@ -2142,6 +2175,7 @@ Name & Configure the Subscription Policy \\ \hline
 ID & UC-13 \\ \hline
 Status & \textbf{Planned} --- the Business Dashboard is specified for a later release; no code exists yet. The Music PM role exists in the role model; quota values come from a static policy. \\ \hline
 Actor & Primary: Music Platform Manager \\ \hline
+Relationships & None \\ \hline
 Description & The Music PM creates a new version of the subscription policy: plan prices, the Free daily quota, Education pooled quotas and per-student caps, seat limits, and discount codes. The change is previewed, given an effective date, activated without a software release, and can be rolled back. \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -2166,21 +2200,21 @@ Basic Flow &
 \end{enumerate}
 \\ \hline
 Alternative Flow &
-\textbf{AF1: Price increase affects existing subscribers}
+\textbf{AF1 (step 5): Price increase affects existing subscribers}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item The new price applies at the next renewal and subscribers are notified in advance
 \end{enumerate}
-\textbf{AF2: Discount code expires or reaches its redemption limit}
+\textbf{AF2 (after step 6): Discount code expires or reaches its redemption limit}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item System disables the code automatically
 \end{enumerate}
 \\ \hline
 Exception Flow &
-\textbf{EF1: Music PM tries to change rate limits or token buckets}
+\textbf{EF1 (step 2): Music PM tries to change rate limits or token buckets}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item System denies the change; this belongs to the IT Administrator (UC-16)
 \end{enumerate}
-\textbf{EF2: Values are invalid}
+\textbf{EF2 (step 3): Values are invalid}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item System rejects the version and lists the errors
 \end{enumerate}
@@ -2196,8 +2230,9 @@ Exception Flow &
 Name & Handle Feedback and Flag AI Quality \\ \hline
 ID & UC-14 \\ \hline
 Status & \textbf{Planned} --- the Business Dashboard is specified for a later release; no code exists yet. The Music PM role exists in the role model; quota values come from a static policy. \\ \hline
-Actor & Primary: Music Platform Manager. Secondary: Expert, IT Administrator \\ \hline
-Description & The Music PM triages user feedback (reports of wrongly recognized chords and music-theory questions), replies to users, reviews the statistics by chord class and the AI quality KPIs, and flags chord classes that need re-evaluation. A flag creates a retraining request for the IT Administrator and, optionally, a review task for an Expert. \\ \hline
+Actor & Primary: Music Platform Manager \\ \hline
+Relationships & None \\ \hline
+Description & The Music PM triages user feedback (reports of wrongly recognized chords and music-theory questions), replies to users, reviews the statistics by chord class and the AI quality KPIs, and flags chord classes that need re-evaluation. A flag creates a retraining request for the IT Administrator (handled in UC-17) and, optionally, a review task for an Expert (handled in UC-21). \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item Music PM is logged in
@@ -2222,17 +2257,17 @@ Basic Flow &
 \end{enumerate}
 \\ \hline
 Alternative Flow &
-\textbf{AF1: Ticket is a music-theory question}
+\textbf{AF1 (step 2): Ticket is a music-theory question}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item Music PM answers it or assigns it to an Expert
 \end{enumerate}
-\textbf{AF2: Several reports describe the same problem}
+\textbf{AF2 (step 2): Several reports describe the same problem}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item Music PM merges them into one ticket
 \end{enumerate}
 \\ \hline
 Exception Flow &
-\textbf{EF1: The reporting user deleted their account}
+\textbf{EF1 (step 4): The reporting user deleted their account}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item The ticket is anonymized and kept for statistics
 \end{enumerate}
@@ -2249,6 +2284,7 @@ Name & Monitor Infrastructure and Compute Resources \\ \hline
 ID & UC-15 \\ \hline
 Status & \textbf{Planned} --- the Operations Console is specified for a later release; no code exists yet. The IT Administrator role exists in the role model. \\ \hline
 Actor & Primary: IT Administrator (System Operations and Infrastructure Admin) \\ \hline
+Relationships & None \\ \hline
 Description & The IT Administrator monitors and maintains the technical systems: the PostgreSQL connection pool, the MongoDB staging store, the Redis cache, the GPU worker pool, the Celery queue length, RAM and CPU, and container health, and takes corrective action such as scaling workers. \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -2266,28 +2302,28 @@ Basic Flow &
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item Administrator opens the Operations Console
     \item System shows the PostgreSQL pool (connections in use and idle, wait time), the MongoDB staging store (document count, TTL expiry), and the Redis cache (hit rate, memory, evictions)
-    \item System shows the GPU worker pool (utilization, VRAM), the Celery queue length and waiting time, per-stage durations (yt-dlp, Demucs, madmom, MERT), RAM, CPU, and container health
+    \item System shows the GPU worker pool (utilization, VRAM), the Celery queue length and waiting time, per-stage durations (link resolution, normalization, beat tracking with Beat This!, chord recognition), RAM, CPU, and container health
     \item Administrator identifies a bottleneck (for example a growing queue in the Demucs stage after a traffic spike)
     \item Administrator scales the GPU workers (manual slider or threshold policy) or resizes the connection pool
     \item System starts additional containers and rebalances dispatching; the backlog returns to a nominal level
 \end{enumerate}
 \\ \hline
 Alternative Flow &
-\textbf{AF1: A worker task is stuck after a CUDA out-of-memory error}
+\textbf{AF1 (step 4): A worker task is stuck after a CUDA out-of-memory error}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item Administrator selects ``Force Terminate and Re-queue''; the task is resubmitted with a smaller chunking window
 \end{enumerate}
-\textbf{AF2: An external media provider returns HTTP~429}
+\textbf{AF2 (step 4): An external media provider returns HTTP~429}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item System rotates the egress proxy pool and alerts the Administrator
 \end{enumerate}
-\textbf{AF3: Redis memory pressure}
+\textbf{AF3 (step 4): Redis memory pressure}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item Administrator flushes a cache namespace after confirmation
 \end{enumerate}
 \\ \hline
 Exception Flow &
-\textbf{EF1: Telemetry collector is unreachable}
+\textbf{EF1 (step 2): Telemetry collector is unreachable}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item Console shows a connection failure and marks values as stale
 \end{enumerate}
@@ -2304,6 +2340,7 @@ Name & Protect the Gateway and Review Audit Logs \\ \hline
 ID & UC-16 \\ \hline
 Status & \textbf{Planned} --- the Operations Console is specified for a later release; no code exists yet. The IT Administrator role exists in the role model. \\ \hline
 Actor & Primary: IT Administrator \\ \hline
+Relationships & None \\ \hline
 Description & The IT Administrator operates the API gateway protections: rate limiting (token bucket per tier, endpoint, and IP address), distribution of technical token quotas derived from the active subscription policy, defence against brute-force and scraping attacks, role assignment and suspension of abusive accounts, and review of the security and audit logs. Business values such as prices and plan quotas belong to the Music PM (UC-13). \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -2329,17 +2366,17 @@ Basic Flow &
 \end{enumerate}
 \\ \hline
 Alternative Flow &
-\textbf{AF1: A legitimate user is blocked}
+\textbf{AF1 (after step 5): A legitimate user is blocked}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item Administrator removes the block and the entry stays in the audit log
 \end{enumerate}
 \\ \hline
 Exception Flow &
-\textbf{EF1: Administrator tries to demote the last root administrator}
+\textbf{EF1 (step 6): Administrator tries to demote the last root administrator}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item System prevents the action
 \end{enumerate}
-\textbf{EF2: Someone attempts to change or delete an audit entry}
+\textbf{EF2 (step 7): Someone attempts to change or delete an audit entry}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item System rejects the attempt and raises an alert
 \end{enumerate}
@@ -2356,6 +2393,7 @@ Name & Deploy or Roll Back an AI Model \\ \hline
 ID & UC-17 \\ \hline
 Status & \textbf{Planned} --- the Operations Console is specified for a later release; no code exists yet. The IT Administrator role exists in the role model. \\ \hline
 Actor & Primary: IT Administrator \\ \hline
+Relationships & None \\ \hline
 Description & The IT Administrator selects a new AI model version (LoRA adapter) from the Model Registry, for example after a retraining request raised by the Music PM, starts the update safely, and can switch back to the old model right away if something goes wrong. \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -2379,9 +2417,15 @@ Basic Flow &
 \end{enumerate}
 \\ \hline
 Alternative Flow &
-\textbf{AF1: The new model causes errors}
+\textbf{AF1 (step 4): The new model causes errors}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item Error rate exceeds the limit; Administrator clicks ``Rollback''; system restores the previous model and saves an error report
+\end{enumerate}
+\\ \hline
+Exception Flow &
+\textbf{EF1 (step 3): The new version fails its health check}
+\begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
+    \item System stops the deployment, the previous version keeps serving, and the failure is recorded in the audit log
 \end{enumerate}
 \\ \hline
 \caption{UC\_17: Deploy or Roll Back an AI Model}\label{tab:uc17_model}
@@ -2396,6 +2440,7 @@ Name & Use the Metronome \\ \hline
 ID & UC-18 \\ \hline
 Status & \textbf{Partial} --- the metronome is implemented inside the Practice Workspace with Manual and Song Sync modes; a standalone metronome page is planned. \\ \hline
 Actor & Primary: Free User (Manual Mode), Paid User (Pro); Teacher and Student seats have the same entitlements \\ \hline
+Relationships & Extends UC-04 at the extension point \emph{Metronome} \\ \hline
 Description & A metronome in the control bar of the Practice Workspace. Manual Mode uses a BPM and meter chosen by the user; Song Sync Mode clicks on the beats detected in the song itself (including pickup beats before the first bar, tempo changes and meter changes). Clicks are scheduled ahead on the Web Audio clock. Song Sync and Count-in are Pro features. \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -2421,25 +2466,25 @@ Basic Flow &
 \end{enumerate}
 \\ \hline
 Alternative Flow &
-\textbf{AF1: Playback speed changes}
+\textbf{AF1 (step 3): Playback speed changes}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item The click tempo is scaled with the playback rate so the clicks stay on the song's beats
 \end{enumerate}
-\textbf{AF2: The detected rhythm is wrong}
+\textbf{AF2 (step 3): The detected rhythm is wrong}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item User corrects it (UC-20); Song Sync follows the corrected grid at once
 \end{enumerate}
-\textbf{AF3: The tab loses focus}
+\textbf{AF3 (steps 2--3): The tab loses focus}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item Timing is kept because clicks are scheduled on the audio clock and re-anchored when the song clock jumps by more than 35 ms
 \end{enumerate}
 \\ \hline
 Exception Flow &
-\textbf{EF1: A Free User selects Song Sync or Count-in}
+\textbf{EF1 (steps 3 and 5): A Free User selects Song Sync or Count-in}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item Manual Mode keeps running and the Pro upgrade prompt is shown
 \end{enumerate}
-\textbf{EF2: The browser blocks audio}
+\textbf{EF2 (step 1): The browser blocks audio}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item System asks the user to click to enable sound
 \end{enumerate}
@@ -2455,8 +2500,9 @@ Exception Flow &
 Name & Report a Chord Error and Send Feedback \\ \hline
 ID & UC-19 \\ \hline
 Status & \textbf{Planned} --- chord reports and feedback are specified for a later release; no code exists yet. \\ \hline
-Actor & Primary: Free User, Paid User (Pro), Teacher, Student. Secondary: Music Platform Manager \\ \hline
-Description & A user reports a wrongly recognized chord by selecting the bar or timestamp, stating the expected chord and a genre note, or sends general feedback (bug report or feature request) with a description and an optional screenshot. The user can follow the status of every submission: Submitted, Under Review by Music PM, and Resolved or Scheduled for Model Retraining. All submissions appear in the Music PM queue (UC-14). \\ \hline
+Actor & Primary: Free User, Paid User (Pro); Teacher and Student seats have the same entitlements \\ \hline
+Relationships & None \\ \hline
+Description & A user reports a wrongly recognized chord by selecting the bar or timestamp, stating the expected chord and a genre note, or sends general feedback (bug report or feature request) with a description and an optional screenshot. The user can follow the status of every submission: Submitted, Under Review by Music PM, and Resolved or Scheduled for Model Retraining. The user starts it from the Feedback widget or, for a chord report, from the chord edit dialog (AF1). All submissions appear in the Music PM queue (UC-14). \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item User is logged in
@@ -2484,25 +2530,25 @@ Basic Flow &
 \end{enumerate}
 \\ \hline
 Alternative Flow &
-\textbf{AF1: The user reports from the Edit Marker after correcting a chord}
+\textbf{AF1 (step 1): The user reports from the Edit Marker after correcting a chord}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item The expected chord is pre-filled with the corrected chord
 \end{enumerate}
-\textbf{AF2: The user already reported the same bar}
+\textbf{AF2 (step 4): The user already reported the same bar}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item System links to the existing report instead of creating a duplicate
 \end{enumerate}
-\textbf{AF3: The user is offline}
+\textbf{AF3 (step 4): The user is offline}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item The submission is queued locally and sent when the connection returns
 \end{enumerate}
 \\ \hline
 Exception Flow &
-\textbf{EF1: The daily limit of 20 submissions is exceeded}
+\textbf{EF1 (steps 4 and 5): The daily limit of 20 submissions is exceeded}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item System rejects the submission (HTTP~429) and shows when the user can submit again
 \end{enumerate}
-\textbf{EF2: The attachment has an unsupported type or is larger than 5 MB}
+\textbf{EF2 (step 5): The attachment has an unsupported type or is larger than 5 MB}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item System rejects the attachment and keeps the rest of the form
 \end{enumerate}
@@ -2519,6 +2565,7 @@ Name & Correct the Rhythm and Song Sections \\ \hline
 ID & UC-20 \\ \hline
 Status & \textbf{Implemented} --- rhythm detection (Beat This! with the rhythm decoder), meter alternatives, bar and section editing, re-detection and background section detection (enabled with \texttt{STRUCTURE\_ENABLED}) are implemented. \\ \hline
 Actor & Primary: Free User (changes kept on the device), Paid User (Pro); Teacher and Student seats have the same entitlements (changes saved to the account) \\ \hline
+Relationships & Extends UC-04 at the extension point \emph{Rhythm and sections} \\ \hline
 Description & The analysis detects beats, bar lines, meter segments and, in the background, song sections (intro, verse, chorus, \ldots). Where the detector is unsure the interface says so and the user corrects the rhythm: accept the offered alternative meter, move beat~1, change the number of beats of a bar or the meter from a bar on, halve or double the tempo, tap the beat when the rhythm is unknown, edit sections, or ask the server to detect the rhythm again. Corrections are a rhythm edit layer over the AI rhythm, like chord overrides (UC-05). \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -2541,31 +2588,31 @@ Basic Flow &
 \end{enumerate}
 \\ \hline
 Alternative Flow &
-\textbf{AF1: The rhythm is unknown}
+\textbf{AF1 (step 1): The rhythm is unknown}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item System asks for the meter and at least 4 taps on the beat while the song plays (the first on beat 1)
     \item System builds a manual grid from the median tap interval
 \end{enumerate}
-\textbf{AF2: Detect again}
+\textbf{AF2 (step 2): Detect again}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item For a chart with stored audio the user chooses ``Detect the rhythm again''
     \item System runs the rhythm analysis again (\texttt{POST /charts/\{id\}/rhythm/redetect}), keeps both edit layers, increments the version and schedules section detection
 \end{enumerate}
-\textbf{AF3: Back to the AI rhythm}
+\textbf{AF3 (step 2): Back to the AI rhythm}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item User clears the rhythm edit layer; the AI rhythm is shown again
 \end{enumerate}
 \\ \hline
 Exception Flow &
-\textbf{EF1: Invalid rhythm edit}
+\textbf{EF1 (step 4): Invalid rhythm edit}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item The server answers HTTP~422 (meter change not on a beat, sections outside the song or overlapping) and the client keeps the previous rhythm
 \end{enumerate}
-\textbf{EF2: Version conflict}
+\textbf{EF2 (step 4): Version conflict}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item HTTP~409 \texttt{version\_conflict}, handled as in UC-05 AF2
 \end{enumerate}
-\textbf{EF3: No rhythm detector on the server}
+\textbf{EF3 (AF2): No rhythm detector on the server}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item Re-detection answers HTTP~503 \texttt{rhythm\_unavailable}; the client says the server has no rhythm detector installed
 \end{enumerate}
@@ -2582,6 +2629,7 @@ Name & Curate the Chord Dictionary \\ \hline
 ID & UC-21 \\ \hline
 Status & \textbf{Planned} --- the review interface is specified for a later release. The Expert role exists in the role model; the chord dictionary ships with the Client-Side Harmonic Engine and changes only with a software release. \\ \hline
 Actor & Primary: Expert (Music Theory Advisor), Music Platform Manager \\ \hline
+Relationships & None \\ \hline
 Description & An Expert adds or corrects entries of the global chord dictionary --- symbol, equivalent names, pitch classes, guitar and piano fingering diagrams and a short theory note --- and answers review tasks created when the Music PM flags a chord class (UC-14). The Music PM approves the drafts and publishes them as a new dictionary version. Users never change the global dictionary; their own chords stay in their personal palette (UC-05). \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -2605,17 +2653,17 @@ Basic Flow &
 \end{enumerate}
 \\ \hline
 Alternative Flow &
-\textbf{AF1: Music PM rejects a draft}
+\textbf{AF1 (step 5): Music PM rejects a draft}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item Music PM rejects the draft with a comment; the draft returns to the Expert
 \end{enumerate}
-\textbf{AF2: Roll back a dictionary version}
+\textbf{AF2 (after step 6): Roll back a dictionary version}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item Music PM selects the previous version and publishes it again
 \end{enumerate}
 \\ \hline
 Exception Flow &
-\textbf{EF1: Invalid entry}
+\textbf{EF1 (step 4): Invalid entry}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item System rejects the entry, highlights the field at fault and keeps the Expert's input
 \end{enumerate}
@@ -2632,6 +2680,7 @@ Name & Export a Chord Chart \\ \hline
 ID & UC-22 \\ \hline
 Status & \textbf{Planned} --- export (FR-19) is specified for a later release; no code exists yet. \\ \hline
 Actor & Primary: Paid User (Pro); Teachers have the same entitlement \\ \hline
+Relationships & None \\ \hline
 Description & The user downloads the chord chart of a song, with their own chord and rhythm corrections applied, as ChordPro text or JSON, to print it or use it in another application. \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -2653,8 +2702,14 @@ Basic Flow &
     \item The browser downloads the file, named after the song title
 \end{enumerate}
 \\ \hline
+Alternative Flow &
+\textbf{AF1 (step 2): Export the AI result only}
+\begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
+    \item User turns off ``Include my corrections''; the file is built from the AI result alone
+\end{enumerate}
+\\ \hline
 Exception Flow &
-\textbf{EF1: Export not in the user's plan}
+\textbf{EF1 (step 1): Export not in the user's plan}
 \begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
     \item For a Free User or a Student Seat the action is blocked; a Free User sees the Pro upgrade prompt (see also UC-10 EF3)
 \end{enumerate}
@@ -2752,64 +2807,87 @@ The core domain model is drawn in two class diagrams. Figure~\ref{fig:class-diag
 
 \subsubsection{API Design}
 
-The key REST API endpoints are listed below:
+The REST API is versioned under \texttt{/api/v1}. Table~\ref{tab:api_endpoints} lists every endpoint of the current build and the endpoints specified for the planned use cases, each with the use case it serves. All endpoints except registration, login, token refresh and the demo track list require a JWT access token; entitlements (Free or Pro) and the daily quota are checked on the server.
 
-\begin{itemize}
-    \item \texttt{POST /api/v1/analyze/url} --- Accept an external stream URL (YouTube, SoundCloud, or a direct public audio URL); apply the SSRF guard; check the entitlement quota (Free: 5 per day, HTTP~429 when exhausted); enqueue the analysis job; return HTTP~202 with a job ID without waiting for inference.
-    \item \texttt{POST /api/v1/analyze/file} --- Accept an uploaded audio file (MP3, WAV, FLAC, M4A, OGG; at most 100\,MB and 10 minutes, HTTP~413 above); same quota check and asynchronous behavior.
-    \item \texttt{POST /api/v1/analyze/recording} --- Accept a microphone recording captured in the browser in whatever container the browser produced; the server Normalizer converts it before analysis.
-    \item \texttt{WS /api/v1/ws/jobs/\{id\}} --- WebSocket channel that pushes job state changes (queued, processing, done, failed) to the client.
-    \item \texttt{GET /api/v1/analyze/status/\{id\}} --- Polling fallback for job status when the WebSocket is unavailable.
-    \item \texttt{GET /api/v1/users/me/quota} --- Return the tier, remaining daily analyses, and next reset time.
-    \item \texttt{GET /api/v1/charts/\{id\}} --- Retrieve full JSONB chord event timeline and metadata for rendering the Smart Grid.
-    \item \texttt{PATCH /api/v1/charts/\{id\}/events} --- (Paid User) Submit user chord edits; marks modified events with \texttt{is\_user\_edited = true}. Free Users receive HTTP~403; their overrides remain in local browser storage.
-    \item \texttt{GET /api/v1/charts/\{id\}/export?format=chordpro|json} --- (Paid User) Export a chart together with its overrides.
-    \item \texttt{POST /api/v1/charts} --- (Paid User) Save a chart created from a Web MIDI session. The MIDI input and chord detection themselves have no endpoint: they run entirely in the browser.
-    \item \texttt{POST /api/v1/playlists} --- Create a new playlist.
-    \item \texttt{GET /api/v1/playlists} --- List all playlists for the authenticated user.
-    \item \texttt{POST /api/v1/playlists/\{id\}/add} --- Add a song chart to a playlist.
-    \item \texttt{GET /api/v1/dictionary/search?root=C\&quality=maj9} --- Query the chord dictionary for fingering data.
-    \item \texttt{POST /api/v1/recognize} --- Best-effort server fallback for microphone chord inference (Paid User): accepts a short base64 WAV window; returns chord label with confidence. It is not bound by the 200\,ms target of NFR-08, which applies to the on-device path.
-    \item \texttt{POST /api/v1/charts/\{id\}/fork} --- Fork a chart into the personal library (new chart with a link to its source and a version label); \texttt{PUT /api/v1/users/me/custom-chords} --- save a custom chord to the personal palette. The chord-suggestion engine of the Edit Marker and the metronome have no endpoint: both run in the browser.
-    \item \texttt{POST /api/v1/feedback/chord-reports}, \texttt{POST /api/v1/feedback/general}, \texttt{GET /api/v1/feedback/mine} --- Submit a chord error report or general feedback (limited to 20 per user per day, HTTP~429 above) and list the user's own tickets with their status history.
-\end{itemize}
-
-The Education package and the two administrative consoles add the following endpoint groups. Administrative endpoints are mounted under separate prefixes that are authorized for exactly one role each (Table~\ref{tab:duties}).
-
-\begin{itemize}
-    \item \texttt{POST /api/v1/classes}, \texttt{GET /api/v1/classes/\{id\}/roster} --- (Teacher) Create a class and read the roster and seat usage.
-    \item \texttt{POST /api/v1/classes/\{id\}/invitations}, \texttt{POST /api/v1/classes/\{id\}/code}, \texttt{POST /api/v1/classes/\{id\}/roster/import} --- (Teacher) Enroll by e-mail invitation, generate or rotate a Class Code, or import a CSV roster with a row-level report.
-    \item \texttt{POST /api/v1/classes/join} --- (Student) Join with a Class Code or an invitation token.
-    \item \texttt{PUT /api/v1/classes/\{id\}/repertoire}, \texttt{PUT /api/v1/charts/\{id\}/layers/master} --- (Teacher) Publish the repertoire and write the read-only master layer; \texttt{PUT /api/v1/charts/\{id\}/layers/personal} is available to every entitled user for the private layer. Class updates are pushed over \texttt{WS /api/v1/ws/classes/\{id\}}.
-    \item \texttt{POST /api/v1/telemetry/events} --- (Student) Upload a batch of practice events; \texttt{GET /api/v1/classes/\{id\}/telemetry} --- (Teacher) Read the class dashboard data.
-    \item \texttt{/api/v1/admin/business/...} --- (Music PM only) Revenue and usage analytics, versioned subscription policy, discount codes, feedback queue, and retraining flags.
-    \item \texttt{/api/v1/admin/ops/...} --- (IT Administrator only) Datastore and compute monitoring, scaling, rate-limit and token-bucket settings, account suspension, audit log search, and the model registry with deployment and rollback.
-\end{itemize}
+\begin{longtable}{@{}
+    >{\raggedright\arraybackslash}p{0.33\linewidth}
+    >{\raggedright\arraybackslash}p{0.36\linewidth}
+    >{\raggedright\arraybackslash}p{0.10\linewidth}
+    >{\raggedright\arraybackslash}p{0.13\linewidth}@{}}
+    \caption{REST and WebSocket Endpoints}\label{tab:api_endpoints} \\
+    \toprule
+    \textbf{Endpoint} & \textbf{Purpose} & \textbf{UC} & \textbf{Status} \\
+    \midrule
+    \endfirsthead
+    \multicolumn{4}{l}{\footnotesize\itshape (Table~\ref{tab:api_endpoints} continued)}\\
+    \toprule
+    \textbf{Endpoint} & \textbf{Purpose} & \textbf{UC} & \textbf{Status} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endlastfoot
+    \multicolumn{4}{@{}l}{\textit{Identity}} \\
+    \texttt{POST /auth/register} & Create an account with the Free role; returns the user and a token pair (HTTP~201, 409 \texttt{email\_taken}) & UC-00 & Implemented \\
+    \texttt{POST /auth/login} & Sign in; returns a JWT access token (15 min) and a refresh token (14 days) & UC-01 & Implemented \\
+    \texttt{POST /auth/refresh}, \texttt{POST /auth/logout} & Rotate the refresh token; revoke it on logout & UC-01 & Implemented \\
+    \texttt{GET /users/me}, \texttt{GET /users/me/quota} & The signed-in user; tier, remaining daily analyses and reset time & UC-01, UC-02 & Implemented \\
+    \addlinespace
+    \multicolumn{4}{@{}l}{\textit{Song analysis}} \\
+    \texttt{POST /analyze/file} & Upload an audio file (MP3, WAV, FLAC, M4A, OGG; at most 100\,MB and 10 minutes); consumes quota; HTTP~202 with a job ID & UC-02 & Implemented \\
+    \texttt{POST /analyze/url} & Analyse a YouTube, SoundCloud or direct link behind the SSRF guard; HTTP~202 with a job ID & UC-02 & Implemented \\
+    \texttt{GET /demo-tracks}, \texttt{POST /analyze/demo/\{id\}} & List the demo tracks and analyse one without using quota & UC-02 & Implemented \\
+    \texttt{WS /ws/jobs/\{id\}}, \texttt{GET /analyze/status/\{id\}} & Push the job stages to the client; polling fallback & UC-02 & Implemented \\
+    \texttt{POST /analyze/recording} & Analyse a microphone recording in the container the browser produced & UC-02 AF4 & Planned \\
+    \addlinespace
+    \multicolumn{4}{@{}l}{\textit{Charts and practice}} \\
+    \texttt{GET /charts} & The user's library, newest first, keyset pagination and ETag & UC-07 & Implemented \\
+    \texttt{GET /charts/\{id\}} & The chart: AI events and metadata, chord overrides, rhythm edits and \texttt{version} & UC-04 & Implemented \\
+    \texttt{POST /charts/\{id\}/audio-ticket}, \texttt{GET|HEAD /charts/\{id\}/audio} & Short-lived ticket, then the stored WAV with HTTP Range support & UC-04 & Implemented \\
+    \texttt{GET /charts/\{id\}/peaks} & Waveform peaks for the loop overview & UC-04 & Implemented \\
+    \texttt{PATCH /charts/\{id\}/events} & (Pro) Replace the chord override layer under the optimistic lock \texttt{base\_version}; HTTP~409 \texttt{version\_conflict}, 403 for Free users & UC-05 & Implemented \\
+    \texttt{PATCH /charts/\{id\}/rhythm} & (Pro) Replace the rhythm edit layer under the same lock; HTTP~422 for an invalid edit & UC-20 & Implemented \\
+    \texttt{POST /charts/\{id\}/rhythm/redetect} & Detect the rhythm again and schedule section detection; HTTP~503 \texttt{rhythm\_unavailable} & UC-20 & Implemented \\
+    \texttt{POST /charts/\{id\}/fork}, \texttt{PUT /users/me/custom-chords} & Fork a chart; save a custom chord to the personal palette & UC-05 AF3 & Planned \\
+    \texttt{GET /charts/\{id\}/export?format=chordpro|json} & (Pro) Download the chart with the user's corrections & UC-22 & Planned \\
+    \texttt{POST /charts} & (Pro) Save a chart created from a Web MIDI session & UC-03 & Planned \\
+    \texttt{POST /recognize} & (Pro) Best-effort server fallback for microphone chord inference & UC-06 EF1 & Planned \\
+    \texttt{/playlists} (create, list, add a chart) & Personal playlists & UC-07 AF1 & Planned \\
+    \texttt{GET /dictionary/search}, \texttt{/admin/business/dictionary} & Chord dictionary lookup; dictionary drafts and versions & UC-04, UC-21 & Planned \\
+    \texttt{/feedback/chord-reports}, \texttt{/feedback/general}, \texttt{GET /feedback/mine} & Chord error reports and general feedback (20 per day); the user's tickets & UC-19 & Planned \\
+    \addlinespace
+    \multicolumn{4}{@{}l}{\textit{Education package}} \\
+    \texttt{POST /classes}, \texttt{/classes/\{id\}/invitations}, \texttt{/code}, \texttt{/roster}, \texttt{/roster/import} & (Teacher) Create a class; enroll by invitation, Class Code or CSV; read the roster & UC-08 & Planned \\
+    \texttt{PUT /classes/\{id\}/repertoire}, \texttt{PUT /charts/\{id\}/layers/master}, \texttt{WS /ws/classes/\{id\}} & (Teacher) Publish the repertoire and the read-only master layer; push class updates & UC-09 & Planned \\
+    \texttt{POST /classes/join}, \texttt{PUT /charts/\{id\}/layers/personal}, \texttt{POST /telemetry/events} & (Student) Join a class; write the personal layer; upload practice events & UC-10 & Planned \\
+    \texttt{GET /classes/\{id\}/telemetry} & (Teacher) Class dashboard data & UC-11 & Planned \\
+    \addlinespace
+    \multicolumn{4}{@{}l}{\textit{Administration (one role per prefix, Table~\ref{tab:duties})}} \\
+    \texttt{/admin/business/...} & (Music PM) Revenue and usage, subscription policy, feedback queue, retraining flags & UC-12--14 & Planned \\
+    \texttt{/admin/ops/...} & (IT Administrator) Monitoring and scaling, rate limits, account suspension, audit log, model registry & UC-15--17 & Planned \\
+    \texttt{GET /healthz} & Liveness probe & --- & Implemented \\
+\end{longtable}
 
 \subsubsection{UI/UX Design}
 
-The user interface is organized around the \textbf{Practice Workspace}, which contains:
+The web application has five screens: \textbf{Login} and \textbf{Register}, the \textbf{Workspace} (adding a song), the \textbf{Library}, and the \textbf{Practice Workspace}. Items marked (planned) are specified for the planned use cases and are not in the current build.
 \begin{itemize}
-    \item \textbf{Smart Grid View:} A scrollable grid where each cell represents one bar. The currently playing bar is highlighted in real time. The key and tempo are shown in the header. Roman numerals and scale names appear below each chord name.
-    \item \textbf{Audio Player Bar:} Standard transport controls (play, pause, seek) plus speed toggle buttons (0.5$\times$, 0.75$\times$, 1$\times$) and a metronome toggle.
-    \item \textbf{Chord Dictionary Panel:} Opens as a side drawer when the user clicks a chord cell. Displays guitar fretboard fingering diagrams, piano keyboard diagrams, and a play button that triggers the Soundfont synthesizer.
-    \item \textbf{Edit Marker Modal:} Opens on click, long-press, or right-click of a chord cell and guides the user through four steps: (1) a list of equivalent names with Roman numerals and an Exact or Partial badge; (2) a choice between ``Override here'' and ``Save as new chart''; (3) the Chord Dictionary Picker with Root, Quality, Tension, Alteration, and Slash Bass controls; (4) the Custom Chord Creator on a virtual fretboard or keyboard. Changes update the Smart Grid and Harmonic Engine annotations instantly. For Free Users the change stays in local browser storage; for Paid Users and Students it is also synchronized to the cloud.
-    \item \textbf{Metronome Panel:} A standalone page and a dockable panel with a Start button, BPM control (30--280) and Tap Tempo button, time-signature selector, accent and subdivision selectors, Count-in selector (1 or 2 bars), a volume slider, and a Song Sync switch that shows the detected BPM and time signature with their confidence.
-    \item \textbf{Feedback Widget and ``My Feedback'' page:} A ``Report wrong chord'' action on every chord cell and timestamp, a general feedback form with screenshot attachment, and a list of the user's tickets with status badges.
-    \item \textbf{MIDI Practice Tab (Paid User):} A device selector and connection status indicator, the detected chord shown on the Smart Grid, the list of currently held notes on a piano keyboard diagram, and a ``Save session'' action. Free Users see the tab with an upgrade prompt.
-    \item \textbf{Quota and Tier Indicator:} A header badge shows remaining daily analyses for Free Users, and locked features display a Pro upgrade prompt rather than failing silently.
-    \item \textbf{Source Selector:} The import dialog offers three tabs --- Upload, Record (with microphone permission request, level meter, and playback preview), and Link.
-    \item \textbf{Teacher Console and Student Workspace:} The Teacher sees the class roster, enrollment tools, repertoire editor, master chart author mode, and the Progress dashboard. The Student sees the assigned repertoire with the read-only master layer overlaid on a personal layer.
-    \item \textbf{Business Dashboard (Music PM) and Operations Console (IT Administrator):} Two separate applications with separate navigation and permissions; neither shows the other's functions.
-    \item \textbf{Basic/Precise Toggle:} A switch in the top toolbar. In Basic mode, extended chord suffixes are stripped client-side (G9sus4 $\to$ G) for readability. Switching is instant with no API call.
+    \item \textbf{Workspace and Source Selector (UC-02):} tabs for Upload (drop zone with type and size check) and Link; the Record tab is shown disabled (planned). Below them, the demo tracks, the job stepper that follows the analysis over WebSocket, and a quota banner when the Free quota is used up.
+    \item \textbf{Header and Quota Badge:} the tier and the analyses left today for Free users; locked features open a Pro upgrade prompt instead of failing silently.
+    \item \textbf{Library (UC-07):} chart cards, newest first, with title, artist, source, duration, tempo, key and a ``customised'' badge.
+    \item \textbf{Control Bar of the Practice Workspace (UC-04, UC-18, UC-20):} one row of icon buttons around a central display (song, key, bar $n$ of $N$, meter, time and beat lights). It holds play and pause, the loop switch, the speed choice (0.5$\times$, 0.75$\times$, 1$\times$, Pro), the metronome with its settings in a popover (BPM and Tap, meter, subdivision, Song Sync, one-bar Count-in, volume, calibration), the Basic/Precise chord display switch, and the harmony switch that shows Roman numerals and scales. A Piano button opens a panel that is still empty (planned).
+    \item \textbf{Loop Overview and Waveform:} a whole-song strip under the control bar; dragging creates the A--B bracket, which snaps to bar lines.
+    \item \textbf{Smart Grid:} one cell per bar, the current bar highlighted, chords spelled in the song key, with Roman numeral and scale below when the harmony switch is on. Meter, section labels and the rhythm notice (``4/4 or 12/8?'', ``Detecting the song sections\ldots'') appear on and above the grid.
+    \item \textbf{Bar Menu and Edit Chord Dialog (UC-05, UC-20):} the bar menu offers ``Edit chord'' and the rhythm and section corrections. The dialog lists the equivalent names with an Exact or Partial badge, the root, quality, extension and bass pickers, a field for typing a symbol, and ``Reset to AI''. The ``Save as new chart'' choice and the Custom Chord Creator are planned.
+    \item \textbf{Chord Dictionary (planned, UC-04, UC-21):} the navigation already has a Dictionary page, which shows an empty state; fingering diagrams and the Soundfont preview are planned.
+    \item \textbf{Planned screens:} the Feedback widget and ``My Feedback'' page (UC-19), the MIDI Practice tab (UC-03), the microphone practice tab (UC-06), the Teacher Console and Student Workspace (UC-08 to UC-11), and the Business Dashboard (Music PM) and Operations Console (IT Administrator) as two separate applications with separate navigation and permissions (UC-12 to UC-17).
 \end{itemize}
 
 \subsubsection{Third-Party Policies and Data Handling}
 
 \begin{itemize}
-    \item \textbf{External stream download:} Audio from YouTube, SoundCloud, or a direct public URL is resolved with yt-dlp for personal, non-commercial music analysis, subject to the terms of the originating platform. The downloaded audio is processed server-side, deleted after processing, and not redistributed. The fetcher accepts only HTTP and HTTPS and rejects private, loopback, and link-local addresses.
+    \item \textbf{External stream download:} Audio from YouTube, SoundCloud, or a direct public URL is resolved with yt-dlp for personal, non-commercial music analysis, subject to the terms of the originating platform. The downloaded audio is processed server-side and never redistributed: audio from YouTube or SoundCloud is deleted after the analysis and played back through the platform's embedded player, while audio from a direct link or an uploaded file is kept under its content hash only so that its owner can play it in the Practice Workspace. The fetcher accepts only HTTP and HTTPS and rejects private, loopback, and link-local addresses.
     \item \textbf{Student and class data:} Practice telemetry contains only counts, durations, and correctness flags, is visible only to the Teacher of the class and the Student concerned, and is retained for at most 12 months. Guardian consent is recorded for minors where regulation requires it.
-    \item \textbf{User audio data:} Microphone audio captured during Real-Time Practice Mode is processed in-memory for chord inference. A short 2-second audio clip is optionally stored in MongoDB with a 30-day TTL for model improvement, subject to user consent.
+    \item \textbf{User audio data (planned, UC-06):} Microphone audio captured during Real-Time Practice Mode is processed in-memory for chord inference. A short 2-second audio clip is optionally stored in MongoDB with a 30-day TTL for model improvement, subject to user consent.
     \item \textbf{MIDI data:} Web MIDI messages are processed only in the browser and are never streamed to the server. Only a chart that the Paid User explicitly saves is uploaded (as chord events, not raw MIDI). The MIDI permission is requested without system-exclusive access.
     \item \textbf{Authentication:} JWT tokens with configurable expiry are used. Passwords are hashed with bcrypt before storage.
 \end{itemize}
