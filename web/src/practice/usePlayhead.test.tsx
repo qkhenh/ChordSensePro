@@ -234,7 +234,7 @@ describe('cleaning up', () => {
     expect(document.querySelector<HTMLElement>('[data-bar="1"] [data-playhead]')!.hidden).toBe(false)
   })
 
-  it('current row scrolls into view only when the row changes', () => {
+  it('brings the current row to the top (under the sticky header) when the row changes, so the next rows are in view', () => {
     const scroll = vi.fn()
     Element.prototype.scrollIntoView = scroll
     const frames = fakeFrames()
@@ -242,7 +242,7 @@ describe('cleaning up', () => {
     render(<Harness transport={transport} frames={frames} />)
     frames.step()
     expect(scroll).toHaveBeenCalledTimes(1)
-    expect(scroll).toHaveBeenLastCalledWith({ block: 'nearest' })
+    expect(scroll).toHaveBeenLastCalledWith({ block: 'start' })
     transport.position.ms = 3500 // bar 1, same row
     frames.step()
     transport.position.ms = 7500 // bar 3, same row

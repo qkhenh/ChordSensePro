@@ -69,10 +69,12 @@ export function usePlayhead(
         line = cell?.querySelector<HTMLElement>('[data-playhead]') ?? null
         if (line) line.hidden = false
         lineLeft = ''
-        // keep the row being played on screen, but only scroll when the row changes
+        // When the row changes, bring the row being played to the top of the view (just under the
+        // sticky header: the page's scroll padding is the header's height), so the rows that come
+        // next are on screen. Only on a row change, never per frame.
         const nextRow = cell?.closest<HTMLElement>('[data-row]') ?? null
         const rowKey = nextRow?.dataset.row ?? null
-        if (nextRow && rowKey !== shownRow.current) nextRow.scrollIntoView?.({ block: 'nearest' })
+        if (nextRow && rowKey !== shownRow.current) nextRow.scrollIntoView?.({ block: 'start' })
         if (rowKey !== null) shownRow.current = rowKey
         shown = index
       }
