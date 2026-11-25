@@ -40,6 +40,7 @@ const peaks: WaveformPeaks = { rate_hz: 100, peaks: Array.from({ length: 3000 },
 
 interface Drawn {
   texts: string[]
+  placed: { text: string; x: number; y: number }[]
   rects: string[] // fill colours of every fillRect
 }
 
@@ -48,7 +49,11 @@ function fakeContext(drawn: Drawn) {
   const state: Record<string, unknown> = { fillStyle: '', strokeStyle: '', font: '' }
   return new Proxy(state, {
     get(target, prop: string) {
-      if (prop === 'fillText') return (text: string) => drawn.texts.push(text)
+      if (prop === 'fillText')
+        return (text: string, x: number, y: number) => {
+          drawn.texts.push(text)
+          drawn.placed.push({ text, x, y })
+        }
       if (prop === 'fillRect') return () => drawn.rects.push(String(target.fillStyle))
       if (prop === 'measureText') return (text: string) => ({ width: text.length * 8 })
       if (prop in target) return target[prop]
@@ -97,7 +102,7 @@ const transport = {
 let drawn: Drawn
 let commits = 0
 
-function show(props: { peaks?: WaveformPeaks | null; onSeek?: (ms: number) => void } = {}) {
+function show(props: { peaks?: WaveformPeaks | null; onSeek?: (ms: number) => void; events?: ChordEvent[] } = {}) {
   const loop = frames()
   const onSeek = props.onSeek ?? vi.fn()
   const view = render(
@@ -105,8 +110,8 @@ function show(props: { peaks?: WaveformPeaks | null; onSeek?: (ms: number) => vo
       <Profiler id="strip" onRender={() => (commits += 1)}>
         <WaveStrip
           transport={transport as unknown as Transport}
-          grid={grid}
-          effectiveEvents={events}
+          grid={props.events ? gridFor(meta, props.events) : grid}
+          effectiveEvents={props.events ?? events}
           mode="precise"
           style="pop"
           keyRef={meta.key}
@@ -122,7 +127,7 @@ function show(props: { peaks?: WaveformPeaks | null; onSeek?: (ms: number) => vo
 }
 
 beforeEach(() => {
-  drawn = { texts: [], rects: [] }
+  drawn = { texts: [], rects: [], placed: [] }
   commits = 0
   transport.state = 'playing'
   transport.pos = 2000
@@ -136,6 +141,7 @@ afterEach(() => vi.restoreAllMocks())
 
 const lastFrame = () => {
   drawn.texts.length = 0
+  drawn.placed.length = 0
   drawn.rects.length = 0
 }
 
@@ -154,6 +160,31 @@ describe('WaveStrip', () => {
     expect(drawn.texts).not.toContain('G')
     expect(drawn.texts).toEqual(expect.arrayContaining(['0:01', '0:02', '0:03', '0:04']))
     expect(drawn.rects).toContain(WAVE_COLOR)
+  })
+
+  it('never draws two chord names on top of each other, even when the chords are very short', () => {
+    // at 720 px per 6 s a one-letter name (20 px in this fake) covers 167 ms: chords 100 ms apart collide
+    const close = [
+      chord('a', 1000, 1100, 'C'),
+      chord('b', 1100, 1200, 'F'),
+      chord('c', 1200, 1300, 'G'),
+      chord('d', 1300, 2500, 'D'),
+    ]
+    const { loop } = show({ events: close })
+    lastFrame()
+    loop.step()
+    const names = drawn.placed.filter((p) => !/^\d+:\d\d$/.test(p.text)) // leave out the ruler
+    expect(names).toHaveLength(4) // every chord keeps its name
+    const width = (text: string) => text.length * 8 + 12
+    for (let i = 0; i < names.length; i++) {
+      for (let j = i + 1; j < names.length; j++) {
+        const a = names[i]
+        const b = names[j]
+        const sameRow = a.y === b.y
+        const apart = a.x + width(a.text) <= b.x || b.x + width(b.text) <= a.x
+        expect(sameRow && !apart).toBe(false)
+      }
+    }
   })
 
   it('follows the song as it plays', () => {

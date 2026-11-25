@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useMemo, useRef, type PointerEvent, type Ref } from 'react'
 import type { ChordEvent } from '../api/types'
 import { formatChord, type ChordMode, type ChordStyle } from '../format/chord'
+import { barSlots } from '../grid/barLayout'
 import type { Bar, BarChord, Grid } from '../grid/grid'
 import { describeHarmony, type HarmonyInfo } from '../harmony/describe'
 import type { KeyRef } from '../harmony/pitch'
@@ -119,6 +120,10 @@ function ChordName({ name, harmony }: { name: string; harmony: HarmonyInfo | nul
 const BarCell = memo(function BarCell(props: CellProps) {
   const { bar, repeat, inLoop, label, onActivate, showHarmony } = props
   const { names, harmony } = cellText(props)
+  const slots = bar.free || repeat ? [] : barSlots(bar)
+  const named = slots.filter((s) => s.kind === 'chord').length
+  // more names in a bar: smaller type, so they still fit side by side
+  const size = named <= 2 ? 'text-lg' : named === 3 ? 'text-base' : 'text-sm'
   const common = {
     type: 'button' as const,
     'data-bar': bar.index,
@@ -162,19 +167,29 @@ const BarCell = memo(function BarCell(props: CellProps) {
           %
         </span>
       ) : (
-        bar.chords.map((chord, i) => (
-          <span
-            key={chord.event.event_id}
-            data-testid="chord"
-            aria-hidden="true"
-            data-carried={chord.startsHere ? undefined : 'true'}
-            title={harmony[i]?.notes}
-            style={{ left: `${at(bar, chord.fromMs)}%` }}
-            className="absolute top-4 flex flex-col pl-1.5 font-display text-lg leading-tight font-semibold whitespace-nowrap data-[carried=true]:opacity-50"
-          >
-            <ChordName name={names[i]} harmony={harmony[i]} />
-          </span>
-        ))
+        // A row shared out by duration: a name starts where its chord starts while there is room,
+        // and a long name pushes the next one along instead of being drawn over it.
+        <span aria-hidden="true" className="absolute inset-x-0 top-4 flex">
+          {slots.map((slot, s) => {
+            if (slot.kind === 'gap') {
+              // eslint-disable-next-line react/no-array-index-key
+              return <span key={`gap-${s}`} style={{ flexGrow: slot.grow, flexBasis: 0 }} />
+            }
+            const i = bar.chords.indexOf(slot.chord)
+            return (
+              <span
+                key={slot.chord.event.event_id}
+                data-testid="chord"
+                data-carried={slot.chord.startsHere ? undefined : 'true'}
+                title={harmony[i]?.notes}
+                style={{ flexGrow: slot.grow, flexBasis: 0 }}
+                className={`flex min-w-max flex-col pl-1.5 font-display ${size} leading-tight font-semibold whitespace-nowrap data-[carried=true]:opacity-50`}
+              >
+                <ChordName name={names[i]} harmony={harmony[i]} />
+              </span>
+            )
+          })}
+        </span>
       )}
       <span data-playhead aria-hidden="true" hidden className="absolute top-0 bottom-0 w-0.5 bg-brand-cyan-light" />
     </button>

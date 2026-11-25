@@ -166,11 +166,25 @@ describe('lead sheet', () => {
   }
   const cells = () => screen.getAllByRole('button')
 
-  it('chord sits at its beat position', () => {
+  it('gives each chord a share of the bar as long as it lasts, never narrower than its name', () => {
     show() // bar 2 (2000-4000 ms): G9sus4 on beat 1, G on beat 3
     const [first, second] = within(cells()[1]).getAllByTestId('chord')
-    expect(first.style.left).toBe('0%')
-    expect(second.style.left).toBe('50%')
+    expect(first.style.flexGrow).toBe('0.5')
+    expect(second.style.flexGrow).toBe('0.5')
+    // laid out in a row, a long name pushes the next one along instead of being drawn over it
+    expect(first.parentElement).toHaveClass('flex')
+    expect(first).toHaveClass('min-w-max')
+    expect(second).toHaveClass('min-w-max')
+  })
+
+  it('does not print again a chord that spills into the next bar for less than a beat', () => {
+    // the D of bar 1 ends 300 ms into bar 2, where Bm starts: its name would cover Bm's
+    const grid = gridFor(detected(8000, [[0, 4], [2000, 4], [4000, 4], [6000, 4]]), [
+      chord('d', 0, 2300, 'D', 'major'),
+      chord('bm', 2300, 4000, 'Bm', 'minor'),
+    ])
+    show({ grid })
+    expect(within(cells()[1]).getAllByTestId('chord').map((c) => c.textContent)).toEqual(['Bm'])
   })
 
   it('draws a faint line on every pulse after the first', () => {

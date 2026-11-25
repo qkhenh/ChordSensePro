@@ -8,6 +8,7 @@ import { useI18n } from '../i18n/context'
 import type { Transport } from '../transport/types'
 import { useTheme } from '../theme/context'
 import { useWaveDrag } from './useWaveDrag'
+import { layoutLabels, type PlacedLabel } from './labelLayout'
 import { DARK_WAVE_COLORS, readWaveColors, type WaveColors } from './waveColors'
 
 export const WINDOW_MS = 6000
@@ -18,6 +19,12 @@ const RULER = 18
 const BAR_STEP_PX = 3
 const SEEK_MS = 1000
 const SEEK_FAR_MS = 5000
+const LABEL_FONT = '600 20px system-ui, sans-serif'
+const LABEL_PAD = 12 // 6 px each side of the name
+const LABEL_HEIGHT = 28
+const LABEL_ROWS = 2 // a chord name that would cover the previous one goes on the second row
+const LABEL_ROW_STEP = 31
+const LABEL_GAP_PX = 4
 
 export const WAVE_COLOR = DARK_WAVE_COLORS.wave
 
@@ -41,6 +48,19 @@ interface Scene {
   peaks: WaveformPeaks | null
   label: (event: ChordEvent) => string
   colors: WaveColors
+  /** Where each event's name is drawn (same order as `events`); laid out for one width. */
+  labels: PlacedLabel[]
+}
+
+/** Lays out every chord name of the song for this width, so that no two names overlap. */
+function placeLabels(ctx: CanvasRenderingContext2D, width: number, scene: Scene): PlacedLabel[] {
+  const pxPerMs = width / WINDOW_MS
+  ctx.font = LABEL_FONT
+  const items = scene.events.map((event) => ({
+    startMs: event.start_ms,
+    widthMs: (ctx.measureText(scene.label(event)).width + LABEL_PAD) / pxPerMs,
+  }))
+  return layoutLabels(items, LABEL_ROWS, LABEL_GAP_PX / pxPerMs)
 }
 
 function draw(ctx: CanvasRenderingContext2D, width: number, centerMs: number, scene: Scene): void {
@@ -90,26 +110,33 @@ function draw(ctx: CanvasRenderingContext2D, width: number, centerMs: number, sc
     ctx.fillText(minutesAndSeconds(s * 1000), at + 3, 11)
   }
 
-  // large chord labels where each chord starts
-  ctx.font = '600 20px system-ui, sans-serif'
+  // large chord names where each chord starts, on two rows so that none covers another
+  ctx.font = LABEL_FONT
   const events = scene.events
   let lo = 0
   let hi = events.length
   while (lo < hi) {
     const mid = (lo + hi) >> 1
-    if (events[mid].start_ms < startMs - 200) lo = mid + 1
+    if (events[mid].start_ms < startMs - WINDOW_MS) lo = mid + 1 // a name may sit later than its chord
     else hi = mid
   }
   for (let e = lo; e < events.length; e++) {
     const event = events[e]
     if (event.start_ms > endMs) break
+    const placed = scene.labels[e] ?? { row: 0, startMs: event.start_ms }
     const text = scene.label(event)
-    const at = x(event.start_ms)
-    const w = ctx.measureText(text).width + 12
+    const at = x(placed.startMs)
+    const w = ctx.measureText(text).width + LABEL_PAD
+    if (at + w < 0 || at > width) continue
+    const top = RULER + 4 + placed.row * LABEL_ROW_STEP
+    if (placed.startMs !== event.start_ms) {
+      ctx.fillStyle = c.labelBg // the name had to move: a tick still marks where the chord starts
+      ctx.fillRect(x(event.start_ms), top, 2, LABEL_HEIGHT)
+    }
     ctx.fillStyle = c.labelBg
-    ctx.fillRect(at, RULER + 4, w, 28)
+    ctx.fillRect(at, top, w, LABEL_HEIGHT)
     ctx.fillStyle = c.labelText
-    ctx.fillText(text, at + 6, RULER + 25)
+    ctx.fillText(text, at + 6, top + 21)
   }
 
   // the playhead stays in the middle; the music moves under it
@@ -130,8 +157,10 @@ export function WaveStrip({ transport, grid, effectiveEvents, mode, style, keyRe
   const { theme } = useTheme()
   const canvas = useRef<HTMLCanvasElement>(null)
   const box = useRef<HTMLDivElement>(null)
-  const scene = useRef<Scene>({ grid, events: effectiveEvents, peaks, label: () => '', colors: DARK_WAVE_COLORS })
+  const scene = useRef<Scene>({ grid, events: effectiveEvents, peaks, label: () => '', colors: DARK_WAVE_COLORS, labels: [] })
   const colors = useRef<WaveColors>(DARK_WAVE_COLORS)
+  /** The width the names of `scene` were laid out for; null: lay them out again. */
+  const labelsFor = useRef<number | null>(null)
   const dirty = useRef(true)
   // Measured by a ResizeObserver, never read in the frame loop: reading clientWidth there forces a
   // layout of the whole page on every frame after the grid changes (400 bars: hundreds of ms).
@@ -172,7 +201,9 @@ export function WaveStrip({ transport, grid, effectiveEvents, mode, style, keyRe
       peaks,
       label: (event) => formatChord(event, mode, style, keyRef),
       colors: colors.current,
+      labels: [], // laid out again in the next frame, where the canvas can measure the names
     }
+    labelsFor.current = null
     dragAt.current = draggingAt
     dirty.current = true
   })
@@ -201,6 +232,10 @@ export function WaveStrip({ transport, grid, effectiveEvents, mode, style, keyRe
       shownMs = at
       shownWidth = width
       dirty.current = false
+      if (labelsFor.current !== width) {
+        labelsFor.current = width
+        scene.current = { ...scene.current, labels: placeLabels(ctx, width, scene.current) }
+      }
       if (staleColors.current && box.current) {
         staleColors.current = false
         colors.current = readWaveColors(box.current)
