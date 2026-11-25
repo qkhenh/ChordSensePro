@@ -56,6 +56,7 @@
 \newenvironment{Description}{\list{}{\let\makelabel\descriptionlabel\setlength{\rightmargin}{\leftmargin}\setlength{\labelwidth}{0pt}}}{\endlist}
 \hypersetup{urlcolor=blue,linkcolor=black,citecolor=black,colorlinks=true}
 \usetikzlibrary{arrows,snakes,backgrounds,shapes.geometric,positioning}
+\usetikzlibrary{arrows.meta,fit,calc}
 \definecolor{mathblue}{RGB}{0,114,188}
 \AtBeginDocument{\renewcommand{\listfigurename}{List of Figures}}
 \AtBeginDocument{\renewcommand{\listtablename}{List of Tables}}
@@ -184,7 +185,7 @@ These gaps motivated the development of \textbf{ChordSense Pro}: a unified AI-po
 The main objectives of ChordSense Pro are:
 \begin{enumerate}
     \item Build an end-to-end AI pipeline that accepts a song (from an uploaded audio file, a live microphone recording, or an external stream such as a YouTube or SoundCloud link), runs source separation, beat tracking, and chord recognition, and returns a complete chord event timeline.
-    \item Fine-tune the \textbf{MERT-v1-330M} model using a \textbf{Cascaded 3-Head LoRA} architecture to improve recognition accuracy on extended chords (7th, 9th, 11th, 13th), especially on Vietnamese piano audio.
+    \item Fine-tune the \textbf{MERT-v1-330M} model using a \textbf{Bass-First Full-Song Context and 145-State CRF} architecture (Model v5.1) with LoRA to improve accuracy on extended chords (7th, 9th, 11th, 13th) and slash chords.
     \item Implement a \textbf{Client-Side Harmonic Engine} in the browser that automatically maps each detected chord to its Roman numeral function and recommends a compatible improvisation scale --- with zero server round-trip.
     \item Develop a synchronized \textbf{Interactive Practice Workspace} with a Smart Grid (beat-aligned chord display), A/B Loop, metronome, speed shift, and Chord Dictionary.
     \item Allow users to override AI-detected chords (Edit Marker) and save personalized playlists to the cloud.
@@ -195,8 +196,8 @@ The main objectives of ChordSense Pro are:
 The project covers the following areas:
 \begin{itemize}
     \item \textbf{AI Model Scope:} The primary instrument is \textbf{piano}. Piano has a well-defined acoustic model and abundant training data. Guitar is considered an optional extension if time permits.
-    \item \textbf{Chord Vocabulary:} Basic triads (major, minor, diminished, augmented), dominant and major 7th chords, and extended chords up to the 13th (9th, 11th, 13th, suspended, altered).
-    \item \textbf{Data Sources:} Academic datasets with open licenses (McGill Billboard, JAAH, ChoCo, RWC, Kaggle), plus a custom Vietnamese Piano Extended Chord Dataset recorded by the authors.
+    \item \textbf{Chord Vocabulary:} 12 roots (plus a silence class \texttt{N}), six chord qualities (major, minor, dominant, diminished, sus2, sus4), fifteen extension classes (7th, major 7th, 9th, 11th, 13th, add9, and altered tones such as $\flat$9, $\sharp$9, $\sharp$11, $\flat$13, $\flat$5, $\sharp$5), and 13 bass classes (12 slash bass notes plus ``none'' for root-position chords). An augmented chord is written as major with a raised fifth. Only 41 of the 90 quality--extension pairs are musically valid and are used.
+    \item \textbf{Data Sources:} Public chord-annotation datasets: Hooktheory (the main source), JAAH, ChoCo, GuitarSet and SWD, plus a small custom Vietnamese piano set recorded by the authors (6,222 recordings and 216,216 labelled chord events in total). McGill Billboard and RWC are not used because they need registration or a paid licence.
     \item \textbf{Platform:} A web application (React.js front end + Python FastAPI back end) containerized with Docker Compose.
     \item \textbf{Out of scope:} Real-time instrument tuning, score generation from scratch (sheet music export is a future feature), and mobile native applications.
 \end{itemize}
@@ -217,8 +218,8 @@ ChordSense Pro directly solves the fragmented workflow that musicians face today
 
 From a research perspective, the project makes the following contributions to the field of Music Information Retrieval (MIR):
 \begin{itemize}
-    \item \textbf{VN Piano Extended Chord Dataset:} A labeled dataset of Vietnamese piano recordings covering extended chord types (7th through 13th). This is the first dataset of its kind focused on Vietnamese harmonic characteristics, and it will be published for the research community.
-    \item \textbf{Cascaded 3-Head LoRA for ACR:} A parameter-efficient fine-tuning strategy for MERT that decomposes chord prediction into three sequential heads (Root $\to$ Quality $\to$ Extension), where each head is conditioned on the output of the previous one. This directly addresses the spectral overlap problem in extended chord recognition.
+    \item \textbf{Chroma-Aligned Multi-Source Chord Dataset (v3):} A clean training dataset of 6,222 songs and 216,216 chord events (including 13.69\% slash-chord inversions), aligned with audio using chroma cross-correlation.
+    \item \textbf{Bass-First Full-Song LoRA Architecture (Model v5.1):} A parameter-efficient fine-tuning design for MERT that combines a 5-octave Constant-Q Transform (CQT) bass detector, a 4-layer Bi-Conformer for full-song context, a sustain filter to ignore fast melody notes, and a 145-state Conditional Random Field (CRF) over 12 jazz guide-tone skeletons.
     \item \textbf{Client-Side Harmonic Engine:} A novel architecture choice that moves music theory computation entirely to the browser, eliminating network latency for harmonic analysis while keeping the AI inference server-side.
 \end{itemize}
 
@@ -266,17 +267,17 @@ ChordSense Pro uses a Python-centric ecosystem for data engineering and AI, comb
 
     Audio Ingestion & yt-dlp, ffmpeg/ffprobe, Web Audio API / MediaRecorder & Multi-source intake: resolve external streams (YouTube, SoundCloud, direct audio URLs) with yt-dlp; record from the microphone in the browser; validate and transcode uploads and recordings to the canonical waveform. \\
     \addlinespace
-    Audio Processing & Demucs (Meta AI) & Source separation --- isolates the harmonic instrument stem. \\
+    Audio Processing & Demucs (\texttt{htdemucs\_ft}) & Source separation --- keeps the harmonic stems (\texttt{other + bass}) and removes vocals and drums, with automatic bypass for clean solo piano or guitar. \\
     \addlinespace
-    Beat Tracking & madmom & Detects musical tempo, beat times, and time signature. \\
+    Beat Tracking & Librosa / madmom & Detects musical tempo, beat times, and time signature. \\
     \addlinespace
-    Feature Extraction & Librosa & Chroma CQT, Mel-spectrogram, HPSS features. \\
+    Feature Extraction & Librosa + PyTorch CQT & Chroma CQT, HPSS features, and a 5-octave Constant-Q filterbank (\texttt{C1..B5}). \\
     \addlinespace
-    AI Framework & PyTorch + HuggingFace & Deep learning backbone and model serving. \\
+    AI Framework & PyTorch + HuggingFace + ONNX Runtime & Deep learning training and two-stage ONNX GPU/CPU model serving. \\
     \addlinespace
     Pre-trained Model & MERT-v1-330M & Acoustic foundation model pre-trained on 160,000 hours of music. \\
     \addlinespace
-    Fine-Tuning & PEFT (LoRA) & Parameter-efficient adaptation of MERT for chord recognition. \\
+    Fine-Tuning & PEFT (LoRA, $r=32$) & Parameter-efficient adaptation of MERT for frame-level chord recognition. \\
     \addlinespace
     Data Pipeline & Apache Airflow 2.8 & Orchestrates scheduled and event-triggered ETL DAGs. \\
     \addlinespace
@@ -466,7 +467,7 @@ ChordSense Pro follows a \textbf{Three-Tier Web Architecture} with two specializ
     \item \textbf{Presentation Layer:} A React~19 SPA (Vite-based) providing the Smart Grid chord display, synchronized audio player, A/B Loop controls, Chord Dictionary, Edit Marker, Web MIDI connection, microphone recording, and the Teacher and Student views.
     \item \textbf{Client-Side Harmonic Engine:} A framework-independent JavaScript module running entirely in the browser. It maps each chord to its Roman numeral function, recommends improvisation scales, and infers chords from Web MIDI \texttt{noteOn}/\texttt{noteOff} events with no network latency.
     \item \textbf{Application Layer (Modular Monolith Gateway):} A Python FastAPI backend providing asynchronous REST endpoints (JWT authentication, tier and class entitlements, chart management, playlists, dictionary queries) and WebSocket notifications, organized into the bounded contexts of Table~\ref{tab:gateway_contexts}.
-    \item \textbf{Data Engineering Layer:} Apache Airflow 2.8 orchestrating the ETL DAGs: raw audio ingestion, audio processing, and analytics rollup.
+    \item \textbf{Data Engineering Layer:} Apache Airflow 2.8 orchestrating two ETL DAGs: raw audio ingestion and audio processing.
     \item \textbf{AI Processing Service:} Separately deployed workers integrating Demucs (stem separation), madmom (beat tracking), Librosa (feature extraction), and MERT-v1-330M with Cascaded 3-Head LoRA for chord inference.
     \item \textbf{Data \& Storage Layer:} PostgreSQL 16 for relational data and JSONB chord timelines; MongoDB 7.0 for audio staging; Redis 7.2 for the job queue broker, sessions, and caching.
 \end{itemize}
@@ -523,7 +524,7 @@ The data engineering pipeline and the gateway modules are organized using \textb
 
 \subsubsection{Chain of Responsibility Pattern}
 
-The audio processing pipeline uses the \textbf{Chain of Responsibility} pattern. Seven processing handlers are wired into a chain. Each handler reads from and writes to a shared \texttt{ProcessedAudio} data object, then passes it to the next handler. Adding or removing a processing step only requires inserting or removing a handler, without touching any other part of the pipeline.
+The audio processing pipeline uses the \textbf{Chain of Responsibility} pattern. Five processing handlers (\texttt{AlignmentCheck}, \texttt{Separate}, \texttt{Annotation}, \texttt{Label}, and \texttt{SampleWriter}) are wired into a chain. Each handler reads from and writes to a shared \texttt{ProcessedAudio} data object, then passes it to the next handler. Adding or removing a processing step only requires inserting or removing a handler, without touching any other part of the pipeline.
 
 \subsubsection{Ports and Adapters (Hexagonal Architecture)}
 
@@ -1028,12 +1029,12 @@ The core research challenge is building a model that reliably recognizes extende
 \subsubsection{Challenges and Difficulties}
 
 \begin{itemize}
-    \item \textbf{Spectral ambiguity of extended chords:} Am7 and C6 are acoustically identical --- only the harmonic context identifies which is correct. The Cascaded 3-Head architecture addresses this by conditioning the Extension head on the predicted Root and Quality.
-    \item \textbf{Class imbalance in training data:} Basic triads outnumber 9th and 11th chords by more than 100:1 in standard datasets. Focal Loss and pitch-shift augmentation are used to balance training.
-    \item \textbf{Multi-instrument polyphony:} Demucs source separation is used to isolate the harmonic stem before inference, removing drum and vocal interference.
+    \item \textbf{Spectral ambiguity of chords:} Csus2 (C--D--G) and Gsus4 (G--C--D) contain the same pitch classes --- only the bass note, the root, and the surrounding song key tell which is correct. Model v5.1 addresses this by detecting the physical bass note first, rotating features relative to each candidate root, and decoding over the full song with a 145-state CRF.
+    \item \textbf{Class imbalance in training data:} In the final dataset (216,216 chord events), the ``no extension'' class has 144,053 examples, while the rarest extension classes ($\sharp$11, $\flat$13, alt) have only 114--393 examples each. Smoothed class weights and Focal Loss are used to balance training.
+    \item \textbf{Multi-instrument polyphony:} Demucs (\texttt{htdemucs\_ft}) is used to keep only the harmonic and bass tracks (\texttt{other + bass}) before inference, removing drum and vocal interference. For solo piano or guitar recordings, an automatic detector bypasses Demucs to save time.
     \item \textbf{Real-time inference latency:} The full MERT-v1-330M model is far too large for interactive use: a single server-side inference pass cannot meet an interactive budget once network round-trip and audio windowing are included. The microphone-based Real-Time Practice Mode therefore targets a $<$200\,ms feedback latency only \emph{conditionally}, using a distilled, int8-quantized ONNX model executed on the client (ONNX Runtime Web with WebAssembly or WebGPU). By contrast, the Web MIDI path avoids audio inference altogether and is deterministic.
     \item \textbf{Two latency domains:} The system separates \emph{client-side interactive synchronization} (Smart Grid rendering, Web Audio playback, Web MIDI; budget of 50--100\,ms) from the \emph{server-side asynchronous ingestion pipeline} (Demucs, madmom, MERT; 15--45 seconds for a 3--4 minute song, delivered through a job queue and WebSocket notification). Mixing these two domains in a single latency target would be technically unrealistic.
-    \item \textbf{Vietnamese music under-representation:} Existing international datasets do not capture the chord patterns common in V-Pop. A dedicated Vietnamese Piano Extended Chord Dataset is recorded and used for fine-tuning in Phase 3 of training.
+    \item \textbf{Vietnamese music under-representation:} Existing international datasets do not capture the chord patterns common in V-Pop. A dedicated Vietnamese piano dataset is being collected (48 clips so far) and is planned for fine-tuning in Phase 3 of training.
 \end{itemize}
 
 \subsection{System Requirements}
@@ -1226,7 +1227,7 @@ Table~\ref{tab:nonfunctional_requirements} states, for every requirement, the me
     \addlinespace
     NFR-10 & RBAC and entitlements shall be enforced server-side for eight roles: Guest, Free User, Paid User, Teacher, Student, Expert, Music Platform Manager, and IT Administrator. & Automated authorization matrix (role $\times$ endpoint): 0 unauthorized successes; Free quota of 5 analyses/day enforced exactly (the 6th request is rejected with HTTP~429); Student master-layer writes always rejected. & \cmark~High & \cmark & High \\
     \addlinespace
-    NFR-11 & Chord recognition quality of the MERT + LoRA Hierarchical model. & Weighted chord accuracy $\geq$ 85\% on the held-out VN Piano Extended Chord test set (no song overlap with training); per-class accuracy is reported. Current baseline 81\%, so the target is ambitious. & \textbf{Cond.} Medium & \cmark & Medium \\
+    NFR-11 & Chord recognition quality of the MERT + LoRA Hierarchical model. & Weighted chord accuracy $\geq$ 85\% on the held-out test split of the combined dataset (split by song, no song overlap with training); per-class accuracy and the accuracy on the piano subset are reported separately, because the piano subset is small. Current baseline 81\%, so the target is ambitious. & \textbf{Cond.} Medium & \cmark & Medium \\
     \addlinespace
     NFR-12 & Audio ingestion size and duration limits. & Files or recordings above 100\,MB or 10 minutes are rejected (HTTP~413) before processing; files at the limit are accepted. Test: boundary-value API tests for upload, recording, and external stream. & \cmark~High & \cmark & Medium \\
     \addlinespace
@@ -2823,14 +2824,60 @@ This chapter covered the business process model, use case specifications (includ
 %===========================================
 \section{Data Engineering Pipeline}
 
+\subsection{Purpose and Overview}
+
+The AI model in Chapter~7 learns from audio recordings paired with time-aligned chord labels. Public music datasets do not come in a single ready-to-use format: some provide only YouTube links and chord charts, some have small timing offsets between the audio and the chart, and each dataset writes chord symbols differently. The Data Engineering (DE) pipeline is the automated factory that turns these raw sources into a clean, unified dataset (Dataset v3). It performs five main tasks:
+
+\begin{enumerate}
+    \item \textbf{Collect} audio and chord annotations from multiple public datasets.
+    \item \textbf{Align and clean} the audio: verify the track length, align the chord timestamps with the audio using chroma cross-correlation, and run Demucs (\texttt{htdemucs\_ft}) to keep only the harmonic and bass stems (\texttt{other + bass}) while removing vocals and drums.
+    \item \textbf{Store whole audio sections} at 24\,kHz (16-bit mono) together with their complete \textbf{chord timeline} (\texttt{start\_ms}, \texttt{end\_ms}), so the AI model can sample long context windows (5\,s to 60\,s) without losing chord boundaries.
+    \item \textbf{Label} every chord event in the timeline with four class numbers (\texttt{root\_id}, \texttt{quality\_id}, \texttt{ext\_id}, and \texttt{bass\_id}).
+    \item \textbf{Store and export} the processed songs and timelines into training, validation, and test splits with zero song overlap.
+\end{enumerate}
+
+\begin{tcolorbox}[colback=blue!4, colframe=blue!50!black, title={Terms used in this chapter}, fonttitle=\bfseries\small, boxrule=0.6pt, left=4pt, right=4pt, top=3pt, bottom=3pt]
+\small
+\begin{description}[leftmargin=2.4cm, labelwidth=2.2cm, itemsep=1pt, topsep=2pt]
+    \item[Section / Song] A complete audio recording or labelled song section stored as a variable-length 24\,kHz waveform (\texttt{audio/SONG.npy}).
+    \item[Timeline] The sequence of chord events (\texttt{start\_ms}, \texttt{end\_ms}, label) for a song, shifted by the measured chroma offset.
+    \item[Root] The base note of the chord: C, C\#, D, \dots, B (12 classes, \texttt{0..11}).
+    \item[Quality] The basic triad or shell type: major, minor, dominant, diminished, sus2, or sus4 (6 classes, \texttt{0..5}).
+    \item[Extension] The colour note added on top: 7th, 9th, 11th, 13th, and altered tones (15 classes, \texttt{0..14}, including ``none'').
+    \item[Bass] The lowest note for slash-chord inversions (13 classes: \texttt{0..11} for C..B when $\text{bass} \neq \text{root}$, and \texttt{12} = ``none'' for root position).
+    \item[Harte] A standard text format for chord annotations used in academic datasets, for example \texttt{C:maj7/E}.
+    \item[Stem] An isolated instrument track from source separation (\texttt{other + bass}).
+\end{description}
+\end{tcolorbox}
+
 \subsection{Architecture Definition and Design Rationale}
 
-The data engineering pipeline prepares the training data of the chord recognition model. It is organized using \textbf{Domain-Driven Design (DDD)} with the \textbf{Onion Architecture}: every bounded context is a package with a \texttt{domain} layer and, where needed, \texttt{application} and \texttt{infrastructure} layers (Figure~\ref{fig:ddd-onion}). This architecture pattern was selected over simpler alternatives for the following reasons:
+The pipeline is built using \textbf{Domain-Driven Design (DDD)} with the \textbf{Onion Architecture} (Figure~\ref{fig:ddd-onion}). The core rule is that \textbf{outer layers depend on inner layers, never the reverse}. The inner Domain layer does not import PostgreSQL, MongoDB, yt-dlp, or Demucs, so any external tool can be upgraded without changing the core music rules.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{pipeline_package_diagram.png}
-    \caption{Package Diagram --- Bounded Contexts and Layers of the Data Engineering Code, with the Dependencies Measured from the Imports}
+    \begin{tikzpicture}[font=\small, >=Stealth]
+        \fill[orange!25] (0,0) circle (3.2cm);
+        \fill[green!22]  (0,0) circle (2.2cm);
+        \fill[blue!22]   (0,0) circle (1.2cm);
+        \draw[thick] (0,0) circle (3.2cm);
+        \draw[thick] (0,0) circle (2.2cm);
+        \draw[thick] (0,0) circle (1.2cm);
+        \node[align=center, font=\footnotesize\bfseries] at (0,0) {Domain};
+        \node[font=\footnotesize\bfseries] at (0,1.7) {Application};
+        \node[font=\footnotesize\bfseries] at (0,2.7) {Infrastructure};
+        \node[anchor=west, text width=5.8cm, align=left, font=\footnotesize] (n3) at (3.9,2.3)
+            {\textbf{Infrastructure:} PostgreSQL and MongoDB repositories, yt-dlp, Demucs (\texttt{htdemucs\_ft}), and \texttt{.npy} storage.};
+        \node[anchor=west, text width=5.8cm, align=left, font=\footnotesize] (n2) at (3.9,0.0)
+            {\textbf{Application:} 5-handler chain, annotation parsers, \texttt{HarteMapper}, and ingest services.};
+        \node[anchor=west, text width=5.8cm, align=left, font=\footnotesize] (n1) at (3.9,-2.3)
+            {\textbf{Domain:} \texttt{ChordLabel}, 41 valid combinations, base handler, \texttt{Downloader} port, \texttt{TrainingSection} and \texttt{TrainingChord}.};
+        \draw[gray] (2.6,2.0) -- (n3.west);
+        \draw[gray] (1.9,0.0) -- (n2.west);
+        \draw[gray] (0.9,-0.8) -- (n1.west);
+        \draw[->, very thick, red!70!black] (-3.6,-2.9) -- (-0.6,-0.5) node[at start, below, align=center, font=\scriptsize] {dependencies\\point inward};
+    \end{tikzpicture}
+    \caption{DDD Onion Architecture of the DE pipeline. Dependencies always point toward the Domain core.}
     \label{fig:ddd-onion}
 \end{figure}
 
@@ -2852,22 +2899,20 @@ The data engineering pipeline prepares the training data of the chord recognitio
     \bottomrule
     \endlastfoot
 
-    Monolithic ETL script & All logic in one file & Simple but fragile: adding a new dataset source forces changes across the entire script. \\
+    Monolithic ETL script & All logic in one file & Simple but fragile: adding a new dataset forces changes across the entire script. \\
     \addlinespace
     Layered MVC & Controller / Service / Repository & Good separation, but no concept of Bounded Contexts. Cross-domain coupling is common. \\
     \addlinespace
-    \textbf{DDD Onion} (selected) & Bounded Contexts + inward dependency rule & Each data source and processing stage is isolated. Adding a new dataset only requires a new downloader adapter. Domain logic has no framework imports. \\
+    \textbf{DDD Onion} (selected) & Bounded Contexts + inward dependency rule & Each data source and processing stage is isolated. Adding a new dataset needs only a new downloader and a new label parser. Domain logic has no framework imports. \\
 \end{longtable}
-
-The structural principle of the onion is that \textbf{dependencies point inward}: the Domain Layer (entities, value objects and port interfaces) knows nothing about databases or external services, and the Infrastructure Layer depends on the Domain Layer, not the other way around. Figure~\ref{fig:ddd-onion} shows how far the current code follows it. Every \texttt{domain} package depends only on the domain of the shared kernel (and \texttt{data\_processing.domain} on \texttt{data\_loader.domain}), so the domain is free of framework imports. The rule is relaxed at one place: the application services of \texttt{data\_ingest} construct their repositories directly (\texttt{data\_ingest.infrastructure}, \texttt{training\_data.infrastructure} and the MongoDB client of the shared kernel) instead of receiving them through ports, so the application layer depends on the infrastructure layer. This keeps the Airflow tasks simple but means these services can only be tested against real databases; injecting the repositories would restore the rule.
 
 \subsection{Layer-by-Layer Implementation}
 
-The pipeline is organized into six bounded contexts and the Airflow wiring in \texttt{dags/}. Table~\ref{tab:bounded_contexts} describes each context and its responsibilities.
+The pipeline is divided into four Bounded Contexts plus a Shared Kernel (Table~\ref{tab:bounded_contexts}).
 
 \begin{longtable}{@{}
-    >{\raggedright\arraybackslash}p{0.22\linewidth}
-    >{\raggedright\arraybackslash}p{0.22\linewidth}
+    >{\raggedright\arraybackslash}p{0.19\linewidth}
+    >{\raggedright\arraybackslash}p{0.25\linewidth}
     >{\raggedright\arraybackslash}p{0.50\linewidth}@{}}
 
     \caption{DDD Bounded Contexts and Their Responsibilities}\label{tab:bounded_contexts} \\
@@ -2883,174 +2928,396 @@ The pipeline is organized into six bounded contexts and the Airflow wiring in \t
     \bottomrule
     \endlastfoot
 
-    Shared Kernel & \texttt{src/shared/} & Base entity class, value objects (\texttt{ChordLabel}, \texttt{ChromaVector}), the PostgreSQL and MongoDB clients, e-mail notification of DAG failures and batch summaries, and environment-based configuration. \\
+    Shared Kernel & \texttt{src/shared/} & Value objects (\texttt{ChordLabel} and class tables for root, quality, extension, and bass), the 41 valid chord combinations, deterministic train/val/test song splitter, and database clients. \\
     \addlinespace
-    Orchestration & \texttt{src/data\_ingest/} & The two services run by the DAGs (\texttt{IngestRawService}, \texttt{ProcessAudioService}), the crawl queue state machine (\texttt{pending}$\to$\texttt{running}$\to$\texttt{done}, \texttt{failed} or \texttt{skipped}) and the \texttt{RawAudioJob} staging documents that bridge DAG~1 and DAG~2 in MongoDB. \\
+    Audio Acquisition & \texttt{src/data\_loader/} & A \texttt{Downloader} port interface with one adapter per source (Hooktheory, JAAH, ChoCo, and local files for GuitarSet, SWD, and piano). \texttt{AudioDispatcher} selects the right adapter by \texttt{source\_type}. \\
     \addlinespace
-    Audio Acquisition & \texttt{src/data\_loader/} & Defines the \texttt{Downloader} port and eight downloaders (RWC, McGill, JAAH, ChoCo, Pianoteq, Kaggle, Hooktheory, Local); an \texttt{AudioDispatcher} registry maps each of the ten \texttt{AudioSource} values to its downloader at runtime (Strategy pattern). \\
+    Audio Transform & \texttt{src/data\_processing/} & The five-handler processing chain (Chain of Responsibility), annotation parsers for each file format, and \texttt{HarteMapper} (converts chord strings into four class IDs). \\
     \addlinespace
-    Audio Transform & \texttt{src/data\_processing/} & The processing handlers and the annotation parsers, wired by \texttt{pipeline\_factory} into chains (Chain of Responsibility pattern). \\
+    Orchestration & \texttt{src/data\_ingest/} & \texttt{IngestRawService} (DAG~1) and \texttt{ProcessAudioService} (DAG~2). Manages queue states, stale-job recovery, and the MongoDB staging area. \\
     \addlinespace
-    Training Data & \texttt{src/training\_data/} & Stores the output of DAG~2: one \texttt{training\_sections} row per song and its \texttt{training\_chords} (pipeline version~2, the default), or \texttt{training\_samples} (version~1). \\
-    \addlinespace
-    Student Analytics & \texttt{src/user\_analytics/} & Stores chord practice attempts and computes rolling mastery per student and chord (nightly aggregation by DAG~3). \\
+    Training Data & \texttt{src/training\_data/} & \texttt{TrainingSection} (one row per song) and \texttt{TrainingChord} ($N$ rows per song for the chord timeline), together with \texttt{TrainingSectionRepository}. \\
 \end{longtable}
 
-\subsubsection{Audio Acquisition Layer (data\_loader)}
+\subsubsection{Audio Acquisition Layer}
 
-This layer defines a \texttt{Downloader} Protocol (port interface). The \texttt{AudioDispatcher} acts as a registry: each downloader is registered against its \texttt{AudioSource} value, and a download request is delegated to the downloader of its source. The downloaders live in the application layer of the context; the context has no separate infrastructure layer.
+Every downloader implements the same interface so later stages do not depend on where the audio came from:
 
-The eight downloaders and the sources they serve are:
 \begin{itemize}
-    \item \textbf{JaahDownloader} --- JAAH dataset: 113 jazz tracks from Zenodo (direct HTTP download).
-    \item \textbf{McGillDownloader} --- McGill Billboard: 1,300 pop/rock tracks via yt-dlp YouTube search.
-    \item \textbf{ChocoDownloader} --- ChoCo corpus: 20,000 tracks via yt-dlp YouTube URLs.
-    \item \textbf{HooktheoryDownloader} --- Sheet Sage Hooktheory dataset: annotated clips of about 20 seconds from YouTube.
-    \item \textbf{RwcDownloader} --- RWC Popular Music: 100 Japanese pop tracks (local archive copy).
-    \item \textbf{KaggleDownloader} --- Kaggle Guitar Chord Dataset v3: 7,000+ recordings via Kaggle CLI.
-    \item \textbf{PianoteqDownloader} --- Synthetic piano data rendered by the Pianoteq physical modeling synthesizer.
-    \item \textbf{LocalFileDownloader} --- Files already on disk: manual additions and the GuitarSet and Schubert Winterreise (SWD) datasets, whose audio is stored locally.
+    \item \textbf{Hooktheory (Sheet Sage):} Crowd-sourced chord charts linked to YouTube videos with specific time ranges and chord inversions. Only the labelled section (around 20--30 seconds, plus 3 seconds of padding) is downloaded via \texttt{yt-dlp}.
+    \item \textbf{JAAH (Jazz Audio-Aligned Harmony):} 113 expert-annotated jazz recordings. The downloader searches YouTube for up to 10 candidates and picks the recording whose duration matches the annotation within $\pm 3$ seconds.
+    \item \textbf{ChoCo (Audio partitions):} Chord annotations in JAMS format linked to YouTube URLs or searches, validated by track duration.
+    \item \textbf{GuitarSet, SWD, and Local Piano:} Studio audio files stored on disk and converted to 44.1\,kHz mono WAV.
 \end{itemize}
 
-\subsubsection{Audio Transform Layer (data\_processing)}
+\subsubsection{Audio Transform Layer}
 
-Each processing step is implemented as a \texttt{BaseProcessingHandler} subclass; a handler that fails sets an error on the shared \texttt{ProcessedAudio} object and every later handler passes it on untouched. DAG~2 uses the version-2 chain built by \texttt{build\_training\_pipeline\_v2()} (environment variable \texttt{PIPELINE\_VERSION}, default 2), which keeps whole songs with time-stamped chords for the full-song model:
-
-\begin{center}
-\texttt{AlignmentCheck} $\to$ \texttt{Separate} $\to$ \texttt{Annotation} $\to$ \texttt{Label} $\to$ \texttt{SampleWriter}
-\end{center}
-
-The version-1 chain (\texttt{build\_training\_pipeline()}), which cut each song into 2-second segments for the earlier segment classifier, adds beat tracking and segmentation:
-
-\begin{center}
-\texttt{AlignmentCheck} $\to$ \texttt{Separate} $\to$ \texttt{Beat} $\to$ \texttt{Segment} $\to$ \texttt{Annotation} $\to$ \texttt{Label} $\to$ \texttt{SampleWriter}
-\end{center}
-
-The \texttt{Summary}, \texttt{Augment} and \texttt{Feature} handlers still exist (\texttt{build\_pipeline()} chains \texttt{Separate}, \texttt{Beat}, \texttt{Segment}, \texttt{Summary} and \texttt{Feature}) but no DAG uses them: augmentation and feature extraction now happen in the training code of the model (Chapter~7), and the product analyses songs through the AI Model Service (Chapter~5), not through this pipeline.
-
-Table~\ref{tab:handlers} describes the input and output of each handler.
+The transform pipeline uses five handlers connected in a chain (\texttt{build\_training\_pipeline\_v2} in \texttt{pipeline\_factory.py}). Each handler reads and updates a shared \texttt{ProcessedAudio} object (Table~\ref{tab:handlers}). If any step fails, the chain stops immediately and records the error reason.
 
 \begin{longtable}{@{}
-    >{\raggedright\arraybackslash}p{0.22\linewidth}
-    >{\raggedright\arraybackslash}p{0.35\linewidth}
-    >{\raggedright\arraybackslash}p{0.37\linewidth}@{}}
+    >{\raggedright\arraybackslash}p{0.20\linewidth}
+    >{\raggedright\arraybackslash}p{0.26\linewidth}
+    >{\raggedright\arraybackslash}p{0.46\linewidth}@{}}
 
-    \caption{Pipeline Handler Chain: Input and Output}\label{tab:handlers} \\
+    \caption{Training Handler Chain: Five Steps in \texttt{dag\_process\_audio}}\label{tab:handlers} \\
     \toprule
-    \textbf{Handler} & \textbf{Input} & \textbf{Output (added to ProcessedAudio)} \\
+    \textbf{Handler} & \textbf{Input} & \textbf{What it produces} \\
     \midrule
     \endfirsthead
     \multicolumn{3}{l}{\footnotesize\itshape (Table~\ref{tab:handlers} continued)}\\
     \toprule
-    \textbf{Handler} & \textbf{Input} & \textbf{Output (added to ProcessedAudio)} \\
+    \textbf{Handler} & \textbf{Input} & \textbf{What it produces} \\
     \midrule
     \endhead
     \bottomrule
     \endlastfoot
 
-    AlignmentCheckHandler & WAV file + annotation & Rejects a recording whose length does not match the annotation (JAAH, ChoCo, Hooktheory, within 3 s) and estimates the time offset between audio and annotation by chroma correlation (\texttt{align\_offset\_ms}, \texttt{align\_score}) \\
+    1. AlignmentCheck & WAV + annotation & Checks that audio length matches the annotation ($\pm 3$\,s), then runs chroma cross-correlation across $\pm 2.5$\,s (step 0.1\,s) to find \texttt{align\_offset\_ms} and \texttt{align\_score}. Rejects recordings with offset $>2000$\,ms or low chroma match ($<0.35$). \\
     \addlinespace
-    SeparateHandler & WAV file & Harmonic stem (``other'' + ``bass'') from Demucs \texttt{htdemucs\_ft} on GPU or CPU; skipped for clean sources (Kaggle, GuitarSet, Pianoteq, local files) \\
+    2. Separate & WAV & Runs Demucs \texttt{htdemucs\_ft} on GPU (6\,s chunks) and mixes the \texttt{other + bass} stems into \texttt{harmonic.wav} (peak capped at 0.99). Vocals and drums are removed. Skipped for clean solo sources (GuitarSet, local piano). \\
     \addlinespace
-    AnnotationHandler & Annotation file (or file name) & Chord timeline with raw labels (JAMS, Harte, RWC, JAAH, SWD, Hooktheory, or the chord in a Kaggle file name) \\
+    3. Annotation & Harmonic WAV + annotation file & Parses the annotation file into a complete \texttt{chord\_timeline} of \texttt{(start\_ms, end\_ms, label\_raw)} events and shifts all timestamps by \texttt{align\_offset\_ms}. \\
     \addlinespace
-    LabelHandler & Raw labels & Each label mapped to class ids (root, quality, extension, bass) with a status \texttt{ok}, \texttt{partial} or unusable \\
+    4. Label & \texttt{chord\_timeline} & Uses \texttt{HarteMapper} to map each chord string to \texttt{label\_status}, \texttt{root\_id} (\texttt{0..11}), \texttt{quality\_id} (\texttt{0..5}), \texttt{ext\_id} (\texttt{0..14}), and \texttt{bass\_id} (\texttt{0..12}). \\
     \addlinespace
-    SampleWriterHandler & Stem + labelled timeline & The stem written as 24 kHz audio under \texttt{training\_v2/}, a copy of the original under \texttt{raw/}, and the \texttt{training\_sections} and \texttt{training\_chords} rows (version 1: 2-second \texttt{.npy} clips and \texttt{training\_samples} rows) \\
-    \addlinespace
-    BeatHandler, SegmentHandler & Stem & Version 1 only: beat times and 2-second segments aligned to beats \\
+    5. SampleWriter & Harmonic WAV + labelled timeline & Resamples the whole audio section to 24\,kHz 16-bit mono, saves \texttt{audio/SONG.npy} atomically, archives the raw 44.1\,kHz WAV, and prepares \texttt{section\_row} and \texttt{chord\_rows} for PostgreSQL. \\
 \end{longtable}
 
-The annotation parser module supports the JAMS (\texttt{JamsParser}), Harte (\texttt{HarteParser}), RWC (\texttt{RwcParser}), JAAH (\texttt{JaahParser}), SWD (\texttt{SwdParser}) and Hooktheory (\texttt{HooktheoryParser}) formats, plus the Kaggle file-name convention. This makes the pipeline dataset-agnostic: adding a new dataset only requires adding a new parser.
+\subsubsection{Orchestration Layer}
 
-\subsubsection{Orchestration Layer (data\_ingest)}
-
-The Orchestration layer manages two services that correspond to the two ETL DAGs:
 \begin{itemize}
-    \item \textbf{IngestRawService (DAG 1):} For one \texttt{crawl\_queue} row: skips a URL that is already staged, downloads the declared annotation file (a declared but unavailable annotation fails the row, because unlabelled audio is useless for training), downloads the audio through the \texttt{AudioDispatcher} into \texttt{DATA\_DIR/tmp}, and saves a \texttt{RawAudioJob} document (status \texttt{pending}) to MongoDB. This is the Extract (E) phase.
-    \item \textbf{ProcessAudioService (DAG 2):} For one \texttt{RawAudioJob}: marks it \texttt{done} at once when the song is already in \texttt{training\_sections}, checks that the WAV still exists, runs the handler chain, replaces the song's rows in \texttt{training\_sections} and \texttt{training\_chords} (one transaction), and deletes the temporary directory. This is the Transform + Load (T+L) phase.
+    \item \textbf{IngestRawService (DAG~1, every 30 minutes):} Picks up to 100 pending rows per run from \texttt{crawl\_queue} ordered by priority (rare jazz and extended chords first), downloads the annotation and audio, and creates a \texttt{RawAudioJob} document in MongoDB.
+    \item \textbf{ProcessAudioService (DAG~2, triggered by DAG~1):} First runs \texttt{reset\_stale\_jobs} to recover any task stuck for more than 30 minutes, then runs the five-handler chain on pending jobs and saves the song and its chord timeline in one atomic call (\texttt{replace\_song}).
 \end{itemize}
-
-MongoDB acts as a decoupling layer between DAG 1 and DAG 2. If a download fails, it does not block the processing of audio files that were already downloaded. DAG 2 can also be re-run without re-downloading any files, and both services are idempotent: a URL or song that was already handled is skipped.
 
 \subsection{Data Flow and Pipeline Architecture}
 
-Figure~\ref{fig:pipeline} shows the extract and transform-and-load DAGs as a UML activity diagram with one partition per DAG. DAG~1 ends with a send-signal action (\texttt{TriggerDagRunOperator}); DAG~2 starts with the matching accept-event action, so the two runs are independent and DAG~1 does not wait for DAG~2. Figure~\ref{fig:pipeline-dag3} shows the nightly analytics DAG.
+Figure~\ref{fig:de_flow_overview} shows the complete pipeline from seeding to AI training. Figures~\ref{fig:de_data_a} and~\ref{fig:de_data_b} trace one song through every step and show the exact data structure produced after each stage.
 
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\linewidth,height=0.82\textheight,keepaspectratio]{pipeline_activity.png}
-    \caption{Activity Diagram --- Training-Data ETL: DAG~1 (Extract) and DAG~2 (Transform and Load)}
-    \label{fig:pipeline}
+    \resizebox{0.94\linewidth}{!}{%
+    \begin{tikzpicture}[>=Stealth,
+        proc/.style={draw=#1!60!black, fill=#1!14, rounded corners=4pt, text width=5.2cm, minimum height=1.25cm, align=center, font=\footnotesize},
+        store/.style={cylinder, shape border rotate=90, aspect=0.18, draw=#1!60!black, fill=#1!6, text width=5.0cm, minimum height=1.35cm, align=center, font=\scriptsize},
+        files/.style={draw=#1!70!black, fill=#1!6, text width=5.0cm, minimum height=1.05cm, align=center, font=\scriptsize},
+        rd/.style={->, thick, gray!75!black, dashed},
+        wr/.style={->, thick}]
+        % processes (left)
+        \node[proc=violet] (p0) at (0,0)     {\textbf{Seed \& Rescue}\\ \scriptsize \texttt{seed\_local\_datasets.py}\\ \scriptsize + \texttt{backfill\_hooktheory\_bass.py}};
+        \node[proc=green]  (p1) at (0,-2.7)  {\textbf{DAG 1: ingest}\\ \scriptsize \texttt{dag\_ingest\_raw}, every 30 min\\ \scriptsize batch 100, download audio + annotation};
+        \node[proc=blue]   (p2) at (0,-5.5)  {\textbf{DAG 2: process}\\ \scriptsize \texttt{dag\_process\_audio}\\ \scriptsize \texttt{reset\_stale\_jobs} + 5 handlers};
+        \node[proc=orange] (p3) at (0,-8.8)  {\textbf{Export (Dataset v3)}\\ \scriptsize \texttt{export\_dataset\_v3.py}\\ \scriptsize filter valid combos + split by song};
+        \node[proc=gray]   (p4) at (0,-11.4) {\textbf{AI Training (Model v5.1)}\\ \scriptsize Colab L4: MERT + LoRA + CQT + CRF};
+        % stores (right)
+        \node[store=blue]   (s0)  at (9.0,0)     {\texttt{crawl\_queue}\\ PostgreSQL (6,222 done)};
+        \node[store=green]  (s1)  at (9.0,-2.7)  {\texttt{raw\_audio\_jobs}\\ MongoDB staging};
+        \node[store=blue]   (s2)  at (9.0,-4.7)  {\texttt{training\_sections} + \texttt{training\_chords}\\ PostgreSQL (216,216 chords)};
+        \node[files=orange] (s2b) at (9.0,-6.5)  {\texttt{training\_v2/audio/SONG.npy}\\ whole-section 24\,kHz int16};
+        \node[files=orange] (s3)  at (9.0,-8.8)  {\texttt{data/export/v3/\{train,val,test\}}\\ \texttt{audio/*.npy} + \texttt{chords.parquet} + \texttt{classes.json}};
+        % arrows (routed from .west so no line ever crosses s2b)
+        \draw[wr] (p0.east) -- node[above, font=\scriptsize]{writes} (s0.west);
+        \draw[rd] (s0.west) -- node[midway, above, sloped, font=\scriptsize, text=black]{reads} (p1.north east);
+        \draw[wr] (p1.east) -- node[above, font=\scriptsize]{writes} (s1.west);
+        \draw[rd] (s1.west) -- node[midway, above, sloped, font=\scriptsize, text=black]{reads} (p2.north east);
+        \draw[wr] (p2.east) -- node[above, sloped, font=\scriptsize, pos=0.48]{writes} (s2.west);
+        \draw[wr] (p2.east) -- (s2b.west);
+        \draw[rd] (s2.west) -- node[midway, above, sloped, font=\scriptsize, text=black]{reads} ([yshift=1.5mm]p3.north east);
+        \draw[rd] (s2b.west) -- ([yshift=-1.5mm]p3.north east);
+        \draw[wr] (p3.east) -- node[above, font=\scriptsize]{writes} (s3.west);
+        \draw[rd] (s3.west) -- node[midway, above, sloped, font=\scriptsize, text=black]{reads} (p4.north east);
+    \end{tikzpicture}}
+    \caption{End-to-end data flow of the Data Engineering pipeline (Dataset v3). Solid arrows: a process writes data. Dashed arrows: the next process reads it.}
+    \label{fig:de_flow_overview}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[p]
     \centering
-    \includegraphics[width=0.55\linewidth]{pipeline_dag3_activity.png}
-    \caption{Activity Diagram --- DAG~3: Nightly Analytics Roll-up}
-    \label{fig:pipeline-dag3}
+    \resizebox{\linewidth}{!}{%
+    \begin{tikzpicture}[>=Stealth,
+        step/.style={draw=#1!60!black, fill=#1!14, rounded corners=3pt, text width=3.9cm, align=left, inner sep=4pt, font=\footnotesize},
+        pg/.style={draw=blue!60!black, thick, fill=white, text width=10.9cm, align=left, inner sep=4pt, font=\footnotesize},
+        mongo/.style={draw=green!50!black, thick, fill=white, text width=10.9cm, align=left, inner sep=4pt, font=\footnotesize},
+        disk/.style={draw=orange!80!black, thick, fill=orange!6, text width=10.9cm, align=left, inner sep=4pt, font=\footnotesize},
+        mem/.style={draw=gray, dashed, thick, fill=gray!6, text width=10.9cm, align=left, inner sep=4pt, font=\footnotesize}]
+        \newcommand{\derow}[7]{%
+            \node[step=#3, minimum height=#5, #2] (#1) {#6};
+            \node[#4, minimum height=#5, right=0.5cm of #1] (#1c) {#7};
+            \draw[->, thick, gray!70, dashed] (#1) -- (#1c);}
+        \derow{a0}{}{violet}{pg}{2.3cm}
+            {\textbf{0. Seed}\\ \texttt{seed\_local\_datasets.py}: one scanner per dataset.}
+            {\textbf{crawl\_queue} (PostgreSQL), one row = one song or clip\\
+             \texttt{id, source\_url, annotation\_url}\\
+             \texttt{source\_type}: hooktheory, jaah, choco, guitarset, swd, local\\
+             \texttt{status} = pending $\to$ done, \texttt{priority} (0--8, rare chords first)}
+        \derow{a1}{below=0.35cm of a0}{green}{disk}{2.8cm}
+            {\textbf{1. DAG 1: download}\\ Every 30 min (100 URLs). Copy annotation first, then download audio.}
+            {\textbf{Temporary files} \texttt{/data/tmp/ID/} (disk)\\
+             \texttt{song.wav}: 44.1\,kHz mono. Hooktheory: labelled section $\pm$3\,s.\\
+             annotation file: \texttt{.json}, \texttt{.jams}, or \texttt{.csv}\\
+             JAAH, ChoCo: YouTube candidate matching annotated duration within $\pm$3\,s.}
+        \derow{a2}{below=0.35cm of a1}{green}{mongo}{2.3cm}
+            {\textbf{2. Stage}\\ \texttt{IngestRawService} decouples download from GPU processing.}
+            {\textbf{raw\_audio\_jobs} (MongoDB), one document = one downloaded recording\\
+             \texttt{id, source\_url, source\_type, crawl\_queue\_id}\\
+             \texttt{wav\_path, annotation\_path}\\
+             \texttt{status}: pending $\to$ processing $\to$ done or failed}
+        \derow{a3}{below=0.35cm of a2}{blue}{mem}{2.7cm}
+            {\textbf{3. AlignmentCheck}\\ Handler 1. Duration check + Chroma cross-correlation.}
+            {\textbf{ProcessedAudio} (memory)\\
+             \texttt{align\_offset\_ms}: optimal shift in $[-2500, +2500]$\,ms\\
+             \texttt{align\_score}: cosine similarity between audio chroma and chord templates\\
+             \texttt{align\_status}: \texttt{ok} ($\le$200\,ms), \texttt{shifted} ($\le$2000\,ms, score $\ge$0.35), or \texttt{rejected}}
+        \derow{a4}{below=0.35cm of a3}{blue}{mem}{2.2cm}
+            {\textbf{4. Separate}\\ Handler 2. Demucs \texttt{htdemucs\_ft} (skipped for clean solo sources).}
+            {\textbf{+ stem\_path} (temporary file)\\
+             \texttt{harmonic.wav} = \textbf{other + bass} (vocals and drums removed, peak $\le$0.99)\\
+             Preserves both chord instruments and the fundamental bass line.}
+        \foreach \s/\t in {a0/a1, a1/a2, a2/a3, a3/a4} {\draw[->, very thick] (\s.south) -- (\t.north);}
+    \end{tikzpicture}}
+    \caption{Data flow, part 1: from seeding and downloading to chroma alignment and Demucs separation.}
+    \label{fig:de_data_a}
 \end{figure}
 
-\subsubsection{DAG 1: dag\_ingest\_raw (Extract) --- Every 30 Minutes}
+\begin{figure}[p]
+    \centering
+    \resizebox{\linewidth}{!}{%
+    \begin{tikzpicture}[>=Stealth,
+        step/.style={draw=#1!60!black, fill=#1!14, rounded corners=3pt, text width=3.9cm, align=left, inner sep=4pt, font=\footnotesize},
+        pg/.style={draw=blue!60!black, thick, fill=white, text width=10.9cm, align=left, inner sep=4pt, font=\footnotesize},
+        disk/.style={draw=orange!80!black, thick, fill=orange!6, text width=10.9cm, align=left, inner sep=4pt, font=\footnotesize},
+        mem/.style={draw=gray, dashed, thick, fill=gray!6, text width=10.9cm, align=left, inner sep=4pt, font=\footnotesize}]
+        \newcommand{\derow}[7]{%
+            \node[step=#3, minimum height=#5, #2] (#1) {#6};
+            \node[#4, minimum height=#5, right=0.5cm of #1] (#1c) {#7};
+            \draw[->, thick, gray!70, dashed] (#1) -- (#1c);}
+        \derow{b5}{}{blue}{mem}{2.6cm}
+            {\textbf{5. Annotation}\\ Handler 3. Parses full chord timeline and applies \texttt{align\_offset\_ms}.}
+            {\textbf{+ chord\_timeline} (memory): list of events across the whole recording\\
+             Each item: \texttt{\{start\_ms, end\_ms, label\_raw\}}\\
+             Harte text with slash inversions preserved, e.g., \texttt{C:maj7/E}, \texttt{Bb:7(b9)}, \texttt{F:(4,5,b7)}}
+        \derow{b6}{below=0.35cm of b5}{blue}{mem}{2.6cm}
+            {\textbf{6. Label}\\ Handler 4. \texttt{HarteMapper} + \texttt{parse\_bass\_id}: text $\to$ 4 class IDs.}
+            {\textbf{+ label\_status, root\_id, quality\_id, ext\_id, bass\_id} on every event\\
+             \texttt{label\_status}: \texttt{ok}, \texttt{partial} (e.g.\ 6th chord), \texttt{no\_chord}, \texttt{unmapped}\\
+             \texttt{root\_id} 0--11 \;|\; \texttt{quality\_id} 0--5 \;|\; \texttt{ext\_id} 0--14 \;|\; \texttt{bass\_id} 0--11 or 12 (\texttt{none})}
+        \derow{b7}{below=0.35cm of b6}{blue}{disk}{2.7cm}
+            {\textbf{7. SampleWriter}\\ Handler 5. Resamples whole section to 24\,kHz int16 and assigns split.}
+            {\textbf{training\_v2/audio/SONG.npy} + \textbf{raw/SONG.wav} (disk)\\
+             1D \texttt{int16} array of variable length (24\,kHz mono, matching MERT input)\\
+             \texttt{split} = train, val, or test (70 / 20 / 10) from a hash of \texttt{source\_url}.}
+        \derow{b8}{below=0.35cm of b7}{blue}{pg}{3.0cm}
+            {\textbf{8. Persist}\\ \texttt{ProcessAudioService} + Hooktheory bass backfill.}
+            {\textbf{training\_sections} (1 row/song) \& \textbf{training\_chords} ($N$ rows/song, PostgreSQL)\\
+             \texttt{training\_sections}: \texttt{song\_id, source\_type, duration\_ms, align\_offset\_ms, align\_score, split}\\
+             \texttt{training\_chords}: \texttt{song\_id, start\_ms, end\_ms, label\_raw, root\_id, quality\_id, ext\_id, bass\_id}}
+        \derow{b9}{below=0.35cm of b8}{orange}{disk}{2.9cm}
+            {\textbf{9. Export (v3)}\\ \texttt{export\_dataset\_v3.py}. Filters invalid combos and writes per-split files.}
+            {\textbf{data/export/v3/} (disk, 6,222 songs, 216,216 chords)\\
+             \texttt{\{train,val,test\}/audio/SONG.npy}: hard-linked whole-section waveforms\\
+             \texttt{\{train,val,test\}/chords.parquet} + \texttt{classes.json} (\texttt{valid\_combo\_mask} 6$\times$15 + bass stats)}
+        \derow{b10}{below=0.35cm of b9}{gray}{disk}{1.9cm}
+            {\textbf{10. AI Training}\\ Model v5.1 on Colab L4.}
+            {\textbf{Frame-level training windows (20\,s / 60\,s at 75\,Hz)}\\
+             Input: 24\,kHz waveform. Targets per frame: (\texttt{root\_id}, \texttt{quality\_id}, \texttt{ext\_id}, \texttt{bass\_id}) + silence \texttt{N}.}
+        \foreach \s/\t in {b5/b6, b6/b7, b7/b8, b8/b9, b9/b10} {\draw[->, very thick] (\s.south) -- (\t.north);}
+    \end{tikzpicture}}
+    \caption{Data flow, part 2: from timeline annotation and 4-label mapping to Dataset v3 export and AI training.}
+    \label{fig:de_data_b}
+\end{figure}
 
-\begin{center}
-\texttt{pick\_urls} $\to$ \texttt{download\_and\_stage} $\to$ \texttt{send\_summary} $\to$ \texttt{trigger\_dag\_process}
-\end{center}
+\subsection{Data Sources and Their Differences}
 
-The DAG takes up to 20 pending rows from \texttt{crawl\_queue} (\texttt{INGEST\_BATCH\_SIZE}) and marks them \texttt{running} so that no concurrent run picks them, downloads and stages each one, records \texttt{failed} or \texttt{skipped} on the row, e-mails a batch summary, and fires \texttt{dag\_process\_audio} with a \texttt{TriggerDagRunOperator} (fire-and-forget). Staged rows stay \texttt{running} until DAG~2 marks them \texttt{done} or \texttt{failed}. At most one run is active at a time and a failed task is retried once after 10 minutes.
+All data sources share the same core handlers (Annotation, Label, SampleWriter). They differ in only four settings: how audio is fetched, which parser reads the annotations, how alignment is checked, and whether Demucs runs (Table~\ref{tab:sources_compare}).
 
-\subsubsection{DAG 2: dag\_process\_audio (Transform + Load) --- Triggered by DAG 1}
+\begin{longtable}{@{}
+    >{\raggedright\arraybackslash}p{0.16\linewidth}
+    >{\raggedright\arraybackslash}p{0.28\linewidth}
+    >{\raggedright\arraybackslash}p{0.20\linewidth}
+    >{\raggedright\arraybackslash}p{0.16\linewidth}
+    >{\raggedright\arraybackslash}p{0.10\linewidth}@{}}
 
-\begin{center}
-\texttt{reset\_stale\_jobs} $\to$ \texttt{pick\_pending\_jobs} $\to$ \texttt{process\_and\_save} $\to$ \texttt{send\_summary}
-\end{center}
+    \caption{How the Data Sources Differ}\label{tab:sources_compare} \\
+    \toprule
+    \textbf{Source} & \textbf{Audio comes from} & \textbf{Label parser} & \textbf{Alignment check} & \textbf{Demucs} \\
+    \midrule
+    \endfirsthead
+    \multicolumn{5}{l}{\footnotesize\itshape (Table~\ref{tab:sources_compare} continued)}\\
+    \toprule
+    \textbf{Source} & \textbf{Audio comes from} & \textbf{Label parser} & \textbf{Alignment check} & \textbf{Demucs} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endlastfoot
 
-The DAG first returns jobs (and crawl queue rows) that have been \texttt{processing} for more than 30 minutes to \texttt{pending}, so that a crashed run never leaves work stranded. It then takes up to 20 pending \texttt{RawAudioJob} documents, runs the version-2 handler chain on each, stores the result in \texttt{training\_sections} and \texttt{training\_chords}, closes the loop on the \texttt{crawl\_queue} row, and e-mails a summary.
+    Hooktheory & \texttt{yt-dlp}, labelled section ($\pm 3$\,s) of a YouTube video & Hooktheory JSON (intervals + inversions) & section length + chroma offset & yes \\
+    \addlinespace
+    JAAH & YouTube search, version within $\pm 3$\,s & JAAH JSON & track length + chroma offset & yes \\
+    \addlinespace
+    ChoCo & YouTube link or search & JAMS & track length + chroma offset & yes \\
+    \addlinespace
+    GuitarSet & local files & JAMS (performed track) & none & no \\
+    \addlinespace
+    SWD (piano) & local files & SWD CSV & none & yes \\
+    \addlinespace
+    Local piano & local files & chord taken from file name & none & no \\
+\end{longtable}
 
-\subsubsection{DAG 3: dag\_analytics\_rollup (Analytics) --- Nightly at 23:30}
+\subsection{Label Taxonomy and Label Mapping}
 
-\begin{center}
-\texttt{aggregate\_attempts} $\to$ \texttt{rolling\_accuracy} $\to$ \texttt{update\_mastery}
-\end{center}
-
-This DAG computes today's accuracy per student and chord from \texttt{chord\_attempts}, averages it with the two previous days into a rolling accuracy, and upserts \texttt{user\_chord\_mastery}. The attempts are meant to come from the microphone practice mode (UC-06), which is planned; in the current build nothing writes \texttt{chord\_attempts}, so the DAG runs but has nothing to aggregate.
-
-\subsection{Database Schema}
-
-\subsubsection{PostgreSQL Tables}
+Every chord event in Dataset v3 is represented by \textbf{four numbers}:
 
 \begin{itemize}
-    \item \textbf{crawl\_queue} (id, source\_url, annotation\_url, source\_type, status, priority, error\_message, created\_at, processed\_at) --- URL queue of DAG~1. Status: \texttt{pending} $\to$ \texttt{running} $\to$ \texttt{done}, \texttt{failed} or \texttt{skipped}.
-    \item \textbf{training\_sections} (song\_id, source\_type, source\_url, audio\_path, raw\_audio\_path, duration\_ms, align\_offset\_ms, align\_score, align\_status, split, pipeline\_version, created\_at) --- One row per song written by DAG~2 (pipeline version 2), with the train/validation/test split.
-    \item \textbf{training\_chords} (id, song\_id, start\_ms, end\_ms, label\_raw, label\_status, root\_id, quality\_id, ext\_id, bass\_id) --- The time-stamped chords of each song, with the class ids used by the model.
-    \item \textbf{training\_samples} --- 2-second labelled clips of pipeline version 1, kept for the earlier segment classifier.
-    \item \textbf{chord\_attempts} (id, user\_id, chord\_label, is\_correct, confidence, response\_time, attempted\_at) --- Practice attempts of the planned microphone practice mode.
-    \item \textbf{user\_chord\_mastery} (user\_id, chord\_label, mastery\_level, total\_attempts, correct\_count, last\_practiced, is\_mastered) --- Mastery per (user, chord), updated nightly by DAG~3.
+    \item \textbf{Root} (12 classes, \texttt{0..11}): C, C\#, D, D\#, E, F, F\#, G, G\#, A, A\#, B.
+    \item \textbf{Quality} (6 classes, \texttt{0..5}): major, minor, dominant, diminished, sus2, sus4. An augmented triad is stored as ``major + \texttt{\#5}''.
+    \item \textbf{Extension} (15 classes, \texttt{0..14}): none, b5, \#5, maj7, min7, dom7, add9, b9, 9, \#9, 11, \#11, 13, b13, alt.
+    \item \textbf{Bass} (13 classes, \texttt{0..12}): \texttt{0..11} (C..B) when the chord is inverted (slash chord with $\text{bass} \neq \text{root}$), or \texttt{12} (\texttt{none}) when the root is in the bass.
 \end{itemize}
 
-These tables belong to the data pipeline. The web application keeps its own tables (users, jobs, charts, cached analyses) in the \texttt{app} schema described in Chapter~5; the older \texttt{song\_analyses} table is no longer written by any DAG.
+\texttt{HarteMapper} converts raw chord strings into these four IDs (Table~\ref{tab:label_examples}). In music notation, a dominant 11th chord omits the major 3rd and acts as a suspended chord, so \texttt{C:11} and \texttt{C:9sus4} are mapped consistently to \texttt{(sus4, nat9)}. Out of the $6 \times 15 = 90$ quality--extension pairs, exactly \textbf{41 combinations} are musically valid (\texttt{VALID\_COMBOS}).
 
-\subsubsection{MongoDB Collections}
+\begin{table}[H]
+    \centering
+    \small
+    \begin{tabular}{@{}llccl@{}}
+        \toprule
+        \textbf{Raw label} & \textbf{Status} & \textbf{(root, quality, ext, bass)} & \textbf{Shown as} & \textbf{Comment} \\
+        \midrule
+        \texttt{C:maj7}      & ok      & (0, 0, 3, 12)  & Cmaj7    & root position (\texttt{bass=12}) \\
+        \texttt{C:maj7/E}    & ok      & (0, 0, 3, 4)   & Cmaj7/E  & 1st inversion (\texttt{bass=E=4}) \\
+        \texttt{D:maj/5}     & ok      & (2, 0, 0, 9)   & D/A      & 5th above D is A (\texttt{bass=9}) \\
+        \texttt{Bb:7(b9)}    & ok      & (10, 2, 7, 12) & Bb7b9    & dominant + $\flat$9 \\
+        \texttt{C:11}        & ok      & (0, 5, 8, 12)  & C9sus4   & shorthand \texttt{11} $\to$ sus4 + 9 \\
+        \texttt{E:dim7}      & ok      & (4, 3, 5, 12)  & Edim7    & dim + dom7 \\
+        \texttt{C:6}         & partial & (0, 0, --, 12) & --       & 6th chord: trains root, quality, bass \\
+        \bottomrule
+    \end{tabular}
+    \caption{Examples of 4-label mapping in Dataset v3 (\texttt{root\_id}, \texttt{quality\_id}, \texttt{ext\_id}, \texttt{bass\_id}).}
+    \label{tab:label_examples}
+\end{table}
 
-\begin{itemize}
-    \item \textbf{raw\_audio\_jobs} --- The only collection in use: the staging queue between DAG~1 and DAG~2, holding the source, the WAV and annotation paths, the \texttt{crawl\_queue} id and the job status (\texttt{pending}, \texttt{processing}, \texttt{done}, \texttt{failed}).
-\end{itemize}
+\subsection{Data Quality Controls}
+
+Table~\ref{tab:quality_controls} summarises the automated quality gates applied before data reaches the AI model.
+
+\begin{longtable}{@{}
+    >{\raggedright\arraybackslash}p{0.24\linewidth}
+    >{\raggedright\arraybackslash}p{0.34\linewidth}
+    >{\raggedright\arraybackslash}p{0.34\linewidth}@{}}
+
+    \caption{Data Quality Controls in the DE Pipeline}\label{tab:quality_controls} \\
+    \toprule
+    \textbf{Control} & \textbf{Problem it prevents} & \textbf{How it works} \\
+    \midrule
+    \endfirsthead
+    \multicolumn{3}{l}{\footnotesize\itshape (Table~\ref{tab:quality_controls} continued)}\\
+    \toprule
+    \textbf{Control} & \textbf{Problem it prevents} & \textbf{How it works} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endlastfoot
+
+    Duration + Chroma alignment & A YouTube upload with a slightly different intro shifts every chord label in time. & Rejects recordings whose duration differs by $>3$\,s, then shifts the chord timeline by the chroma cross-correlation peak (\texttt{align\_offset\_ms} up to $\pm 2000$\,ms; rejects if score $<0.35$). \\
+    \addlinespace
+    Harmonic + bass mix & Drums and vocals mask chord tones, while removing bass destroys slash chords. & Demucs \texttt{htdemucs\_ft} removes \texttt{vocals + drums} and keeps \texttt{other + bass}. \\
+    \addlinespace
+    Hooktheory slash-bass backfill & Missing inversion flags cause the bass head to predict ``none'' for every chord. & \texttt{backfill\_hooktheory\_bass.py} restores all \texttt{inversion} fields across 4,806 Hooktheory clips, doubling true slash chords to 29,606 (13.69\%). \\
+    \addlinespace
+    Split by song & Segments from the same song in both train and test cause data leakage. & The split is computed from a hash of the clean \texttt{source\_url}, so every chord of a song stays in one split. \\
+    \addlinespace
+    Valid combination filter & Impossible labels (such as ``major + min7'') confuse the classifier. & Export keeps only the 41 musically valid \texttt{(quality, extension)} combinations. \\
+\end{longtable}
+
+\subsection{Final Dataset Status and Before--After Comparison}
+
+The data crawl and processing pipeline completed 100\% of the queue (\texttt{0 pending}). Table~\ref{tab:de_before_after} compares the initial prototype pipeline (v1) with the final production dataset pipeline (v3). Tables~\ref{tab:dataset_status} and~\ref{tab:class_distribution} show the final dataset numbers.
+
+\begin{longtable}{@{}
+    >{\raggedright\arraybackslash}p{0.24\linewidth}
+    >{\raggedright\arraybackslash}p{0.34\linewidth}
+    >{\raggedright\arraybackslash}p{0.34\linewidth}@{}}
+
+    \caption{Data Engineering Pipeline Comparison: Before (v1) vs.\ After (Final v3)}\label{tab:de_before_after} \\
+    \toprule
+    \textbf{Dimension} & \textbf{Before (Pipeline v1)} & \textbf{After (Final Pipeline v3)} \\
+    \midrule
+    \endfirsthead
+    \toprule
+    \textbf{Dimension} & \textbf{Before (Pipeline v1)} & \textbf{After (Final Pipeline v3)} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endlastfoot
+
+    Audio storage format & Fixed 2.0\,s segments (\texttt{(N, 48000)} array) & Whole song/section variable-length 1D array (24\,kHz \texttt{int16}) \\
+    \addlinespace
+    Label representation & 1 midpoint label per 2\,s segment & Complete chord timeline (\texttt{start\_ms}, \texttt{end\_ms}) per song \\
+    \addlinespace
+    Handler chain & 7 handlers (included fixed \texttt{Beat} and 2\,s \texttt{Segment}) & 5 handlers (no fixed cutting in DE; AI samples 5\,s--60\,s windows) \\
+    \addlinespace
+    Demucs model \& stems & \texttt{htdemucs\_6s} (\texttt{piano + guitar + other}, bass removed) & \texttt{htdemucs\_ft} (\textbf{\texttt{other + bass}}, preserving fundamental bass notes) \\
+    \addlinespace
+    Audio--label alignment & Duration check only ($\pm 3$\,s) & Duration check + \textbf{Chroma cross-correlation offset alignment} \\
+    \addlinespace
+    Label taxonomy & 3 IDs (\texttt{root}, \texttt{quality}, \texttt{ext}); no slash bass & \textbf{4 IDs} (\texttt{root}, \texttt{quality}, \texttt{ext}, \texttt{bass\_id} for 13 bass classes) \\
+    \addlinespace
+    PostgreSQL schema & 1 flat table (\texttt{training\_samples}) & 2 normalized tables (\texttt{training\_sections} + \texttt{training\_chords}) \\
+    \addlinespace
+    Dataset scale & 3,413 songs / 62,195 segments ($\sim$26 hours, crawl incomplete) & \textbf{6,222 songs / 216,216 chord events} ($\sim$55 hours, 13.69\% slash chords) \\
+\end{longtable}
+
+\begin{table}[H]
+    \centering
+    \small
+    \begin{tabularx}{\linewidth}{@{}lr@{\quad}lrr>{\raggedleft\arraybackslash}X@{}}
+        \toprule
+        \multicolumn{2}{c}{\textbf{Overall Dataset v3 Scale}} & \textbf{Split} & \textbf{Songs} & \textbf{Chord Events} & \textbf{Slash Chords} \\
+        \midrule
+        Total songs / sections & 6,222   & Train (69.5\%)      & 4,324 & 149,850 & 20,476 (13.66\%) \\
+        Total chord events     & 216,216 & Validation (20.1\%) & 1,251 &  43,310 &  5,912 (13.65\%) \\
+        Full labels (\texttt{ok}) & 209,871 & Test (10.4\%)    &   647 &  23,056 &  3,218 (13.96\%) \\
+        Partial labels (\texttt{partial}) & 6,345 & \textbf{Total} & \textbf{6,222} & \textbf{216,216} & \textbf{29,606 (13.69\%)} \\
+        \bottomrule
+    \end{tabularx}
+    \caption{Final Dataset v3 summary across splits (split by song, zero song overlap).}
+    \label{tab:dataset_status}
+\end{table}
+
+\begin{table}[H]
+    \centering
+    \small
+    \begin{tabular}{@{}lr@{\quad}lr@{\quad}lr@{\quad}lr@{}}
+        \toprule
+        \multicolumn{2}{c}{\textbf{Quality (6)}} & \multicolumn{4}{c}{\textbf{Extension (15)}} & \multicolumn{2}{c}{\textbf{Bass (13)}} \\
+        \midrule
+        major      & 120,003 & none  & 144,053 & nat13 & 1,018 & none (root pos.) & 186,610 \\
+        minor      &  55,886 & min7  &  19,865 & \#5   &   701 & A  (id 9)        &   3,683 \\
+        dominant   &  19,505 & dom7  &  19,155 & \#9   &   624 & C  (id 0)        &   2,897 \\
+        sus4       &   8,999 & maj7  &   9,022 & b9    &   540 & G  (id 7)        &   2,894 \\
+        sus2       &   4,164 & add9  &   6,011 & b5    &   486 & D  (id 2)        &   2,870 \\
+        diminished &   3,348 & nat9  &   5,152 & \#11  &   393 & E  (id 4)        &   2,703 \\
+        \textit{partial} & 4,311 & nat11 & 2,541 & b13 &   196 & B  (id 11)       &   2,595 \\
+                   &         & \textit{partial} & 6,345 & alt & 114 & Other 6 bass notes & 11,964 \\
+        \bottomrule
+    \end{tabular}
+    \caption{Class distribution in Dataset v3 (216,216 chord events). The 12 root classes are naturally balanced (min: F\# with 11,974; max: G with 25,094; ratio $2.09\times$).}
+    \label{tab:class_distribution}
+\end{table}
 
 \subsection{Technology Choice: Database Selection}
 
-The pipeline uses two databases. Each one is chosen for a specific stage, because the two stages have very different needs.
+The pipeline combines two databases and disk storage, each chosen for its specific workload.
 
 \subsubsection{Staging Layer: Why MongoDB?}
 
-Between DAG~1 and DAG~2, the system needs a place to temporarily hold raw audio jobs. At this point, each dataset source has a slightly different structure. Some jobs have annotation file paths, others do not. Some have YouTube URLs, others point to local files. The staging database must accept all of these without requiring a fixed schema. It also needs to handle many fast writes, and it should be able to delete old data automatically when it is no longer needed.
-
-Table~\ref{tab:db_staging} compares three candidate databases for this role.
+Between DAG~1 and DAG~2, downloaded files wait in a staging queue. Because different audio sources carry different metadata fields, MongoDB is selected (Table~\ref{tab:db_staging}).
 
 \begin{longtable}{@{}
-    >{\raggedright\arraybackslash}p{0.27\linewidth}
-    >{\raggedright\arraybackslash}p{0.22\linewidth}
-    >{\raggedright\arraybackslash}p{0.22\linewidth}
-    >{\raggedright\arraybackslash}p{0.22\linewidth}@{}}
+    >{\raggedright\arraybackslash}p{0.24\linewidth}
+    >{\raggedright\arraybackslash}p{0.21\linewidth}
+    >{\raggedright\arraybackslash}p{0.21\linewidth}
+    >{\raggedright\arraybackslash}p{0.21\linewidth}@{}}
 
     \caption{Database Comparison for the Staging Layer}\label{tab:db_staging} \\
     \toprule
@@ -3065,84 +3332,72 @@ Table~\ref{tab:db_staging} compares three candidate databases for this role.
     \endlastfoot
 
     Schema flexibility &
-    \cmark~Schema-less. Any field can be added to a document freely. &
-    \xmark~Fixed schema. Every new field needs a migration script. &
+    \cmark~Schema-less. Any field can be added freely. &
+    \xmark~Fixed schema. Every new field needs a migration. &
     Partial. Column family must be defined upfront. \\
     \addlinespace
-
     Write throughput &
-    High. Optimized for fast, sequential document writes. &
-    Moderate. Write speed drops under many concurrent inserts with indexes. &
-    Very high. But designed for fixed-structure time-series, not flexible docs. \\
+    High. Optimized for fast document writes. &
+    Moderate under concurrent inserts with indexes. &
+    Very high, but built for fixed time-series data. \\
     \addlinespace
-
     Auto-expiry (TTL) &
-    \cmark~Built-in TTL index. Documents are deleted automatically after a set time. &
-    \xmark~No native TTL. A separate cleanup job is required. &
-    \cmark~Per-row TTL exists, but applies uniformly to all data in a table. \\
+    \cmark~Built-in TTL index for automatic cleanup. &
+    \xmark~No native TTL; needs a separate job. &
+    \cmark~Per-row TTL exists. \\
     \addlinespace
-
-    Decoupling between pipeline stages &
-    \cmark~Acts as a message queue between DAG~1 and DAG~2. &
-    \xmark~Requires table polling; harder to decouple two DAGs cleanly. &
-    \xmark~Possible, but no native queue semantics or document flexibility. \\
+    Decoupling between DAGs &
+    \cmark~Works cleanly as a staging queue between DAG~1 and DAG~2. &
+    \xmark~Requires table polling on the same relational DB. &
+    \xmark~No flexible document queue semantics. \\
 \end{longtable}
 
-\textbf{Decision: MongoDB is selected.} The main reason is schema flexibility. Each audio job document can have different fields depending on where it comes from. When a new dataset source is added, no database migration is needed --- the new fields simply appear inside the document. The built-in TTL index also allows the system to clean up old staging data automatically, with no extra code.
+\subsubsection{Final Storage: PostgreSQL for Timelines, \texttt{.npy} Files for Audio}
 
-\subsubsection{Final Storage: Why PostgreSQL?}
-
-After DAG~2 finishes, the output data is clean and well-structured: one row per song (audio path, alignment, split) and its time-stamped chords with class ids. It is stored permanently and read by the model training code, which selects songs by split, source and label status. The same PostgreSQL server also holds the web application's tables (users, jobs, charts), where user edits must never be lost or only partially saved. The final database must therefore support queries across several tables and multi-row transactions.
-
-Table~\ref{tab:db_final} compares three candidate databases for this role.
+After DAG~2, each song has one metadata record (\texttt{training\_sections}), a chord timeline (\texttt{training\_chords}), and one 24\,kHz waveform file (\texttt{audio/SONG.npy}). Storing chord timelines in PostgreSQL and waveforms in \texttt{.npy} files keeps the database small (a few megabytes instead of 15\,GB), supports fast SQL queries on chord classes, and lets PyTorch load audio directly from disk (Table~\ref{tab:db_final}).
 
 \begin{longtable}{@{}
-    >{\raggedright\arraybackslash}p{0.27\linewidth}
+    >{\raggedright\arraybackslash}p{0.20\linewidth}
     >{\raggedright\arraybackslash}p{0.22\linewidth}
     >{\raggedright\arraybackslash}p{0.22\linewidth}
     >{\raggedright\arraybackslash}p{0.22\linewidth}@{}}
 
-    \caption{Database Comparison for the Final Storage Layer}\label{tab:db_final} \\
+    \caption{Options for Storing Processed Audio and Chord Timelines}\label{tab:db_final} \\
     \toprule
-    \textbf{Criterion} & \textbf{PostgreSQL} & \textbf{MongoDB} & \textbf{Cassandra} \\
+    \textbf{Criterion} & \textbf{Audio inside PostgreSQL} & \textbf{Audio inside MongoDB} & \textbf{Timelines in PostgreSQL, audio in \texttt{.npy} files} \\
     \midrule
     \endfirsthead
     \toprule
-    \textbf{Criterion} & \textbf{PostgreSQL} & \textbf{MongoDB} & \textbf{Cassandra} \\
+    \textbf{Criterion} & \textbf{Audio inside PostgreSQL} & \textbf{Audio inside MongoDB} & \textbf{Timelines in PostgreSQL, audio in \texttt{.npy} files} \\
     \midrule
     \endhead
     \bottomrule
     \endlastfoot
 
-    ACID transactions &
-    \cmark~Full multi-table ACID. Safe for concurrent user edits and chord updates. &
-    Partial. Single-document writes are atomic; cross-collection updates are not. &
-    \xmark~No multi-row transactions. Consistency is eventual, not guaranteed. \\
+    Filtering and counting chord classes &
+    \cmark~SQL. &
+    Limited. &
+    \cmark~Fast SQL on compact rows. \\
     \addlinespace
-
-    Multi-table JOIN queries &
-    \cmark~Full SQL: JOIN, subquery, window function. Ideal for dashboard analytics. &
-    Limited. The \texttt{\$lookup} operator works for simple cases but is slower. &
-    \xmark~No JOIN support at all. One table per query only. \\
+    Database size &
+    \xmark~Bloats DB by $>15$\,GB; slow backups. &
+    \xmark~Same problem. &
+    \cmark~Database stays under 50\,MB. \\
     \addlinespace
-
-    Flexible structured data &
-    \cmark~JSONB column stores chord timelines as JSON with native SQL query support. &
-    \cmark~Native document format. Flexible but harder to query with SQL logic. &
-    \xmark~No native JSON support. All columns must be typed and defined. \\
+    Training I/O speed &
+    Slow: large binary queries. &
+    Slow: large binary queries. &
+    \cmark~Direct \texttt{np.load} per song from SSD. \\
     \addlinespace
-
-    Suitable for production app data &
-    \cmark~Best fit. &
-    Partial fit. &
-    \xmark~Not ideal. \\
+    Data integrity &
+    \cmark~Transactions and foreign keys. &
+    Partial. &
+    \cmark~Foreign key \texttt{song\_id} + atomic \texttt{.npy} rename. \\
 \end{longtable}
-
-\textbf{Decision: PostgreSQL is selected.} The web application queries data across multiple tables --- for example, to load a user's song library or build the Admin Dashboard. These queries require SQL JOINs that MongoDB and Cassandra cannot handle well. ACID transactions are also essential: when a user saves a chord correction via the Edit Marker, the chord value and the \texttt{is\_user\_edited} flag must be saved together in one atomic operation. PostgreSQL's JSONB column handles the chord timeline perfectly, giving the flexibility of a document with the queryability of SQL.
 
 \subsection{Chapter Summary}
 
-Chapter~6 described the DDD architecture of the data engineering pipeline, the responsibilities of each bounded context, and the data flow through all three Airflow DAGs. The Chain of Responsibility handler pattern makes the audio processing stage modular and easy to extend. MongoDB is used for the staging layer because it handles flexible, short-lived job data with no schema constraints. PostgreSQL is used for the final storage layer because it provides reliable transactions and powerful SQL queries for the web application. Chapter~7 will now describe the AI model that consumes the processed audio features produced by this pipeline.
+Chapter~6 presented the Data Engineering pipeline that builds Dataset v3. Following a DDD Onion architecture, two Airflow DAGs download, align, separate, and label 6,222 recordings into 216,216 time-aligned chord events (including 29,606 slash chords). Storing whole-section 24\,kHz waveforms (\texttt{other + bass} stems from Demucs \texttt{htdemucs\_ft}) together with chroma-aligned chord timelines in \texttt{chords.parquet} gives the AI model in Chapter~7 clean, long-range musical context.
 
 
 \newpage
@@ -3153,154 +3408,322 @@ Chapter~6 described the DDD architecture of the data engineering pipeline, the r
 
 \subsection{MERT: Music Understanding Model}
 
-\textbf{MERT} (Music Encoder Representation from Transformers) is a self-supervised pre-trained model designed for Music Information Retrieval tasks. It was developed by the Music AI Platform (m-a-p) research group and published at ICLR 2024.
+\textbf{MERT} (Music Encoder Representation from Transformers) is a self-supervised foundation model designed for music audio tasks, developed by the Music AI Platform (m-a-p) group and published at ICLR 2024.
 
-Key facts about MERT-v1-330M:
+Key facts about \texttt{MERT-v1-330M}:
 \begin{itemize}
-    \item \textbf{Pre-training data:} 160,000 hours of music audio from diverse genres.
-    \item \textbf{Architecture:} A Transformer encoder similar to HuBERT, but with a multi-task self-supervised objective.
-    \item \textbf{Teachers:} Two teacher signals are used during pre-training: an \textit{RVQ acoustic teacher} (captures timbre and pitch) and an \textit{MFCC teacher} (captures rhythm and temporal patterns). This combination makes MERT understand both the pitch content and the temporal structure of music.
-    \item \textbf{Parameter count:} 330 million parameters.
-    \item \textbf{Benchmark performance:} MERT achieves state-of-the-art or near-state-of-the-art results on 14 standard MIR benchmark tasks, including chord recognition, beat tracking, and pitch detection.
-\end{itemize}
-
-Why MERT is the best choice for this project:
-\begin{itemize}
-    \item It was specifically designed for local-level MIR tasks (predicting a label per time segment), which matches the chord recognition problem exactly.
-    \item It outperforms comparable audio models (Music2Vec, CLAP, MusicBERT) on chord-level prediction benchmarks.
-    \item It is available on HuggingFace as \texttt{m-a-p/MERT-v1-330M} and can be loaded in one line of Python.
-    \item Fine-tuning can be done on a single GPU with LoRA, making it feasible for a student research project.
+    \item \textbf{Pre-training data:} 160,000 hours of music audio across many genres.
+    \item \textbf{Architecture:} A 7-layer convolutional waveform encoder followed by 24 Transformer layers (330 million parameters). At a 24\,kHz input sample rate, the CNN uses a hop size of 320 samples (about 75 frames per second, or 13.3\,ms per frame), so a 5.0-second audio chunk produces exactly \textbf{374 frames} of 1024-dimensional vectors.
+    \item \textbf{Dual teachers:} Pre-trained with an acoustic teacher (pitch and timbre) and an MFCC teacher (rhythm and time changes), allowing the model to hear both notes and beat structure.
+    \item \textbf{25-Layer Weighted Sum:} Different layers capture different musical details. Instead of using only the last layer, our model combines all 25 hidden states (the input projection plus 24 Transformer layers) using learnable softmax weights:
+    \[
+        h_t = \sum_{k=0}^{24} \text{softmax}(w)_k \, H_{k,t} \in \mathbb{R}^{1024}
+    \]
 \end{itemize}
 
 \subsection{LoRA: Low-Rank Adaptation}
 
-\textbf{LoRA} (Low-Rank Adaptation) is a parameter-efficient fine-tuning technique. Instead of updating all 330 million parameters in the MERT backbone, LoRA \textit{freezes} the pre-trained weights and attaches small trainable adapter matrices to selected attention layers.
-
-The mathematical principle is:
+Updating all 330 million parameters of MERT requires too much memory and easily overfits on smaller datasets. We therefore use \textbf{LoRA} (Low-Rank Adaptation), which freezes the original MERT weights and attaches small trainable matrices to the attention layers (\texttt{q\_proj}, \texttt{k\_proj}, \texttt{v\_proj}, and \texttt{out\_proj}):
 \[
     W_{\text{eff}} = W + \frac{\alpha}{r} \cdot A \cdot B
 \]
-where $W$ is the frozen pre-trained weight matrix, $A \in \mathbb{R}^{d \times r}$ and $B \in \mathbb{R}^{r \times d}$ are the trainable low-rank matrices, $r$ is the rank (a small number such as 8 or 16), and $\alpha$ is a scaling factor.
+where $W$ is the frozen weight matrix, $A$ and $B$ are low-rank matrices with rank $r=32$, and $\alpha=64$ is the scaling factor.
 
-For a weight matrix of size $768 \times 768$ (589,824 parameters), using LoRA with $r=8$ only adds $(768 \times 8) + (8 \times 768) = 12,288$ trainable parameters --- a reduction of 98\%.
-
-Advantages of LoRA for this project:
+Advantages of LoRA in our final setup:
 \begin{itemize}
-    \item \textbf{Low VRAM requirement:} Training fits on a single RTX 3090 or Google Colab A100 (40\,GB).
-    \item \textbf{Zero inference overhead:} Before deployment, the LoRA matrices $A$ and $B$ are merged into $W$, so the deployed model has exactly the same architecture and speed as the original MERT.
-    \item \textbf{No catastrophic forgetting:} The frozen backbone retains its general music knowledge. Only the adapter matrices learn the chord classification task.
-    \item \textbf{Easy experimentation:} Changing the rank $r$ (8 / 16 / 32) produces different model variants that can be compared in ablation experiments.
+    \item \textbf{Fits on a single GPU:} Only about 2\% of parameters are trained, so training runs comfortably on a single 24\,GB GPU (Google Colab NVIDIA L4).
+    \item \textbf{Zero extra inference time:} Before exporting to ONNX, the LoRA weights $A \cdot B$ are merged directly into $W$ (\texttt{merge\_and\_unload()}), so inference runs at the exact same speed as the original MERT model.
+    \item \textbf{Keeps general music knowledge:} Freezing the base weights prevents the model from forgetting what it learned from 160,000 hours of music.
 \end{itemize}
 
-\subsection{Cascaded 3-Head Classification Architecture}
+\subsection{Model v5.1 Architecture: Bass-First Full-Song Context and 145-State CRF}
 
-The key novelty of ChordSense Pro's AI model is the \textbf{Cascaded 3-Head} output architecture. Instead of predicting a chord directly from a flat list of 100+ class labels, the prediction is structured into three sequential heads:
+The final model (\textbf{Model v5.1}) uses a \textbf{two-stage frame-level architecture} (Figure~\ref{fig:ai_v51_arch}). Stage~1 processes 5-second audio chunks at 75\,Hz to keep GPU memory low, while Stage~2 looks across the \textbf{entire song} to understand the musical key, bass line, and chord progression.
+
+\begin{figure}[H]
+    \centering
+    \resizebox{\textwidth}{!}{%
+    \begin{tikzpicture}[>=Stealth,
+        box/.style={draw=#1!65!black, fill=#1!12, rounded corners=3pt, align=center, font=\footnotesize, minimum height=1.15cm, inner sep=5pt},
+        arr/.style={->, thick}]
+        % Column 1: Input
+        \node[box=gray, text width=3.1cm] (wav) at (0,0) {\textbf{24\,kHz Mono Audio}\\ \scriptsize $K \times 5.0$\,s chunks\\ \scriptsize Clamped norm ($-55$\,dBFS)};
+        % Column 2: Stage 1 Acoustic Encoders
+        \node[box=blue, text width=3.7cm] (mert) at (4.5,1.05) {\textbf{MERT-v1-330M + LoRA}\\ \scriptsize ($r=32$, \texttt{q,k,v,out\_proj})\\ \scriptsize 25-layer sum $\to$ 256-d @ 75\,Hz};
+        \node[box=orange, text width=3.7cm] (cqt) at (4.5,-1.05) {\textbf{5-Octave Harmonic CQT}\\ \scriptsize (\texttt{C1=32.7\,Hz .. B5=987.8\,Hz})\\ \scriptsize 60 semitones + Bass Pedal Hold};
+        % Column 3: Stage 2 Bottleneck & Context
+        \node[box=teal, text width=3.6cm] (sust) at (9.4,1.05) {\textbf{Dual Chroma \& Sustain}\\ \scriptsize Low \& full chroma (12-d)\\ \scriptsize 80\,ms vs.\ 520\,ms sustain filter};
+        \node[box=violet, text width=3.6cm] (conf) at (9.4,-1.05) {\textbf{4-Layer Bi-Conformer}\\ \scriptsize ($d=256$, RoPE attention)\\ \scriptsize + \textbf{LocalKeyHead} (24 keys)};
+        % Column 4: Stage 2 Joint Heads & CRF
+        \node[box=red, text width=3.9cm] (heads) at (14.4,1.05) {\textbf{Bass-First Joint Heads}\\ \scriptsize 1. \texttt{TrueBass} (13) $\to$ 2. \texttt{Root} (13)\\ \scriptsize 3. \texttt{Roll(-r) Type} (41) $\to$ 4. \texttt{SlashBass}};
+        \node[box=green, text width=3.9cm] (crf) at (14.4,-1.05) {\textbf{145-State Skeleton CRF}\\ \scriptsize 12 guide-tone shells $\times$ 12 roots + \texttt{N}\\ \scriptsize Viterbi decode + silence removal};
+        % Clean non-crossing arrows
+        \draw[arr] (wav.east) -- ++(0.35,0) |- (mert.west);
+        \draw[arr] (wav.east) -- ++(0.35,0) |- (cqt.west);
+        \draw[arr] (mert.east) -- (sust.west);
+        \draw[arr] (cqt.east) -- (conf.west);
+        \draw[arr] (sust.south) -- (conf.north);
+        \draw[arr] (sust.east) -- (heads.west);
+        \draw[arr] (conf.east) -- ++(0.35,0) |- ([yshift=-2mm]heads.west);
+        \draw[arr] (conf.east) -- (crf.west);
+        \draw[arr] (heads.south) -- (crf.north);
+    \end{tikzpicture}}
+    \caption{Two-Stage Architecture of Model v5.1: 5-second MERT + 5-Octave CQT Acoustic Encoder (left) and Full-Song Bi-Conformer + Bass-First Joint CRF Decoder (right).}
+    \label{fig:ai_v51_arch}
+\end{figure}
+
+The architecture consists of five key building blocks:
 
 \begin{enumerate}
-    \item \textbf{Head 1 --- Root (12 classes):} Predicts the root note: C, C\#, D, D\#, E, F, F\#, G, G\#, A, A\#, B.
-    \item \textbf{Head 2 --- Quality (6 classes):} Predicts the chord quality: major, minor, dominant, diminished, augmented, suspended. This head receives the MERT embedding \textit{plus} the logits from Head 1.
-    \item \textbf{Head 3 --- Extension (8 classes):} Predicts the harmonic extension: none, maj7, min7, dom7, 9th, 11th, 13th, altered. This head receives the MERT embedding \textit{plus} the logits from Head 1 \textit{and} Head 2.
+    \item \textbf{5-Octave Harmonic CQT and Bass Pedal Hold:} In piano intros without an electric bass guitar, the lowest note is played in the middle-low register (\texttt{Octave 3}, 130--250\,Hz), while the right hand plays a louder melody above it. To prevent the model from confusing a loud melody note with the chord root, an exact 5-octave Constant-Q Wavelet Filterbank (\texttt{C1 = 32.7\,Hz} to \texttt{B5 = 987.8\,Hz}, 60 semitone bins) runs alongside MERT. A causal \texttt{BassPedalHoldLayer} ($\tau = 1.15$\,s) remembers the low bass note struck on Beat~1 across the rest of the bar.
+    \item \textbf{Dual-Register Chroma and Sustain Filter:} Two 12-note chroma heads predict the low notes (\texttt{c\_low}) and all sounding notes (\texttt{c\_full}). The \texttt{MultiScaleSustainLayer} compares short activity (80\,ms, 7 frames) against long sustain (520\,ms, 39 frames). Fast passing melody notes ($<350$\,ms) are filtered out, while notes held for $\ge 500$\,ms activate chord extensions (such as \texttt{add9} or \texttt{maj7}).
+    \item \textbf{4-Layer Bi-Conformer and Dynamic Local Key Head:} The frame features from all 5-second chunks are joined into a full-song sequence ($d=256$) and passed through a 4-layer Macaron Bi-Conformer with Rotary Position Embedding (RoPE) and depthwise convolution ($k=15$). On top of the Conformer, \texttt{LocalKeyHead} pools a 4-second window to predict the current musical key across 24 classes (12 Major + 12 Minor keys).
+    \item \textbf{Bass-First Root-Conditioned Joint Heads (493 States):} Predicting Root, Quality, and Extension with independent heads can produce impossible or out-of-key combinations (for example, combining Root = C with Quality = minor from an upper \texttt{Em7} voicing to output \texttt{Cm} inside a C Major song). Model v5.1 solves this by predicting in a strict bottom-up order:
+    \begin{itemize}
+        \item \textbf{Step 1 --- Physical \texttt{TrueBassHead} (13 classes):} Predicts the actual lowest sounding note (\texttt{0..11 = C..B}, or \texttt{12 = N} for silence) on 100\% of frames.
+        \item \textbf{Step 2 --- Bass-Conditioned \texttt{RootHead} (13 classes):} Uses the Conformer context, the local key, and the predicted physical bass to find the chord root (\texttt{0..11}) or silence (\texttt{N = 12}).
+        \item \textbf{Step 3 --- Pitch-Equivariant Rotation and \texttt{ChordTypeHead} (41 classes):} For each candidate root $r \in \{0..11\}$, all 12-note vectors (physical bass, bass hold, low chroma, full chroma, sustain, and major/minor key profiles) are circularly shifted by $-r$ semitones (\texttt{Roll(-r)}) so that index~0 is always the candidate root. \texttt{ChordTypeHead} then scores the \textbf{41 valid quality--extension types} given root $r$:
+        \[
+            \log P(R_t = r, \text{Type}_t = m \mid X) = \log P(R_t = r \mid X) + \log P(\text{Type}_t = m \mid R_t = r, X)
+        \]
+        Because \texttt{ChordTypeHead} sees relative intervals above the root, learning a rare jazz chord in one key automatically generalizes to all 12 keys without slow CPU pitch-shifting. Together with silence \texttt{N}, this forms $1 + 12 \times 41 = \mathbf{493}$ valid joint chord states.
+        \item \textbf{Step 4 --- \texttt{SlashBassHead} (13 classes):} Compares the physical bass and the chord root to output a slash inversion (\texttt{0..11}, e.g.\ \texttt{C/E}) or root position (\texttt{12 = none}).
+    \end{itemize}
+    \item \textbf{12 Guide-Tone Skeletons and 145-State CRF:} To stop chord labels from flickering between frames, the 41 chord types are grouped into \textbf{12 Guide-Tone Skeleton Families} based on their core 3rd, 5th, and 7th intervals (Table~\ref{tab:skeleton_families}). Summing the probabilities inside each family gives $1 + 12 \times 12 = \mathbf{145}$ skeleton states (State~0 = \texttt{N}, States~1..144 = 12 roots $\times$ 12 skeletons). A \textbf{Linear-Chain Conditional Random Field (CRF)} runs Viterbi decoding over the whole song to lock a smooth skeleton sequence first, and then picks the exact extension inside that skeleton using the sustain filter.
 \end{enumerate}
 
-This cascaded conditioning resolves the core spectral ambiguity problem. Am7 and C6 contain the same four pitch classes, so a flat classifier cannot distinguish them from the audio alone. But in the cascaded design, Head 1 first determines the root note (A vs.\ C). Head 3 then receives this root information as context, making it far easier to determine that the extension is ``min7'' (given root A) rather than ``6th'' (given root C).
+\begin{table}[H]
+    \centering
+    \small
+    \begin{tabular}{@{}clll@{}}
+        \toprule
+        \textbf{ID} & \textbf{Skeleton Family} & \textbf{Core Intervals} & \textbf{Member Chord Types (41 Valid Combinations)} \\
+        \midrule
+        0  & \texttt{MAJ\_SHELL}  & 1 -- 3 -- 5        & \texttt{maj}, \texttt{add9} \\
+        1  & \texttt{MAJ7\_SHELL} & 1 -- 3 -- 7        & \texttt{maj7}, \texttt{maj9}, \texttt{maj11}, \texttt{maj7\#11}, \texttt{maj13} \\
+        2  & \texttt{DOM7\_NAT}   & 1 -- 3 -- $\flat$7 & \texttt{7}, \texttt{9}, \texttt{11}, \texttt{13} \\
+        3  & \texttt{DOM7\_ALT}   & 1 -- 3 -- $\flat$7 + alt & \texttt{7b5}, \texttt{7\#5}, \texttt{7b9}, \texttt{7\#9}, \texttt{7\#11}, \texttt{7b13}, \texttt{7alt} \\
+        4  & \texttt{MIN\_SHELL}  & 1 -- $\flat$3 -- 5 & \texttt{m}, \texttt{madd9} \\
+        5  & \texttt{MIN7\_SHELL} & 1 -- $\flat$3 -- $\flat$7 & \texttt{m7}, \texttt{m7b9}, \texttt{m9}, \texttt{m11}, \texttt{m7\#11}, \texttt{m13}, \texttt{m7b13} \\
+        6  & \texttt{MIN\_MAJ7}   & 1 -- $\flat$3 -- 7 & \texttt{m(maj7)} \\
+        7  & \texttt{HDIM\_SHELL} & 1 -- $\flat$3 -- $\flat$5 -- $\flat$7 & \texttt{m7b5} \\
+        8  & \texttt{DIM\_SHELL}  & 1 -- $\flat$3 -- $\flat$5 -- $\flat\flat$7 & \texttt{dim}, \texttt{dim7} \\
+        9  & \texttt{AUG\_SHELL}  & 1 -- 3 -- $\sharp$5 / $\flat$5 & \texttt{aug}, \texttt{b5} \\
+        10 & \texttt{SUS2\_SHELL} & 1 -- 2 -- 5        & \texttt{sus2}, \texttt{maj7sus2}, \texttt{7sus2} \\
+        11 & \texttt{SUS4\_SHELL} & 1 -- 4 -- 5        & \texttt{sus4}, \texttt{maj7sus4}, \texttt{7sus4}, \texttt{9sus4}, \texttt{13sus4} \\
+        \bottomrule
+    \end{tabular}
+    \caption{The 12 Guide-Tone Skeleton Families that partition all 41 valid chord types into 145 CRF states.}
+    \label{tab:skeleton_families}
+\end{table}
 
-\subsection{Training Dataset}
+\subsection{Training Configuration and Three-Phase Pipeline}
 
-To provide broad chord vocabulary coverage, the following datasets are combined:
-
-\begin{itemize}
-    \item \textbf{McGill Billboard Dataset (1,300 songs):} Standard academic benchmark for pop and rock chord recognition, annotated in JAMS format.
-    \item \textbf{JAAH --- Jazz Audio-Aligned Harmony (113 tracks):} Jazz recordings with extensive extended chord annotations (dominant 7th, maj7, min7, dim7, aug). Critical for Head 2 (Quality) and Head 3 (Extension) training.
-    \item \textbf{ChoCo Corpus (20,000 tracks):} The largest open-license chord annotation corpus, including many jazz standards with 9th, 11th, 13th, and altered chord examples.
-    \item \textbf{RWC Popular Music Database (100 tracks):} Japanese pop with full chord annotation.
-    \item \textbf{Kaggle Guitar Chord Dataset v3 (7,000+ recordings):} Isolated guitar chord recordings.
-    \item \textbf{VN Piano Extended Chord Dataset (custom):} A dedicated collection of Vietnamese piano recordings covering 7th through 13th chord types, manually recorded and pitch-shift augmented by the authors. This is the primary academic contribution of the project and will be published on Zenodo.
-\end{itemize}
-
-The combined dataset is split 70\% training / 20\% validation / 10\% test using stratified sampling to ensure all rare extended chord classes appear in each split.
-
-\subsection{Training Configuration}
+Model v5.1 is trained on Dataset v3 (6,222 songs, 216,216 chord events) on Google Colab Pro (NVIDIA L4, 24\,GB VRAM) in three phases (Table~\ref{tab:training_config}). Auxiliary targets (\texttt{type\_id}, \texttt{skel\_id}, \texttt{true\_bass}, \texttt{local\_key\_id}, and 12-bit chroma masks) are computed automatically in RAM when loading \texttt{chords.parquet}. Any audio frame with loudness below $-45.0$\,dBFS is assigned the silence label \texttt{N} (\texttt{root\_id = 12}).
 
 \begin{longtable}{@{}
-    >{\raggedright\arraybackslash}p{0.40\linewidth}
-    >{\raggedright\arraybackslash}p{0.55\linewidth}@{}}
+    >{\raggedright\arraybackslash}p{0.34\linewidth}
+    >{\raggedright\arraybackslash}p{0.61\linewidth}@{}}
 
-    \caption{AI Model Training Hyperparameters}\label{tab:training_config} \\
+    \caption{Model v5.1 Training Configuration and Hyperparameters}\label{tab:training_config} \\
     \toprule
-    \textbf{Hyperparameter} & \textbf{Value / Description} \\
+    \textbf{Parameter} & \textbf{Value / Description} \\
     \midrule
     \endfirsthead
     \multicolumn{2}{l}{\footnotesize\itshape (Table~\ref{tab:training_config} continued)}\\
     \toprule
-    \textbf{Hyperparameter} & \textbf{Value / Description} \\
+    \textbf{Parameter} & \textbf{Value / Description} \\
     \midrule
     \endhead
     \bottomrule
     \endlastfoot
 
-    Base Model & MERT-v1-330M (pre-trained on 160,000 hours of music) \\
+    Acoustic Backbone & \texttt{m-a-p/MERT-v1-330M} (25-layer weighted sum) + 5-Octave CQT (60 bins, \texttt{C1..B5}) \\
     \addlinespace
-    Fine-Tuning Method & Low-Rank Adaptation (LoRA, rank $r=8$, scaling factor $\alpha=16$) \\
+    LoRA Configuration & Rank $r=32$, $\alpha=64$, dropout $0.1$, target modules: \texttt{[q\_proj, k\_proj, v\_proj, out\_proj]} \\
     \addlinespace
-    Trainable Parameters & Approximately 3.96 million (1.2\% of total backbone) \\
+    Context Decoder & 4-layer RoPE Bi-Conformer ($d=256$, 4 heads, conv kernel 15) + 145-state CRF (stride 4 = 53.3\,ms) \\
     \addlinespace
-    Audio Segment Duration & 2.0 seconds (aligned to musical beat boundaries) \\
+    Phase 1 (Frozen MERT, 20\,s) & 15 epochs on 20\,s windows ($4 \times 5$\,s chunks), MERT frozen, trains CQT bass, Bi-Conformer, joint heads, and CRF ($\text{lr}_{\text{head}} = 3 \times 10^{-4}$). \\
     \addlinespace
-    Training Phases & Phase 1 (5 epochs): Root + Quality heads on full dataset. Phase 2 (10 epochs): all 3 heads with Focal Loss for Extension. Phase 3 (5 epochs): fine-tune on VN dataset only. \\
+    Phase 2 (LoRA + Musical Augment, 20\,s) & 20 epochs on 20\,s windows, unfreezes LoRA ($\text{lr}_{\text{lora}} = 3 \times 10^{-5}$, $\text{lr}_{\text{head}} = 1.5 \times 10^{-4}$, batch size $2 \times 2$ grad accum, FP16 AMP). \\
     \addlinespace
-    Batch Size & 32 segments per batch \\
+    Phase 3 (Full-Song Polish, 60\,s) & Caches MERT+LoRA 256-d embeddings and 60-bin CQT to SSD; fine-tunes Bi-Conformer, joint heads, and CRF on 60\,s full-song sequences ($\text{lr}_{\text{head}} = 5 \times 10^{-5}$, effective batch 16, $\sim$15\,min). \\
     \addlinespace
-    Optimizer & AdamW with linear warmup and cosine decay \\
+    6-Component Loss (\texttt{ChordLossV5}) & $\mathcal{L} = 0.36\,\mathcal{L}_{\text{CRF}} + 0.10\,\mathcal{L}_{\text{Root}} + 0.23\,\mathcal{L}_{\text{Type-Focal}} + 0.16\,\mathcal{L}_{\text{Bass}} + 0.08\,\mathcal{L}_{\text{Chroma}} + 0.07\,\mathcal{L}_{\text{Key}}$ \\
     \addlinespace
-    Learning Rate (Phase 1--2) & $2 \times 10^{-4}$ \\
+    Fast Musical Augmentations & (1) \textbf{MelodyOverlay} ($p=0.50$): adds synthetic fast passing melody (keeps chord label) or sustained 9th/maj7 tone (upgrades triad label); (2) \textbf{BassRegisterDropout} ($p=0.30$): high-pass filter at 135--195\,Hz simulating solo piano intros without electric bass; (3) \textbf{SilenceIntro} ($p=0.20$): inserts quiet room noise ($<-50$\,dBFS) labelled as \texttt{N}. \\
     \addlinespace
-    Learning Rate (Phase 3) & $5 \times 10^{-5}$ (lower to avoid overwriting general knowledge) \\
-    \addlinespace
-    Loss Function & Cross-entropy (Head 1, Head 2); Focal Loss $\gamma=2$ (Head 3 for class imbalance) \\
-    \addlinespace
-    Data Augmentation & Pitch shifting ($\pm 6$ semitones $\times$ 12 keys) + mild noise injection; label-aware oversampling for extended chords (4$\times$ for 9th+) \\
-    \addlinespace
-    Early Stopping & Patience = 3 epochs on validation Weighted Chord Score \\
-    \addlinespace
-    Training Platform & Google Colab (NVIDIA A100 40\,GB) \\
+    Training Hardware & Google Colab Pro (NVIDIA L4 24\,GB VRAM); deployed on local NVIDIA RTX 3050 (4\,GB VRAM). \\
 \end{longtable}
 
-\subsection{Target Performance Benchmarks}
+\subsection{Two-Stage ONNX Serving and Smart Demucs Pre-Processing}
 
+For production use (\texttt{AI/src/serve.py} and \texttt{AI/test\_ui.py}), LoRA weights are merged into MERT and exported as a \textbf{two-stage ONNX model}:
+\begin{itemize}
+    \item \textbf{Stage 1 --- \texttt{model\_v5\_1\_fullsong\_p3.onnx} ($\sim$1.18\,GB):} Takes 5.0-second audio windows (step 2.5\,s with triangle overlap-add) and outputs 256-d acoustic embeddings and 60-bin CQT features.
+    \item \textbf{Stage 2 --- \texttt{model\_v5\_1\_fullsong\_p3\_decoder.onnx} ($\sim$17.2\,MB):} Takes the concatenated features of the \textbf{entire song} and runs the Bi-Conformer, Bass-First Joint Heads, and 145-state CRF in under 8\,ms.
+\end{itemize}
+
+Figure~\ref{fig:ai_serve_flow} illustrates the end-to-end audio serving pipeline:
+
+\begin{figure}[H]
+    \centering
+    \resizebox{\textwidth}{!}{%
+    \begin{tikzpicture}[>=Stealth,
+        node/.style={draw=#1!65!black, fill=#1!12, rounded corners=3pt, align=center, font=\footnotesize, minimum height=1.15cm, inner sep=5pt},
+        arr/.style={->, thick}]
+        \node[node=gray, text width=2.5cm]   (in)   at (0,0)      {\textbf{Input Audio}\\ \scriptsize WAV, MP3, FLAC,\\ \scriptsize OGG, M4A};
+        \node[node=teal, text width=3.2cm]   (solo) at (3.7,0)    {\textbf{1. Solo Detector}\\ \scriptsize \texttt{detect\_solo\_clean\_audio}\\ \scriptsize STFT HPSS ($\sim$30\,ms)};
+        \node[node=orange, text width=3.7cm] (dem)  at (9.2,1.15) {\textbf{2a. Demucs \texttt{htdemucs\_ft}}\\ \scriptsize Full-band mix: keep \texttt{other + bass}\\ \scriptsize + disk cache (\texttt{.demucs\_cache})};
+        \node[node=green, text width=3.7cm]  (byp)  at (9.2,-1.15){\textbf{2b. Auto-Bypass}\\ \scriptsize Clean solo piano/guitar\\ \scriptsize ($<0.1$\,s, keeps natural harmonics)};
+        \node[node=blue, text width=3.2cm]   (onnx) at (14.4,0)   {\textbf{3. Two-Stage ONNX}\\ \scriptsize Stage 1: 5\,s Encoder + CQT\\ \scriptsize Stage 2: Full-Song CRF};
+        \node[node=violet, text width=2.8cm] (out)  at (17.8,0)   {\textbf{4. Clean JSON Output}\\ \scriptsize Hide silent \texttt{N} segments\\ \scriptsize Key-aware \texttt{\#}/\texttt{b} spelling};
+        % Orthogonal arrows with clean horizontal labels in the 1.8cm gap
+        \draw[arr] (in.east) -- (solo.west);
+        \draw[arr] ([yshift=2.5mm]solo.east) -- ++(0.45,0) |- node[pos=0.72, above, font=\scriptsize]{full-band mix} (dem.west);
+        \draw[arr] ([yshift=-2.5mm]solo.east) -- ++(0.45,0) |- node[pos=0.72, below, font=\scriptsize]{solo clean} (byp.west);
+        \draw[arr] (dem.east) -- ++(0.5,0) |- ([yshift=2.5mm]onnx.west);
+        \draw[arr] (byp.east) -- ++(0.5,0) |- ([yshift=-2.5mm]onnx.west);
+        \draw[arr] (onnx.east) -- (out.west);
+    \end{tikzpicture}}
+    \caption{Production Inference Pipeline in \texttt{serve.py} with Smart Solo-Instrument Demucs Bypass and Two-Stage ONNX Decoding.}
+    \label{fig:ai_serve_flow}
+\end{figure}
+
+Four practical engineering rules make serving fast and clean on a 4\,GB consumer GPU (RTX 3050):
+\begin{enumerate}
+    \item \textbf{Smart Demucs Auto-Bypass:} Before calling Demucs, \texttt{detect\_solo\_clean\_audio()} checks the percussive ratio and high-frequency energy (4.5--10\,kHz) in 30\,ms. If the file is a clean solo piano or guitar recording, Demucs is bypassed automatically, cutting pre-processing time from $\sim$20\,s to $<0.1$\,s.
+    \item \textbf{VRAM Sharing and Stem Caching:} On GPUs with $\le 6$\,GB VRAM, the server streams 6-second chunks through Demucs on CUDA, releases VRAM before running ONNX, and caches separated \texttt{other + bass} stems on disk (\texttt{0.05\,s} on repeat runs).
+    \item \textbf{Soft-Clamped Normalization:} Waveform normalization clamps the standard deviation floor at $1.8 \times 10^{-3}$ ($-55$\,dBFS), so quiet room noise at the start of a recording is never amplified into false chords.
+    \item \textbf{Automatic Silence (\texttt{N}) Suppression and Key-Aware Spelling:} Silent segments (\texttt{root\_id = 12}) are filtered out of the final JSON timeline by default, and chord roots/bass notes are automatically spelled with flats (\texttt{Bb}, \texttt{Eb}) or sharps (\texttt{F\#}, \texttt{C\#}) according to the song's detected key.
+\end{enumerate}
+
+\subsection{Experimental Evaluation and Model Comparison}
+
+During development, four model versions (\textbf{v2}, \textbf{v3}, \textbf{v4}, and \textbf{v5.1}) were trained and evaluated on the held-out splits of Dataset v3 (Table~\ref{tab:model_evolution_eval}):
+\begin{itemize}
+    \item \textbf{Model v2 (5\,s Clip-Level, 3 Heads):} Mean-pooled 374 MERT frames into one vector per 5\,s window to predict Root, Quality, and Extension (LoRA $r=16$). It could not detect slash chords or short passing chords.
+    \item \textbf{Model v3 (5\,s Clip-Level, 4 Heads):} Added a 4th head for \texttt{bass\_id} (LoRA $r=32$). Because 84.5\% of 5\,s windows contain three or more chords, mean-pooling blurred chord boundaries (`chord\_acc` = 27.45\%), and the unweighted bass head simply memorized the majority class \texttt{none} (`bass\_acc` = 97.11\%, but `bass\_f1\_macro` = 7.58\%).
+    \item \textbf{Model v4 (75\,Hz Frame-Level, 4 Marginal Heads):} Removed pooling to classify every 13.3\,ms MERT frame with a \texttt{TemporalContextBlock} (\texttt{Conv1d}, $k=5$) and weighted Focal Loss for slash bass. Frame-level prediction raised validation `root\_acc` by $+15.24\%$ (to 76.79\%, and \textbf{77.84\%} on the 647-song Test set) and `bass\_slash\_f1` to \textbf{50.38\%}. However, its four independent heads still suffered from out-of-key combinations and melody interference over short 5\,s windows.
+    \item \textbf{Model v5.1 (Full-Song Bass-First Joint Context \& 145-State CRF):} Added the 5-octave CQT bass module, 4-layer Bi-Conformer (20\,s--60\,s context), sustain filter, pitch-equivariant \texttt{Roll(-r)} joint head, and 145-state CRF.
+\end{itemize}
+
+{\small\setlength{\tabcolsep}{4pt}
 \begin{longtable}{@{}
-    >{\raggedright\arraybackslash}p{0.46\linewidth}
-    >{\centering\arraybackslash}p{0.24\linewidth}
-    >{\centering\arraybackslash}p{0.24\linewidth}@{}}
+    >{\raggedright\arraybackslash}p{0.28\linewidth}
+    >{\centering\arraybackslash}p{0.15\linewidth}
+    >{\centering\arraybackslash}p{0.15\linewidth}
+    >{\centering\arraybackslash}p{0.16\linewidth}
+    >{\centering\arraybackslash}p{0.18\linewidth}@{}}
 
-    \caption{Performance Benchmarks: ChordSense Pro vs.\ ChordAI}\label{tab:target_metrics} \\
+    \caption{Evaluation Comparison Across Model Generations (\texttt{v2} $\to$ \texttt{v3} $\to$ \texttt{v4} $\to$ \texttt{v5.1})}\label{tab:model_evolution_eval} \\
     \toprule
-    \textbf{Evaluation Metric} & \textbf{ChordAI Baseline} & \textbf{ChordSense Pro Target} \\
+    \textbf{Metric} & \textbf{Model v2} \newline {\scriptsize (5\,s Clip, 3-Head)} & \textbf{Model v3} \newline {\scriptsize (5\,s Clip, 4-Head)} & \textbf{Model v4} \newline {\scriptsize (75\,Hz Frame, 5\,s)} & \textbf{Model v5.1 (Final)} \newline {\scriptsize (Full-Song CQT+CRF)} \\
     \midrule
     \endfirsthead
-    \multicolumn{3}{l}{\footnotesize\itshape (Table~\ref{tab:target_metrics} continued)}\\
+    \multicolumn{5}{l}{\footnotesize\itshape (Table~\ref{tab:model_evolution_eval} continued)}\\
     \toprule
-    \textbf{Evaluation Metric} & \textbf{ChordAI Baseline} & \textbf{ChordSense Pro Target} \\
+    \textbf{Metric} & \textbf{Model v2} & \textbf{Model v3} & \textbf{Model v4} & \textbf{Model v5.1 (Final)} \\
     \midrule
     \endhead
     \bottomrule
     \endlastfoot
 
-    Basic Triads (Major, Minor) & 88.0\% & $\geq$\textbf{90.0\%} \\
+    Temporal resolution & 1 label / 5\,s & 1 label / 5\,s & 13.3\,ms (75\,Hz) & \textbf{13.3\,ms (75\,Hz)} \\
     \addlinespace
-    7th Chords (maj7, min7, dom7) & 78.0\% & $\geq$\textbf{85.0\%} \\
+    Context window & 5\,s & 5\,s & 5\,s & \textbf{20\,s--60\,s (Full Song)} \\
     \addlinespace
-    Extended Chords (9th, 11th, 13th) & 55.0\% & $\geq$\textbf{75.0\%} \\
+    Validation Loss (\texttt{val\_loss}) & 1.0266 & 0.9233 & 0.6707 & \textbf{0.6567} \\
     \addlinespace
-    Chord Inversions (Slash Chords) & 60.0\% & $\geq$\textbf{70.0\%} \\
+    Root Accuracy (\texttt{root\_acc}) & 62.80\% & 61.55\% & 76.79\% {\scriptsize (Test: 77.84\%)} & \textbf{77.38\%} \\
     \addlinespace
-    Overall Weighted Chord Accuracy & 81.0\% & $\geq$\textbf{85.0\%} \\
+    Root Macro-F1 (\texttt{root\_f1\_macro}) & --- & 61.21\% & 76.62\% {\scriptsize (Test: 77.35\%)} & \textbf{78.51\%} \\
     \addlinespace
-    On-device Inference Latency per Segment (quantized, conditional on hardware) & $\approx$150\,ms & $<$\textbf{100\,ms} \\
+    Quality Accuracy (\texttt{quality\_acc}) & 61.80\% & 55.45\% & 68.90\% {\scriptsize (Test: 69.88\%)} & \textbf{71.49\%} \\
     \addlinespace
-    Vietnamese Piano Extended Chords & Not tested & $\geq$\textbf{85.0\%} \\
+    Quality Macro-F1 (\texttt{quality\_f1\_macro}) & --- & 23.25\% & 45.15\% {\scriptsize (Test: 43.75\%)} & \textbf{51.56\%} \\
+    \addlinespace
+    Extension Accuracy (\texttt{ext\_acc}) & 60.00\% & 60.42\% & \textbf{64.30\%} {\scriptsize (Test: 68.97\%)} & 63.77\% \\
+    \addlinespace
+    Extension Macro-F1 (\texttt{ext\_f1\_macro}) & --- & 7.81\% & 18.91\% {\scriptsize (Test: 16.91\%)} & \textbf{21.40\%} \\
+    \addlinespace
+    Bass Accuracy (\texttt{bass\_acc}) & --- & 97.11\%$^*$ & 81.92\% {\scriptsize (Test: 84.80\%)} & \textbf{86.77\%} \\
+    \addlinespace
+    Bass Macro-F1 (\texttt{bass\_f1\_macro}) & --- & 7.58\%$^*$ & 39.72\% & \textbf{40.25\%} \\
+    \addlinespace
+    Slash-Bass F1 (\texttt{bass\_slash\_f1}) & --- & 0.00\%$^*$ & \textbf{50.38\%} {\scriptsize (Test: 50.28\%)} & 42.35\% \\
+    \addlinespace
+    3-Part Chord Acc (\texttt{chord\_no\_bass\_acc}) & --- & --- & 44.58\% {\scriptsize (Test: 50.09\%)} & \textbf{51.49\% (+6.91\%)} \\
+    \addlinespace
+    Full 4-Part Chord Acc (\texttt{chord\_acc}) & --- & 27.45\% & 39.78\% {\scriptsize (Test: 45.80\%)} & \textbf{48.07\% (+8.29\%)} \\
 \end{longtable}
+}
+\noindent{\footnotesize $^*$In Model v3, the unweighted bass head predicted \texttt{none} (class 12) for almost every sample, giving a high raw accuracy but near-zero F1 on actual slash chords.}
 
-\noindent The most important target is extended chord accuracy ($\geq75\%$), which represents a $+20\%$ improvement over ChordAI on the hardest chord category. This improvement is expected to come from: (1) the Cascaded 3-Head conditioning removing root/extension ambiguity, (2) Focal Loss concentrating training signal on rare extended chord examples, and (3) the VN Piano dataset providing in-domain examples for Vietnamese music.
+\medskip
+\textbf{Key findings from the evaluation:}
+\begin{itemize}
+    \item \textbf{Highest full-chord accuracy:} Model v5.1 achieves \textbf{51.49\%} exact 3-part chord accuracy (\texttt{root + quality + extension}) and \textbf{48.07\%} exact 4-part chord accuracy (\texttt{root + quality + extension + slash bass}) on the validation set --- an improvement of \textbf{+8.29 percentage points} over Model v4 (39.78\%) and \textbf{+20.62 percentage points} over Model v3 (27.45\%).
+    \item \textbf{Better rare quality and extension recognition:} Because the \texttt{Roll(-r)} joint head shares interval patterns across all 12 roots, \texttt{quality\_f1\_macro} rises from 45.15\% (v4) to \textbf{51.56\%} (v5.1), and \texttt{ext\_f1\_macro} across all 15 extension classes rises from 7.81\% (v3) and 18.91\% (v4) to \textbf{21.40\%} (v5.1).
+    \item \textbf{Strong bass, key, and silence awareness:} Table~\ref{tab:v51_extra_metrics} lists the new full-song musical context metrics introduced in Model v5.1. The physical \texttt{TrueBassHead} correctly identifies the lowest sounding pitch class on \textbf{78.19\%} of all active chord frames, silence (\texttt{N}) is detected with \textbf{99.30\%} accuracy, and the local key head reaches \textbf{79.45\%} accuracy (within relative major/minor). Out-of-key chord hallucinations drop to just \textbf{7.06\%}.
+\end{itemize}
+
+\begin{table}[H]
+    \centering
+    \small
+    \begin{tabularx}{\linewidth}{@{}
+        >{\raggedright\arraybackslash}p{0.34\linewidth}
+        >{\centering\arraybackslash}p{0.10\linewidth}
+        >{\raggedright\arraybackslash}X@{}}
+        \toprule
+        \textbf{Model v5.1 Context Metric} & \textbf{Score} & \textbf{Meaning} \\
+        \midrule
+        Physical True Bass Accuracy (\texttt{true\_bass\_acc}) & \textbf{78.19\%} & Correct lowest sounding pitch class (\texttt{0..11}) across 100\% of chords \\
+        \addlinespace[2pt]
+        145-State Skeleton Accuracy (\texttt{skeleton\_acc}) & \textbf{56.79\%} & Exact match on Root and Guide-Tone Skeleton Family \\
+        \addlinespace[2pt]
+        Local Key Accuracy (\texttt{key\_acc}) & \textbf{71.29\%} & Exact match across 24 Major/Minor keys \\
+        \addlinespace[2pt]
+        Relative Key Accuracy (\texttt{key\_rel\_acc}) & \textbf{79.45\%} & Includes relative major/minor pairs (e.g.\ C $\leftrightarrow$ A Minor) \\
+        \addlinespace[2pt]
+        Silence Detection Accuracy (\texttt{silence\_acc}) & \textbf{99.30\%} & Correct detection of silence (\texttt{N}, $<{-45}$\,dBFS) \\
+        \addlinespace[2pt]
+        Out-of-Key Hallucination Rate & \textbf{7.06\%} & False non-diatonic quality on diatonic chords (lower~=~better) \\
+        \bottomrule
+    \end{tabularx}
+    \caption{Additional musical context and structural metrics of Model v5.1 from \texttt{results\_v5.1.csv}.}
+    \label{tab:v51_extra_metrics}
+\end{table}
+
+\begin{table}[H]
+    \centering
+    \small
+    \begin{tabularx}{\linewidth}{@{}
+        >{\raggedright\arraybackslash}p{0.27\linewidth}
+        >{\raggedright\arraybackslash}p{0.23\linewidth}
+        >{\centering\arraybackslash}p{0.11\linewidth}
+        >{\centering\arraybackslash}p{0.16\linewidth}
+        >{\centering\arraybackslash}X@{}}
+        \toprule
+        \textbf{Stage / Model} & \textbf{Hardware Platform} & \textbf{PyTorch} & \textbf{ONNX Runtime} & \textbf{Speedup} \\
+        \midrule
+        Stage 1 Encoder (per 5\,s window) & Google Colab NVIDIA L4 & 39.9\,ms & \textbf{27.9\,ms} & $1.43\times$ \\
+        \addlinespace[2pt]
+        Stage 1 Encoder (per 5\,s window) & Local CPU (Intel Core) & --- & 3,350.0\,ms & $1.0\times$ \\
+        \addlinespace[2pt]
+        Stage 1 Encoder (per 5\,s window) & Local RTX 3050 (4\,GB CUDA) & --- & \textbf{89.2\,ms} {\scriptsize (p95: 89.7)} & \textbf{37.5$\times$ vs.\ CPU} \\
+        \addlinespace[2pt]
+        Stage 2 Full-Song CRF Decoder & Local RTX 3050 (4\,GB CUDA) & --- & \textbf{$<$8.0\,ms} {\scriptsize (full song)} & Instant \\
+        \bottomrule
+    \end{tabularx}
+    \caption{Inference latency benchmark comparing PyTorch and ONNX Runtime on cloud and local GPUs.}
+    \label{tab:onnx_latency}
+\end{table}
+
+\subsection{Chapter Summary}
+
+Chapter~7 described the Automatic Chord Recognition engine of ChordSense Pro. By combining a LoRA-adapted \texttt{MERT-v1-330M} backbone with a 5-octave CQT bass detector, a sustain filter, a 4-layer full-song Bi-Conformer, a pitch-equivariant Bass-First joint head, and a 145-state guide-tone skeleton CRF, \textbf{Model v5.1} improves full 4-part chord accuracy from 27.45\% (v3) and 39.78\% (v4) to \textbf{48.07\%} (51.49\% without slash bass) while achieving 99.30\% silence accuracy and 79.45\% relative key accuracy. Exported as a two-stage ONNX pipeline with smart solo-instrument Demucs bypass, the system runs in 89.2\,ms per 5\,s window on a 4\,GB RTX 3050 GPU.
 
 \newpage
 %===========================================
@@ -3311,41 +3734,39 @@ The combined dataset is split 70\% training / 20\% validation / 10\% test using 
 
 \subsection*{Summary of Achievements}
 
-This project designs and implements \textbf{ChordSense Pro} --- an AI-powered, end-to-end interactive music practice platform that transforms raw audio chord detection into actionable musical intelligence within a unified practice workspace.
+This project designed and implemented \textbf{ChordSense Pro} --- an AI-powered, end-to-end interactive music practice platform that turns raw audio recordings into clear chord timelines and harmonic analysis inside a unified practice workspace.
 
 The system covers all user roles end-to-end:
 \begin{itemize}
-    \item \textbf{Musicians / Learners} import any song, receive a fully annotated harmonic analysis asynchronously (typically 15--45 seconds for a 3--4 minute song), and practice with A/B Loop, metronome, speed shift, Chord Dictionary, and, on the Pro tier, a connected MIDI keyboard.
-    \item \textbf{Teachers and Students (Education package)} share a class repertoire and locked master charts, and teachers follow practice time, loop repetitions, and chord accuracy on a dashboard.
-    \item \textbf{Music Platform Manager (Music PM)} monitors revenue and usage, configures subscription policy, handles user feedback, and flags AI quality problems from the Business Dashboard.
-    \item \textbf{IT Administrator} manages infrastructure and datastores, protects the API gateway, monitors compute resources and audit logs, and controls the model deployment lifecycle from the Operations Console.
+    \item \textbf{Musicians / Learners} import any song, receive a complete chord and key analysis asynchronously (15--45 seconds for a 3--4 minute song), and practice with A/B Loop, metronome, speed shift, Chord Dictionary, and a connected MIDI keyboard.
+    \item \textbf{Teachers and Students (Education package)} share a class repertoire and locked master charts, while teachers monitor practice time, loop repetitions, and chord accuracy on a dashboard.
+    \item \textbf{Music Platform Manager (Music PM)} monitors revenue and usage, configures subscription policies, handles user feedback, and flags AI quality issues from the Business Dashboard.
+    \item \textbf{IT Administrator} manages infrastructure and datastores, protects the API gateway, monitors compute resources and audit logs, and deploys ONNX model updates from the Operations Console.
 \end{itemize}
 
 \subsection*{Key Technical Contributions}
 
 \begin{itemize}
-    \item \textbf{Cascaded 3-Head LoRA Architecture:} Resolves extended chord spectral overlap via sequential cross-head conditioning (Root $\to$ Quality $\to$ Extension).
-    \item \textbf{VN Piano Extended Chord Dataset:} The first labeled benchmark for Vietnamese piano extended chords (7th through 13th), to be published on Zenodo.
+    \item \textbf{Bass-First Full-Song LoRA Architecture (Model v5.1):} Combines \texttt{MERT-v1-330M} ($r=32$ LoRA) with a 5-octave CQT bass module, a sustain filter to ignore fast passing melody notes, a 4-layer RoPE Bi-Conformer, a pitch-equivariant \texttt{Roll(-r)} joint head over 493 states, and a 145-state guide-tone skeleton CRF. It reaches 48.07\% full 4-part chord accuracy (51.49\% 3-part accuracy) and 78.19\% physical bass accuracy.
+    \item \textbf{Chroma-Aligned Multi-Source Dataset (Dataset v3):} A DDD Onion ETL pipeline that processed 6,222 songs and 216,216 time-aligned chord events (including 29,606 slash-chord inversions, 13.69\%), using Demucs \texttt{htdemucs\_ft} (\texttt{other + bass}) and chroma cross-correlation alignment.
+    \item \textbf{Two-Stage ONNX Serving with Smart Demucs Auto-Bypass:} Separates 5-second acoustic encoding from full-song CRF decoding, automatically bypasses Demucs for solo piano/guitar recordings in $<0.1$\,s, and runs 37.5$\times$ faster than CPU on a 4\,GB RTX 3050 GPU.
     \item \textbf{Client-Side Harmonic Engine:} Zero-latency browser-side Roman numeral analysis, scale mapping, and Web MIDI chord detection with instant response to Edit Marker changes.
-    \item \textbf{Focal Loss + Pitch-Shift Augmentation:} Addresses the extreme class imbalance between basic triads and rare extended chords in standard training datasets.
-    \item \textbf{DDD Pipeline Architecture:} A domain-driven, bounded-context ETL pipeline that is dataset-agnostic and easily extensible to new audio sources.
 \end{itemize}
 
 \subsection*{Limitations}
 
 \begin{itemize}
-    \item \textbf{Piano-Only Scope:} Guitar and other instruments are planned as future extensions. The current model is optimized for piano timbre.
-    \item \textbf{CPU Inference Latency:} The 200\,ms microphone Real-Time Practice Mode target (NFR-08) is conditional: it requires ONNX export and int8 quantization of a distilled model and sufficient client hardware. The Web MIDI path does not have this limitation.
-    \item \textbf{Browser Support for Web MIDI:} The Web MIDI API is not available in every browser (for example Safari), so MIDI input is limited to supported browsers, with an on-screen keyboard as a fallback.
-    \item \textbf{Dataset Size:} The VN Piano Extended Chord Dataset is smaller than large international benchmarks. Extended chord accuracy may be limited by the amount of available labeled data.
+    \item \textbf{Ultra-Rare Altered Extensions:} While overall root (77.38\%) and quality (71.49\%) accuracy are strong, the rarest altered extensions ($\flat$13, $\sharp$11, \texttt{alt}) have fewer than 400 examples in the dataset, limiting macro-F1 on the 15 extension classes (21.40\%).
+    \item \textbf{CPU Inference Latency:} The 200\,ms microphone Real-Time Practice Mode target (NFR-08) is conditional on int8 quantization and client hardware; GPU inference via ONNX Runtime CUDA is recommended for full-song analysis.
+    \item \textbf{Browser Support for Web MIDI:} The Web MIDI API is not available in Safari/iOS WebKit browsers, where users fall back to microphone practice or the on-screen keyboard.
 \end{itemize}
 
 \subsection*{Future Work}
 
 \begin{itemize}
-    \item \textbf{Multi-Instrument Extension:} Fine-tune on guitar and ukulele datasets to support a broader range of musicians.
+    \item \textbf{Synthetic Jazz \& Vietnamese Piano Expansion:} Render targeted synthetic audio for the rarest altered dominant extensions ($\flat$13, $\sharp$9, \texttt{alt}) and expand live Vietnamese piano recordings.
     \item \textbf{Mobile Application:} Extend the workspace to a native mobile app with offline chord recognition.
-    \item \textbf{Sheet Music Export:} Integrate VexFlow-based chord sheet and lead sheet export in ChordPro format.
+    \item \textbf{Sheet Music Export:} Integrate VexFlow-based chord sheet and lead sheet export in ChordPro and MusicXML formats.
     \item \textbf{Adaptive Learning:} Use spaced repetition based on A/B Loop practice accuracy data to schedule chord review sessions automatically.
 \end{itemize}
 
