@@ -24,7 +24,14 @@ def test_defaults_follow_the_spec_limits():
 
 
 def test_defaults_use_the_real_model_service_and_real_links(monkeypatch):
-    for name in ("ENGINE", "MEDIA_RESOLVER", "AI_SERVICE_URL", "AI_TIMEOUT_S", "AI_MODEL_NAME"):
+    for name in (
+        "ENGINE",
+        "MEDIA_RESOLVER",
+        "AI_SERVICE_URL",
+        "AI_TIMEOUT_S",
+        "AI_MODEL_NAME",
+        "AI_SEPARATE",
+    ):
         monkeypatch.delenv(f"INGEST_{name}", raising=False)
     s = IngestSettings(_env_file=None)
     assert s.engine == "ai"
@@ -32,6 +39,12 @@ def test_defaults_use_the_real_model_service_and_real_links(monkeypatch):
     assert s.ai_service_url == "http://127.0.0.1:8001"
     assert s.ai_timeout_s == 480
     assert s.ai_model_name == "v5.1-fullsong-p3"
+    assert s.ai_separate is False  # Demucs on the CPU is too slow for the 540 s analysis limit
+
+
+def test_stem_separation_is_switched_on_by_environment(monkeypatch):
+    monkeypatch.setenv("INGEST_AI_SEPARATE", "1")
+    assert IngestSettings(_env_file=None).ai_separate is True
 
 
 async def test_repository_never_overwrites_a_finished_job():

@@ -35,7 +35,6 @@ from src.rhythm.analyzer import RhythmAnalyzer, legacy_beat_grid
 log = structlog.get_logger("ingestion")
 
 PIPELINE_VERSION = "ai-http-1"
-PREDICT_PARAMS = {"separate": "false", "include_silence": "false"}
 # The grid used when the rhythm is unknown or not analysed: nothing to snap chords onto.
 DEFAULT_GRID = BeatGrid(
     tempo_bpm=120,
@@ -61,12 +60,18 @@ class HttpAnalysisEngine:
         *,
         model_name: str,
         timeout_s: float,
+        separate: bool = False,
         rhythm_analyzer: RhythmAnalyzer | None,
         duration_reader: Callable[[str], int],
         audio_reader: Callable[[str], bytes] = _read_bytes,
     ) -> None:
         rhythm_part = rhythm_analyzer.version if rhythm_analyzer is not None else "no-rhythm"
-        self.model_version = f"chordsense-{model_name}+{rhythm_part}"
+        # Chords recognised on the separated stems differ from those on the full mix: the
+        # model version (part of the cache key) says which one a cached result is.
+        stems_part = "+demucs" if separate else ""
+        self.model_version = f"chordsense-{model_name}{stems_part}+{rhythm_part}"
+        # separate: the service strips vocals and drums with Demucs before the chord model
+        self._params = {"separate": "true" if separate else "false", "include_silence": "false"}
         self._client = client
         self._timeout_s = timeout_s
         self._rhythm_analyzer = rhythm_analyzer
@@ -142,7 +147,7 @@ class HttpAnalysisEngine:
                 async with asyncio.timeout(self._timeout_s):
                     response = await self._client.post(
                         "/predict",
-                        params=PREDICT_PARAMS,
+                        params=self._params,
                         files={"file": (filename, audio, "audio/wav")},
                         timeout=self._timeout_s,
                     )

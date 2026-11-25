@@ -47,12 +47,15 @@ def ok(_request: httpx.Request) -> httpx.Response:
     return httpx.Response(200, json=PREDICT)
 
 
-def make_engine(handler=ok, *, rhythm=None, timeout_s: float = 5.0) -> HttpAnalysisEngine:
+def make_engine(
+    handler=ok, *, rhythm=None, timeout_s: float = 5.0, separate: bool = False
+) -> HttpAnalysisEngine:
     client = httpx.AsyncClient(transport=httpx.MockTransport(handler), base_url="http://ai.test")
     return HttpAnalysisEngine(
         client,
         model_name=MODEL,
         timeout_s=timeout_s,
+        separate=separate,
         rhythm_analyzer=rhythm,
         duration_reader=lambda _path: 9000,
         audio_reader=lambda _path: b"RIFF-fake-wav",
@@ -134,6 +137,28 @@ async def test_request_sends_separate_false_and_include_silence_false():
     assert b'name="file"; filename="my-song.wav"' in body
     assert b"Content-Type: audio/wav" in body
     assert b"RIFF-fake-wav" in body
+
+
+async def test_asks_the_service_to_separate_the_stems_when_enabled():
+    sent: list[httpx.Request] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent.append(request)
+        return ok(request)
+
+    await run(make_engine(handler, separate=True), make_request())
+    (request,) = sent
+    assert dict(request.url.params) == {"separate": "true", "include_silence": "false"}
+
+
+def test_separated_results_are_cached_apart_from_unseparated_ones():
+    # model_version is part of the cache key: an answer computed on the full mix must not be
+    # served for a request that asks for the separated stems, nor the other way round
+    plain = make_engine().model_version
+    separated = make_engine(separate=True).model_version
+    assert separated != plain
+    assert "demucs" in separated
+    assert "demucs" not in plain
 
 
 async def test_connect_error_is_retryable_ai_failure():

@@ -59,6 +59,7 @@ def _ai_engine(settings: IngestSettings, rhythm) -> HttpAnalysisEngine:
         httpx.AsyncClient(base_url=settings.ai_service_url),
         model_name=settings.ai_model_name,
         timeout_s=settings.ai_timeout_s,
+        separate=settings.ai_separate,
         rhythm_analyzer=rhythm,
         duration_reader=read_duration_ms,
     )
