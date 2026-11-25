@@ -110,6 +110,17 @@ describe('practice page', () => {
     expect(within(grid).getByRole('button', { name: /Ô nhịp 1:/ })).toBeInTheDocument()
   })
 
+  it('keeps the title, controls and wave in a header that stays on screen while only the grid scrolls', async () => {
+    serve(plain)
+    renderChart(plain.id)
+    const grid = await screen.findByRole('group', { name: 'Lưới hợp âm' })
+    const header = screen.getByTestId('practice-header')
+    expect(header).toHaveClass('md:sticky')
+    expect(within(header).getByRole('heading', { level: 2, name: plain.title })).toBeInTheDocument()
+    expect(within(header).getByRole('slider', { name: /sóng/i })).toBeInTheDocument()
+    expect(header).not.toContainElement(grid)
+  })
+
   it('shows the chords as the person edited them, not the AI baseline', async () => {
     serve(edited)
     renderChart(edited.id)

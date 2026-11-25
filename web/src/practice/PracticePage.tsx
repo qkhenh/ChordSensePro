@@ -23,6 +23,7 @@ import { PracticeController } from './controller'
 import { EditChordModal } from './EditChordModal'
 import { entitlementsFor, type Feature } from './entitlements'
 import { SmartGrid } from './SmartGrid'
+import { useStickyScrollPadding } from './useStickyScrollPadding'
 import { UnlockModal } from './UnlockModal'
 import { UpgradePrompt } from './UpgradePrompt'
 import { useAuth } from '../auth/context'
@@ -81,6 +82,8 @@ function Practice({ chart }: { chart: Chart }) {
   // The autoplay error the person has already answered; a new refusal is a new object.
   const [answered, setAnswered] = useState<TransportError | null>(null)
   const gridRef = useRef<HTMLDivElement>(null)
+  const headerRef = useRef<HTMLDivElement>(null)
+  useStickyScrollPadding(headerRef)
 
   const queries = useQueryClient()
   const client = useApiClient()
@@ -181,106 +184,109 @@ function Practice({ chart }: { chart: Chart }) {
 
   return (
     <div className="mx-auto max-w-6xl">
-      <h2 className="font-display text-2xl font-bold text-white">{chart.title}</h2>
-      <p className="mt-1 text-sm text-slate-400">
-        {t.chart.tempo}: {Math.round(beats.tempo_bpm)} {t.chart.bpm}
-      </p>
+      {/* Everything above the grid stays on screen (from md up) while only the grid scrolls under it */}
+      <div ref={headerRef} data-testid="practice-header" className="z-30 bg-surface pt-1 pb-3 md:sticky md:top-0">
+        <h2 className="font-display text-2xl font-bold text-white">{chart.title}</h2>
+        <p className="mt-1 text-sm text-slate-400">
+          {t.chart.tempo}: {Math.round(beats.tempo_bpm)} {t.chart.bpm}
+        </p>
 
-      {error && error.code !== 'autoplay_blocked' && (error.code === 'embed_blocked' || embedded) ? (
-        <div role="alert" className="mt-4 rounded-lg bg-amber-500/10 px-3 py-2 text-amber-200">
-          <p>{t.practice.embedBlocked}</p>
-          <Link to="/workspace" className="mt-1 inline-block underline">
-            {t.practice.uploadInstead}
-          </Link>
-        </div>
-      ) : error && error.code !== 'autoplay_blocked' ? (
-        <div role="alert" className="mt-4 rounded-lg bg-red-500/10 px-3 py-2 text-red-300">
-          <p>{t.practice.playbackFailed}</p>
-          <button type="button" onClick={retry} className="mt-1 underline">
-            {t.practice.retry}
-          </button>
-        </div>
-      ) : null}
+        {error && error.code !== 'autoplay_blocked' && (error.code === 'embed_blocked' || embedded) ? (
+          <div role="alert" className="mt-4 rounded-lg bg-amber-500/10 px-3 py-2 text-amber-200">
+            <p>{t.practice.embedBlocked}</p>
+            <Link to="/workspace" className="mt-1 inline-block underline">
+              {t.practice.uploadInstead}
+            </Link>
+          </div>
+        ) : error && error.code !== 'autoplay_blocked' ? (
+          <div role="alert" className="mt-4 rounded-lg bg-red-500/10 px-3 py-2 text-red-300">
+            <p>{t.practice.playbackFailed}</p>
+            <button type="button" onClick={retry} className="mt-1 underline">
+              {t.practice.retry}
+            </button>
+          </div>
+        ) : null}
 
-      {/* Layout A: the control bar, with an embedded player at its right on wide screens (above the strip on narrow ones) */}
-      <div className="mt-4 flex flex-col gap-2 lg:flex-row lg:items-start">
-        <div className="min-w-0 flex-1 space-y-2">
-          <ControlBar
-            transport={transport}
-            playing={state === 'playing'}
-            canPlay={canPlay}
-            rate={rate}
-            onToggle={toggle}
-            onRate={changeRate}
-            onRestart={() => controller?.seek(0)}
-            onStep={(delta) => controller?.stepBars(delta)}
-            volume={songVolume}
-            onVolume={setSongVolume}
-            speedLocked={!entitlements.speed}
-            loop={loop}
-            chordMode={mode}
-            onChordMode={setMode}
-            harmony={harmonyView}
-            metronome={metronome}
-            entitlements={entitlements}
-            onLocked={setLocked}
-            display={
-              <TransportDisplay
-                chart={chart}
-                edits={rhythm.edits}
-                grid={grid}
-                transport={transport}
-                durationMs={transport?.durationMs() ?? chart.metadata.duration_ms}
-                rhythm={rhythm}
-                lights={metronome.lightsRef}
-                pulses={lightsMeter.numerator}
-                accents={defaultAccents(lightsMeter)}
-              />
-            }
-            pianoOpen={pianoOpen}
-            onPiano={() => setPianoOpen(!pianoOpen)}
+        {/* Layout A: the control bar, with an embedded player at its right on wide screens (above the strip on narrow ones) */}
+        <div className="mt-4 flex flex-col gap-2 lg:flex-row lg:items-start">
+          <div className="min-w-0 flex-1 space-y-2">
+            <ControlBar
+              transport={transport}
+              playing={state === 'playing'}
+              canPlay={canPlay}
+              rate={rate}
+              onToggle={toggle}
+              onRate={changeRate}
+              onRestart={() => controller?.seek(0)}
+              onStep={(delta) => controller?.stepBars(delta)}
+              volume={songVolume}
+              onVolume={setSongVolume}
+              speedLocked={!entitlements.speed}
+              loop={loop}
+              chordMode={mode}
+              onChordMode={setMode}
+              harmony={harmonyView}
+              metronome={metronome}
+              entitlements={entitlements}
+              onLocked={setLocked}
+              display={
+                <TransportDisplay
+                  chart={chart}
+                  edits={rhythm.edits}
+                  grid={grid}
+                  transport={transport}
+                  durationMs={transport?.durationMs() ?? chart.metadata.duration_ms}
+                  rhythm={rhythm}
+                  lights={metronome.lightsRef}
+                  pulses={lightsMeter.numerator}
+                  accents={defaultAccents(lightsMeter)}
+                />
+              }
+              pianoOpen={pianoOpen}
+              onPiano={() => setPianoOpen(!pianoOpen)}
+            />
+            <RhythmNotice chart={chart} map={rhythm.map} transport={transport} rhythm={rhythm} />
+            {locked && <UpgradePrompt feature={locked} onDismiss={() => setLocked(null)} />}
+            {(edits.status === 'conflict' || rhythm.status === 'conflict') && (
+              <div role="alert" className="rounded-lg bg-amber-500/10 px-3 py-2 text-amber-200">
+                <p>{t.practice.edit.conflict}</p>
+                <button type="button" onClick={() => void reload()} className="mt-1 underline">
+                  {t.practice.edit.reload}
+                </button>
+              </div>
+            )}
+            {(edits.status === 'local-only' || rhythm.status === 'local-only') && <p className="text-sm text-slate-400">{t.practice.edit.localOnly}</p>}
+            {((!edits.persistent && edits.overrides.length > 0) || (!rhythm.persistent && rhythm.edits !== null)) && (
+              <p className="text-sm text-slate-400">{t.practice.edit.notKept}</p>
+            )}
+          </div>
+          <div
+            ref={setMount}
+            data-testid="media-frame"
+            hidden={!embedded}
+            className="aspect-video w-full shrink-0 overflow-hidden rounded-xl bg-black lg:w-80 [&>*]:h-full [&>*]:w-full"
           />
-          <RhythmNotice chart={chart} map={rhythm.map} transport={transport} rhythm={rhythm} />
-          {locked && <UpgradePrompt feature={locked} onDismiss={() => setLocked(null)} />}
-          {(edits.status === 'conflict' || rhythm.status === 'conflict') && (
-            <div role="alert" className="rounded-lg bg-amber-500/10 px-3 py-2 text-amber-200">
-              <p>{t.practice.edit.conflict}</p>
-              <button type="button" onClick={() => void reload()} className="mt-1 underline">
-                {t.practice.edit.reload}
-              </button>
-            </div>
-          )}
-          {(edits.status === 'local-only' || rhythm.status === 'local-only') && <p className="text-sm text-slate-400">{t.practice.edit.localOnly}</p>}
-          {((!edits.persistent && edits.overrides.length > 0) || (!rhythm.persistent && rhythm.edits !== null)) && (
-            <p className="text-sm text-slate-400">{t.practice.edit.notKept}</p>
-          )}
         </div>
-        <div
-          ref={setMount}
-          data-testid="media-frame"
-          hidden={!embedded}
-          className="aspect-video w-full shrink-0 overflow-hidden rounded-xl bg-black lg:w-80 [&>*]:h-full [&>*]:w-full"
-        />
+
+        <div className="mt-2">
+          <LoopOverview grid={grid} transport={transport} loop={loop} onSeek={(ms) => controller?.seek(ms)} />
+        </div>
+
+        <div className="mt-2">
+          <WaveStrip
+            transport={transport}
+            grid={grid}
+            effectiveEvents={edits.effective}
+            mode={mode}
+            style={harmonyView.style}
+            keyRef={key}
+            peaks={peaks}
+            onSeek={(ms) => controller?.seek(ms)}
+          />
+        </div>
       </div>
 
-      <div className="mt-2">
-        <LoopOverview grid={grid} transport={transport} loop={loop} onSeek={(ms) => controller?.seek(ms)} />
-      </div>
-
-      <div className="mt-2">
-        <WaveStrip
-          transport={transport}
-          grid={grid}
-          effectiveEvents={edits.effective}
-          mode={mode}
-          style={harmonyView.style}
-          keyRef={key}
-          peaks={peaks}
-          onSeek={(ms) => controller?.seek(ms)}
-        />
-      </div>
-
-      <div className="mt-4">
+      <div className="mt-1">
         <SmartGrid
           grid={grid}
           mode={mode}
