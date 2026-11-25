@@ -18,7 +18,7 @@ const vi = {
     workspace: 'Tải một bài hát lên hoặc dán liên kết để bắt đầu phân tích hợp âm.',
     dictionary: 'Tra cứu thế bấm và nốt của từng hợp âm.',
   },
-  header: { logout: 'Đăng xuất', language: 'Ngôn ngữ' },
+  header: { logout: 'Đăng xuất', language: 'Ngôn ngữ', lightMode: 'Giao diện sáng' },
   tier: { free: 'Free', pro: 'Pro', education: 'Education' } satisfies Record<Quota['tier'], string>,
   quota: {
     left: (remaining: number, limit: number) => `còn ${remaining}/${limit}`,
@@ -270,7 +270,7 @@ const en: Messages = {
     workspace: 'Upload a song or paste a link to start analysing its chords.',
     dictionary: 'Look up the fingering and notes of any chord.',
   },
-  header: { logout: 'Sign out', language: 'Language' },
+  header: { logout: 'Sign out', language: 'Language', lightMode: 'Light theme' },
   tier: { free: 'Free', pro: 'Pro', education: 'Education' },
   quota: {
     left: (remaining, limit) => `${remaining}/${limit} left`,

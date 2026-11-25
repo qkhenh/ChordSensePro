@@ -48,7 +48,7 @@ export function SubmitButton({ pending, idle, busy }: { pending: boolean; idle: 
     <button
       type="submit"
       disabled={pending}
-      className="w-full rounded-lg bg-brand-purple px-4 py-2 font-semibold text-white transition hover:bg-brand-purple-light disabled:opacity-60"
+      className="w-full rounded-lg bg-brand-purple px-4 py-2 font-semibold text-on-brand transition hover:bg-brand-purple-light disabled:opacity-60"
     >
       {pending ? busy : idle}
     </button>

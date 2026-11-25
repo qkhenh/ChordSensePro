@@ -61,7 +61,7 @@ export function HeaderPopover({ icon, label, open, onOpenChange, children, badge
           id={id}
           role="dialog"
           aria-label={label}
-          className="absolute top-full right-0 z-40 mt-2 w-64 rounded-xl border border-brand-purple-light/35 bg-[#11112a] p-3 text-sm text-slate-200 shadow-2xl"
+          className="absolute top-full right-0 z-40 mt-2 w-64 rounded-xl border border-brand-purple-light/35 bg-panel-raised p-3 text-sm text-slate-200 shadow-2xl"
         >
           {children}
         </div>

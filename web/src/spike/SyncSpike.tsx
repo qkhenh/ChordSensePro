@@ -137,7 +137,7 @@ export default function SyncSpike() {
   return (
     <main className="p-6">
       <h1 className="mb-4 text-xl font-bold text-white">NFR-01 sync spike ({playFor} of {seconds} s)</h1>
-      <button type="button" onClick={() => void start()} className="mb-4 rounded bg-brand-purple px-4 py-2 text-white">
+      <button type="button" onClick={() => void start()} className="mb-4 rounded bg-brand-purple px-4 py-2 text-on-brand">
         Start
       </button>
       <pre data-testid="stats" className="mb-4 text-slate-300">

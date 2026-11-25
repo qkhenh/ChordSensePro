@@ -5,6 +5,17 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>ChordSense Pro</title>
+    <script>
+      // Apply the stored colour theme before the first paint (same rule as src/theme/ThemeProvider.tsx).
+      try {
+        var theme = localStorage.getItem('chordsense.theme')
+        if (theme !== 'light' && theme !== 'dark') {
+          theme = window.matchMedia && matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark'
+        }
+        document.documentElement.dataset.theme = theme
+        document.documentElement.style.colorScheme = theme
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

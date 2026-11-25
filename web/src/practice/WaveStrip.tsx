@@ -6,7 +6,9 @@ import type { Grid } from '../grid/grid'
 import type { KeyRef } from '../harmony/pitch'
 import { useI18n } from '../i18n/context'
 import type { Transport } from '../transport/types'
+import { useTheme } from '../theme/context'
 import { useWaveDrag } from './useWaveDrag'
+import { DARK_WAVE_COLORS, readWaveColors, type WaveColors } from './waveColors'
 
 export const WINDOW_MS = 6000
 /** Width used before the strip has been laid out (and in tests, where nothing is). */
@@ -17,14 +19,7 @@ const BAR_STEP_PX = 3
 const SEEK_MS = 1000
 const SEEK_FAR_MS = 5000
 
-export const WAVE_COLOR = '#cbd5e1'
-const BACKGROUND = '#0b0b1a'
-const RULER_TEXT = '#94a3b8'
-const BAR_LINE = 'rgba(148, 163, 184, 0.45)'
-const PULSE_LINE = 'rgba(148, 163, 184, 0.14)'
-const LABEL_BG = 'rgba(124, 58, 237, 0.85)' // brand purple
-const LABEL_TEXT = '#ffffff'
-const PLAYHEAD = '#67e8f9' // brand cyan light: now playing
+export const WAVE_COLOR = DARK_WAVE_COLORS.wave
 
 interface Props {
   transport: Transport | null
@@ -45,22 +40,24 @@ interface Scene {
   events: readonly ChordEvent[]
   peaks: WaveformPeaks | null
   label: (event: ChordEvent) => string
+  colors: WaveColors
 }
 
 function draw(ctx: CanvasRenderingContext2D, width: number, centerMs: number, scene: Scene): void {
+  const c = scene.colors
   const pxPerMs = width / WINDOW_MS
   const startMs = centerMs - WINDOW_MS / 2
   const endMs = startMs + WINDOW_MS
   const x = (ms: number) => (ms - startMs) * pxPerMs
   const mid = RULER + (HEIGHT - RULER) / 2
 
-  ctx.fillStyle = BACKGROUND
+  ctx.fillStyle = c.background
   ctx.fillRect(0, 0, width, HEIGHT)
 
   // the wave: one bar per few pixels, as tall as the loudest sample under it
   const { peaks } = scene
   if (peaks && peaks.peaks.length > 0) {
-    ctx.fillStyle = WAVE_COLOR
+    ctx.fillStyle = c.wave
     const perPeakMs = 1000 / peaks.rate_hz
     for (let px = 0; px < width; px += BAR_STEP_PX) {
       const from = Math.max(0, Math.floor((startMs + px / pxPerMs) / perPeakMs))
@@ -78,14 +75,14 @@ function draw(ctx: CanvasRenderingContext2D, width: number, centerMs: number, sc
     const bar = scene.grid.bars[b]
     if (bar.endMs < startMs) continue
     if (bar.startMs > endMs) break
-    ctx.fillStyle = PULSE_LINE
+    ctx.fillStyle = c.pulseLine
     for (const beat of bar.pulsesMs.slice(1)) if (beat >= startMs && beat <= endMs) ctx.fillRect(x(beat), RULER, 1, HEIGHT - RULER)
-    ctx.fillStyle = BAR_LINE
+    ctx.fillStyle = c.barLine
     if (bar.startMs >= startMs) ctx.fillRect(x(bar.startMs), RULER, 1, HEIGHT - RULER)
   }
 
   // the ruler: a tick and a label every second
-  ctx.fillStyle = RULER_TEXT
+  ctx.fillStyle = c.rulerText
   ctx.font = '11px ui-monospace, monospace'
   for (let s = Math.max(0, Math.ceil(startMs / 1000)); s * 1000 <= endMs; s++) {
     const at = x(s * 1000)
@@ -109,14 +106,14 @@ function draw(ctx: CanvasRenderingContext2D, width: number, centerMs: number, sc
     const text = scene.label(event)
     const at = x(event.start_ms)
     const w = ctx.measureText(text).width + 12
-    ctx.fillStyle = LABEL_BG
+    ctx.fillStyle = c.labelBg
     ctx.fillRect(at, RULER + 4, w, 28)
-    ctx.fillStyle = LABEL_TEXT
+    ctx.fillStyle = c.labelText
     ctx.fillText(text, at + 6, RULER + 25)
   }
 
   // the playhead stays in the middle; the music moves under it
-  ctx.fillStyle = PLAYHEAD
+  ctx.fillStyle = c.playhead
   ctx.fillRect(width / 2 - 1, 0, 2, HEIGHT)
 }
 
@@ -130,9 +127,11 @@ const defaultCancel = (handle: number) => cancelAnimationFrame(handle)
  */
 export function WaveStrip({ transport, grid, effectiveEvents, mode, style, keyRef, peaks, onSeek, raf = defaultRaf, cancel = defaultCancel }: Props) {
   const { t } = useI18n()
+  const { theme } = useTheme()
   const canvas = useRef<HTMLCanvasElement>(null)
   const box = useRef<HTMLDivElement>(null)
-  const scene = useRef<Scene>({ grid, events: effectiveEvents, peaks, label: () => '' })
+  const scene = useRef<Scene>({ grid, events: effectiveEvents, peaks, label: () => '', colors: DARK_WAVE_COLORS })
+  const colors = useRef<WaveColors>(DARK_WAVE_COLORS)
   const dirty = useRef(true)
   // Measured by a ResizeObserver, never read in the frame loop: reading clientWidth there forces a
   // layout of the whole page on every frame after the grid changes (400 bars: hundreds of ms).
@@ -158,12 +157,21 @@ export function WaveStrip({ transport, grid, effectiveEvents, mode, style, keyRe
   })
   const dragAt = useRef(draggingAt)
 
+  // The canvas cannot follow CSS: after a theme change the next frame reads the wave colours again
+  // (in the frame, not here: the provider sets data-theme in its own effect, which runs after this one).
+  const staleColors = useRef(true)
+  useEffect(() => {
+    staleColors.current = true
+    dirty.current = true
+  }, [theme])
+
   useEffect(() => {
     scene.current = {
       grid,
       events: [...effectiveEvents].sort((a, b) => a.start_ms - b.start_ms), // sorted once, searched every frame
       peaks,
       label: (event) => formatChord(event, mode, style, keyRef),
+      colors: colors.current,
     }
     dragAt.current = draggingAt
     dirty.current = true
@@ -193,6 +201,11 @@ export function WaveStrip({ transport, grid, effectiveEvents, mode, style, keyRe
       shownMs = at
       shownWidth = width
       dirty.current = false
+      if (staleColors.current && box.current) {
+        staleColors.current = false
+        colors.current = readWaveColors(box.current)
+        scene.current = { ...scene.current, colors: colors.current }
+      }
       draw(ctx, width, at, scene.current)
       const second = Math.floor(at / 1000)
       if (second !== shownSecond && box.current) {
@@ -232,7 +245,7 @@ export function WaveStrip({ transport, grid, effectiveEvents, mode, style, keyRe
         const direction = event.key === 'ArrowRight' ? 1 : -1
         seekBy(direction * (event.shiftKey ? SEEK_FAR_MS : SEEK_MS))
       }}
-      className="cursor-grab touch-none overflow-hidden rounded-xl border border-white/10 bg-[#0b0b1a] outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan-light active:cursor-grabbing"
+      className="cursor-grab touch-none overflow-hidden rounded-xl border border-white/10 bg-panel outline-none focus-visible:ring-2 focus-visible:ring-brand-cyan-light active:cursor-grabbing"
     >
       <canvas ref={canvas} data-testid="wave-canvas" style={{ width: '100%', height: HEIGHT }} className="block" />
     </div>

@@ -45,7 +45,7 @@ export function LinkForm({ onSubmit, onUseUpload, busy }: Props) {
         <button
           type="submit"
           disabled={busy}
-          className="rounded-lg bg-brand-purple px-4 py-2 font-semibold text-white transition hover:bg-brand-purple-light disabled:opacity-60"
+          className="rounded-lg bg-brand-purple px-4 py-2 font-semibold text-on-brand transition hover:bg-brand-purple-light disabled:opacity-60"
         >
           {busy ? t.analyze.sending : t.analyze.submit}
         </button>

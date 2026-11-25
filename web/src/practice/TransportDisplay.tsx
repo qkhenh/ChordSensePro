@@ -73,7 +73,7 @@ export function TransportDisplay({ chart, edits, grid, transport, durationMs, rh
     <div
       role="group"
       aria-label={t.practice.display}
-      className="relative grid min-w-0 grid-cols-[auto_auto_auto_auto] items-center gap-x-4 rounded-lg border border-brand-purple-light/35 bg-[#0b0b1a] px-3 py-1 font-mono text-xs text-slate-300"
+      className="relative grid min-w-0 grid-cols-[auto_auto_auto_auto] items-center gap-x-4 rounded-lg border border-brand-purple-light/35 bg-panel px-3 py-1 font-mono text-xs text-slate-300"
     >
       <span className="col-span-3 truncate font-display text-sm font-semibold text-white">{chart.title}</span>
       <span className="text-right font-sans text-xs font-semibold text-brand-purple-light">{`${key.tonic} ${key.mode}`}</span>
@@ -106,7 +106,7 @@ export function TransportDisplay({ chart, edits, grid, transport, durationMs, rh
       <BeatLights pulses={pulses} accents={accents} label={t.practice.metronome.lights} handle={lights} />
 
       {open && (
-        <span className="absolute top-full left-1/3 z-30 mt-1 flex w-44 flex-wrap gap-1 rounded-lg border border-brand-purple-light/35 bg-[#11112a] p-2 font-sans shadow-xl">
+        <span className="absolute top-full left-1/3 z-30 mt-1 flex w-44 flex-wrap gap-1 rounded-lg border border-brand-purple-light/35 bg-panel-raised p-2 font-sans shadow-xl">
           {METERS.map((m) => (
             <button key={meterName(m)} type="button" onClick={() => choose((e) => ({ ...e, meter: m }))} className={ITEM}>
               {meterName(m)}

@@ -116,7 +116,7 @@ export function ControlBar(p: Props) {
           title={p.playing ? t.practice.pause : t.practice.play}
           disabled={!p.canPlay}
           onClick={p.onToggle}
-          className="flex size-10 items-center justify-center rounded-full bg-brand-purple text-white shadow-[0_0_0_3px_rgba(124,58,237,0.25)] hover:bg-brand-purple/90 disabled:opacity-40 [&>svg]:size-[18px]"
+          className="flex size-10 items-center justify-center rounded-full bg-brand-purple text-on-brand shadow-[0_0_0_3px_rgba(124,58,237,0.25)] hover:bg-brand-purple/90 disabled:opacity-40 [&>svg]:size-[18px]"
         >
           {p.playing ? <Pause fill="currentColor" /> : <Play fill="currentColor" className="ml-0.5" />}
         </button>

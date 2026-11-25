@@ -91,7 +91,7 @@ export function JobTracker({ job, withFetch = false, onRetry, onDismiss, busy = 
               type="button"
               onClick={onRetry}
               disabled={busy}
-              className="rounded-lg bg-brand-purple px-4 py-2 font-semibold text-white hover:bg-brand-purple-light disabled:opacity-60"
+              className="rounded-lg bg-brand-purple px-4 py-2 font-semibold text-on-brand hover:bg-brand-purple-light disabled:opacity-60"
             >
               {busy ? t.analyze.sending : t.analyze.tracker.retry}
             </button>

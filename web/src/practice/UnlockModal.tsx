@@ -14,7 +14,7 @@ export function UnlockModal({ onUnlock }: { onUnlock: () => void }) {
         role="dialog"
         aria-modal="true"
         aria-labelledby="unlock-title"
-        className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#0b0b1a] p-6 text-center"
+        className="w-full max-w-sm rounded-2xl border border-white/10 bg-panel p-6 text-center"
       >
         <h3 id="unlock-title" className="font-display text-lg font-semibold text-white">
           {t.practice.unlockTitle}
@@ -24,7 +24,7 @@ export function UnlockModal({ onUnlock }: { onUnlock: () => void }) {
           ref={button}
           type="button"
           onClick={onUnlock}
-          className="mt-5 rounded-lg bg-brand-purple px-4 py-2 font-semibold text-white hover:opacity-90"
+          className="mt-5 rounded-lg bg-brand-purple px-4 py-2 font-semibold text-on-brand hover:opacity-90"
         >
           {t.practice.unlock}
         </button>

@@ -26,12 +26,12 @@ describe('workspace shell', () => {
     await waitFor(() => expect(router.state.location.pathname).toBe('/workspace'))
   })
 
-  it('lists Library, Workspace and Dictionary and marks the current one', async () => {
+  it('lists Workspace, Library and Dictionary in that order and marks the current one', async () => {
     renderShell('/workspace')
     const sidebar = await nav()
     expect(within(sidebar).getAllByRole('link').map((l) => l.textContent)).toEqual([
-      'Thư viện',
       'Workspace',
+      'Thư viện',
       'Từ điển hợp âm',
     ])
     expect(within(sidebar).getByRole('link', { name: 'Workspace' })).toHaveAttribute('aria-current', 'page')
@@ -133,5 +133,24 @@ describe('language', () => {
     renderShell('/workspace')
     expect(await nav()).toBeInTheDocument()
     expect(document.documentElement.lang).toBe('vi')
+  })
+})
+
+describe('theme', () => {
+  it('switches between the dark and the light theme from the header and remembers the choice', async () => {
+    const { user } = renderShell('/workspace')
+    await nav()
+    const toggle = screen.getByRole('button', { name: 'Giao diện sáng' })
+    expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    expect(document.documentElement.dataset.theme).toBe('dark')
+
+    await user.click(toggle)
+    expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    expect(document.documentElement.dataset.theme).toBe('light')
+    expect(localStorage.getItem('chordsense.theme')).toBe('light')
+
+    await user.click(toggle)
+    expect(document.documentElement.dataset.theme).toBe('dark')
+    expect(localStorage.getItem('chordsense.theme')).toBe('dark')
   })
 })

@@ -203,7 +203,7 @@ function Editor({ event, keyRef, onApply, onReset, onClose }: Omit<Props, 'event
             type="button"
             disabled={invalid}
             onClick={() => onApply(event.event_id, draft)}
-            className="rounded-md bg-brand-purple px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-40"
+            className="rounded-md bg-brand-purple px-3 py-1.5 text-sm font-semibold text-on-brand disabled:opacity-40"
           >
             {t.practice.edit.apply}
           </button>

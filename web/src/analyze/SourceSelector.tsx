@@ -63,7 +63,7 @@ export function SourceSelector({ onSubmit, busy = false, serverError = null }: P
             disabled={!usable}
             onClick={() => setTab(id)}
             className={`rounded-lg px-4 py-2 text-sm font-medium transition ${
-              tab === id ? 'bg-brand-purple text-white' : 'text-slate-300 hover:bg-white/10'
+              tab === id ? 'bg-brand-purple text-on-brand' : 'text-slate-300 hover:bg-white/10'
             } disabled:cursor-not-allowed disabled:opacity-40`}
           >
             {t.analyze.tabs[id]}
