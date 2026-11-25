@@ -2,28 +2,29 @@
 % Compile: lualatex usecase_learning.tex (standalone PDF, included in the report).
 % Grid (cm): actors x=0; column A x=4.2 (use cases an actor starts, in the order they
 % happen); column B x=10.0 and C x=13.9 (use cases that extend another, placed below it).
-% Rows 1.5 cm apart. Grey use cases are «planned» (not implemented in this build).
+% Rows 1.5 cm apart. All use cases are drawn alike; their implementation status is in the
+% report's status table.
 \documentclass[tikz, border=3mm]{standalone}
 \input{uml-usecase-style.tex}
-\newcommand{\pl}{{\scriptsize\itshape\guillemotleft planned\guillemotright}\\}
 
 \begin{document}
 \begin{tikzpicture}
 
 % ---------------- base use cases: column A, in time order ----------------
-\node[uc]      (UC00) at (4.2,  0.00) {UC-00 Register\\an Account};
-\node[uc]      (UC01) at (4.2, -1.50) {UC-01 Log In};
-\node[uc]      (UC02) at (4.2, -3.00) {UC-02 Analyze\\a Song};
-\node[uc]      (UC07) at (4.2, -4.50) {UC-07 Manage the\\Library and Playlists};
-\node[uc]      (UC04) at (4.2, -6.00) {UC-04 Practice\\a Song};
-\node[planned] (UC03) at (4.2, -7.50) {\pl UC-03 Detect Chords\\from a MIDI Instrument};
-\node[planned] (UC06) at (4.2, -9.00) {\pl UC-06 Practice\\with the Microphone};
+\node[uc] (UC00) at (4.2,  0.00) {UC-00 Register\\an Account};
+\node[uc] (UC01) at (4.2, -1.50) {UC-01 Log In};
+\node[uc] (UC02) at (4.2, -3.00) {UC-02 Analyze\\a Song};
+\node[uc] (UC07) at (4.2, -4.50) {UC-07 Manage the\\Library and Playlists};
+\node[uc] (UC04) at (4.2, -6.00) {UC-04 Practice\\a Song};
+\node[uc] (UC22) at (4.2, -8.00) {UC-22 Export\\a Chord Chart};
+\node[uc] (UC03) at (4.2, -9.50) {UC-03 Detect Chords\\from a MIDI Instrument};
+\node[uc] (UC06) at (4.2,-11.00) {UC-06 Practice\\with the Microphone};
 
 % ---------------- extending use cases: below the use case they extend ----------------
-\node[uc]      (UC05) at (10.0,-6.60) {UC-05 Edit\\a Chord};
-\node[uc]      (UC18) at (10.0,-7.60) {UC-18 Use\\the Metronome};
-\node[uc]      (UC20) at (10.0,-8.60) {UC-20 Correct the Rhythm\\and Song Sections};
-\node[planned] (UC19) at (13.9,-7.90) {\pl UC-19 Report a Chord\\Error and Send Feedback};
+\node[uc] (UC05) at (10.0,-6.60) {UC-05 Edit\\a Chord};
+\node[uc] (UC18) at (10.0,-7.80) {UC-18 Use\\the Metronome};
+\node[uc] (UC20) at (10.0,-9.00) {UC-20 Correct the Rhythm\\and Song Sections};
+\node[uc] (UC19) at (13.9,-7.80) {UC-19 Report a Chord\\Error and Send Feedback};
 
 % ---------------- system boundary ----------------
 \begin{scope}[on background layer]
@@ -35,7 +36,7 @@
 \actor{Guest}{(0, 0.00)}{Guest}
 \actor{Reg}{(0,-1.50)}{Registered User}
 \actor{Free}{(0,-4.50)}{Free User}
-\actor{Paid}{(0,-8.25)}{Paid User (Pro)}
+\actor{Paid}{(0,-9.50)}{Paid User (Pro)}
 
 \draw[gen] ($(Free.north)+(0,0.05)$) -- ($(Reg-label.south)+(0,-0.05)$);
 \draw[gen] ($(Paid.north)+(0,0.05)$) -- ($(Free-label.south)+(0,-0.05)$);
@@ -46,6 +47,7 @@
 \draw[assoc] (Free.east)  -- (UC02.west);
 \draw[assoc] (Free.east)  -- (UC07.west);
 \draw[assoc] (Free.east)  -- (UC04.west);
+\draw[assoc] (Paid.east)  -- (UC22.west);
 \draw[assoc] (Paid.east)  -- (UC03.west);
 \draw[assoc] (Paid.east)  -- (UC06.west);
 
@@ -53,7 +55,7 @@
 \draw[dep] (UC05.west) -- node[deplabel, pos=0.35] {\guillemotleft extend\guillemotright} (UC04.east);
 \draw[dep] (UC18.west) -- node[deplabel, pos=0.30] {\guillemotleft extend\guillemotright} (UC04.-14);
 \draw[dep] (UC20.west) -- node[deplabel, pos=0.25] {\guillemotleft extend\guillemotright} (UC04.-30);
-\draw[dep] (UC19.north) -- node[deplabel, pos=0.5] {\guillemotleft extend\guillemotright} (UC05.east);
+\draw[dep] (UC19.west) -- node[deplabel, pos=0.5, above=0.4mm] {\guillemotleft extend\guillemotright} (UC05.east);
 
 \end{tikzpicture}
 \end{document}

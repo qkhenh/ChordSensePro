@@ -1306,7 +1306,7 @@ Chapter~4 described the business problems that ChordSense Pro addresses, defined
 
 \subsubsection{Business Process Modeling}
 
-The primary business process in ChordSense Pro is the \textbf{Learning Flow}: a user imports a song, receives an AI-generated chord analysis, and then practices with the interactive workspace tools. The Activity Diagram in Figure~\ref{fig:activity-diagram} models this flow at the business level with three swimlanes: the Musician, the Web Application and the Server. It shows the checks before an analysis starts, the analysis running in parallel with the progress shown to the musician (fork and join), the refund when an analysis fails, and the practice loop in which a corrected chord is kept on the device for a Free User or saved to the account for a Paid User. The diagram follows the usual activity diagram conventions: one initial node at the top left, decision diamonds without text, every flow leaving a decision guarded by a complete and non-overlapping set of guards, merges where alternative flows meet, each fork paired with a join, and fewer than five swimlanes. The technical steps of the analysis are shown in the sequence diagram (Figure~\ref{fig:sequence-diagram}).
+The primary business process in ChordSense Pro is the \textbf{Learning Flow}: a user imports a song, receives an AI-generated chord analysis, and then practices with the interactive workspace tools. The Activity Diagram in Figure~\ref{fig:activity-diagram} models this flow at the business level with three swimlanes: the Musician, the Web Application and the Server. It shows the checks before an analysis starts, the analysis running in parallel with the progress shown to the musician (fork and join), the refund when an analysis fails, a single decision that either opens the practice workspace or shows the reason why no chart was produced, and the practice loop in which a corrected chord is kept on the device for a Free User or saved to the account for a Paid User. The diagram follows the usual activity diagram conventions: one initial node at the top and one activity final node at the bottom (every alternative flow merges back before it), decision diamonds without text, every flow leaving a decision guarded by a complete and non-overlapping set of guards, merges where alternative flows meet, each fork paired with a join, and fewer than five swimlanes. The technical steps of the analysis are shown in the sequence diagram (Figure~\ref{fig:sequence-diagram}).
 
 \begin{figure}[H]
     \centering
@@ -1317,16 +1317,17 @@ The primary business process in ChordSense Pro is the \textbf{Learning Flow}: a 
 
 \subsubsection{Interaction Modeling --- Use Case Diagram}
 
-The system has twenty-one use cases (UC-00 to UC-20), grouped as follows: core learning (UC-00 to UC-07, plus the Metronome and Rhythm Engine UC-18, the rhythm and section correction UC-20 and the user feedback loop UC-19), the Education package (UC-08 to UC-11), the Music Platform Manager (UC-12 to UC-14), and the IT Administrator (UC-15 to UC-17). The use cases describe the complete product; each one states how much of it the current build implements (Table~\ref{tab:uc_status}). Each use case describes how a user interacts with the system. The actors and interaction types are listed below.
+The system has twenty-three use cases (UC-00 to UC-22), grouped as follows: core learning (UC-00 to UC-07, plus the Metronome and Rhythm Engine UC-18, the rhythm and section correction UC-20, the user feedback loop UC-19 and chart export UC-22), the Education package (UC-08 to UC-11), the Music Platform Manager and the Expert (UC-12 to UC-14 and the chord dictionary UC-21), and the IT Administrator (UC-15 to UC-17). The use cases describe the complete product; each one states how much of it the current build implements (Table~\ref{tab:uc_status}). Each use case describes how a user interacts with the system. The actors and interaction types are listed below.
 
 \textbf{Actors:}
 \begin{itemize}
     \item \textbf{Guest:} A visitor who has not logged in yet. They can sign up or log in.
+    \item \textbf{Registered User:} Any person with an account, whatever the plan or role. It is the general actor that every signed-in actor specialises; it logs in (UC-01).
     \item \textbf{Free User:} A user with a free account. They are limited to 5 song analyses per day, the basic Smart Grid, and local-only chord overrides (nothing is saved to the cloud).
     \item \textbf{Paid User (Pro):} A user with a paid subscription. They have unlimited ingestion, advanced A/B Loop, cloud-synchronized overrides, export, and peripheral instrument connection through Web MIDI.
     \item \textbf{Teacher:} The Master Admin of an Education class. They manage Student Seats, publish repertoire and master charts, and read the practice dashboard.
     \item \textbf{Student:} A member of a class. They practice the assigned repertoire with Pro practice features and a private personal layer.
-    \item \textbf{Expert (Music Theory Advisor):} A music specialist who adds knowledge to the system.
+    \item \textbf{Expert (Music Theory Advisor):} A music specialist who adds knowledge to the system's chord dictionary (UC-21).
     \item \textbf{Music Platform Manager (Music PM):} A business and content administrator who monitors revenue and usage, configures subscription policy, handles user feedback, and curates the chord dictionary. This role has no access to infrastructure.
     \item \textbf{IT Administrator:} A system operations administrator who manages infrastructure and datastores, protects the API gateway, monitors compute resources and audit logs, and deploys AI model updates. This role cannot change business policy.
 \end{itemize}
@@ -1338,7 +1339,7 @@ The system has twenty-one use cases (UC-00 to UC-20), grouped as follows: core l
 \end{itemize}
 
 
-\textbf{Implementation status.} Every use case carries a \emph{Status} row. \textbf{Implemented}: all flows exist in the current build. \textbf{Partial}: the basic flow exists and the flows marked ``(planned)'' do not. \textbf{Planned}: specified for a later release, no code yet. In the use case diagrams (Figures~\ref{fig:usecase-diagram} and~\ref{fig:usecase-admin-diagram}) planned use cases are shaded grey and carry the stereotype «planned». The status below reflects the build of 25 November 2026.
+\textbf{Implementation status.} Every use case carries a \emph{Status} row. \textbf{Implemented}: all flows exist in the current build. \textbf{Partial}: the basic flow exists and the flows marked ``(planned)'' do not. \textbf{Planned}: specified for a later release, no code yet. The use case diagrams (Figures~\ref{fig:usecase-diagram} and~\ref{fig:usecase-admin-diagram}) show the complete product and draw every use case in the same way; the implementation status is given only in this table. The status below reflects the build of 25 November 2026.
 
 \begin{longtable}{@{}
     >{\raggedright\arraybackslash}p{0.12\linewidth}
@@ -1371,11 +1372,13 @@ The system has twenty-one use cases (UC-00 to UC-20), grouped as follows: core l
     UC-18 & Use the Metronome & Partial & Manual and Song Sync modes, Tap, subdivisions, Count-in, calibration; no standalone page \\
     UC-19 & Report a Chord Error and Send Feedback & Planned & --- \\
     UC-20 & Correct the Rhythm and Song Sections & Implemented & Meter alternatives, bar and section edits, re-detection, background sections \\
+    UC-21 & Curate the Chord Dictionary & Planned & Expert role exists; the dictionary ships with the client code \\
+    UC-22 & Export a Chord Chart & Planned & --- \\
 \end{longtable}
 
 The use cases are drawn in two diagrams, one per group of actors, following common use case diagram conventions: actors are roles of people who use the system, drawn outside the system boundary, with the primary actors at the top left and a specialised actor below the actor it specialises; use cases are named with a strong verb and stacked in the order they happen; an extending use case is placed below the use case it extends and an included use case to the right of the use case that includes it; associations carry no arrowheads. The chord recognition model is a component of ChordSense Pro itself, and the streaming platforms and MIDI instruments are only channels through which the musician's songs and notes arrive; none of them has goals of its own in the system, so none is drawn as an actor (they appear in the deployment diagram, Figure~\ref{fig:architecture}).
 
-Figure~\ref{fig:usecase-diagram} covers learning and practice: a Paid User is a specialised Free User (UML generalization) and therefore takes part in every use case of the Free User, and chord editing, the metronome and rhythm correction extend UC-04 Practice a Song. Figure~\ref{fig:usecase-admin-diagram} covers the Education package and the two administrative roles; Teacher and Student specialise the Paid User, Music Platform Manager and IT Administrator specialise the Registered User, and UC-04 appears again only as the use case included by UC-10. Extending use cases (UC-05, UC-18, UC-20, UC-19) have no association of their own: they are reached from the base use case they extend.
+Figure~\ref{fig:usecase-diagram} covers learning and practice: a Paid User is a specialised Free User (UML generalization) and therefore takes part in every use case of the Free User, and chord editing, the metronome and rhythm correction extend UC-04 Practice a Song; exporting a chart, MIDI input and microphone practice belong to the Paid User. Figure~\ref{fig:usecase-admin-diagram} covers the Education package, the chord dictionary and the two administrative roles; Teacher and Student specialise the Paid User, and Music Platform Manager, Expert and IT Administrator specialise the Registered User (the specialised actors of one general actor share a single hollow triangle under it), and UC-04 appears again only as the use case included by UC-10. Extending use cases (UC-05, UC-18, UC-20, UC-19) have no association of their own: they are reached from the base use case they extend.
 
 \begin{figure}[H]
     \centering
@@ -2567,6 +2570,95 @@ Exception Flow &
 \end{enumerate}
 \\ \hline
 \caption{UC\_20: Correct the Rhythm and Song Sections}\label{tab:uc20_rhythm}
+\end{longtable}
+
+\vspace{0.5em}
+\noindent\textbf{22/ UC-21: Curate the Chord Dictionary}
+
+\begin{longtable}{|>{\bfseries}p{\ucLeft}|p{\dimexpr\linewidth-\ucLeft-2\tabcolsep-2\arrayrulewidth}|}
+\hline
+Name & Curate the Chord Dictionary \\ \hline
+ID & UC-21 \\ \hline
+Status & \textbf{Planned} --- the review interface is specified for a later release. The Expert role exists in the role model; the chord dictionary ships with the Client-Side Harmonic Engine and changes only with a software release. \\ \hline
+Actor & Primary: Expert (Music Theory Advisor), Music Platform Manager \\ \hline
+Description & An Expert adds or corrects entries of the global chord dictionary --- symbol, equivalent names, pitch classes, guitar and piano fingering diagrams and a short theory note --- and answers review tasks created when the Music PM flags a chord class (UC-14). The Music PM approves the drafts and publishes them as a new dictionary version. Users never change the global dictionary; their own chords stay in their personal palette (UC-05). \\ \hline
+Preconditions &
+\begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
+    \item The Expert or the Music PM is logged in
+\end{itemize}
+\\ \hline
+Postconditions &
+\begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
+    \item \textbf{Success:} a new dictionary version is published; clients load it at their next start and the previous version is kept for rollback.
+    \item \textbf{Failure:} the draft stays unpublished and the current dictionary is unchanged.
+\end{itemize}
+\\ \hline
+Basic Flow &
+\begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
+    \item Expert opens the Chord Dictionary review page
+    \item Expert searches for a chord, or opens a review task created from a flagged chord class (UC-14)
+    \item Expert edits the entry: symbol, equivalent names, pitch classes, fingering diagrams and theory note
+    \item System checks the entry (the symbol parses, the pitch classes match the chord quality, the name is not used by another entry) and saves it as a draft
+    \item Music PM reviews the drafts and publishes them as a new dictionary version
+    \item System records the change in the audit log (FR-34) and serves the new version to the clients
+\end{enumerate}
+\\ \hline
+Alternative Flow &
+\textbf{AF1: Music PM rejects a draft}
+\begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
+    \item Music PM rejects the draft with a comment; the draft returns to the Expert
+\end{enumerate}
+\textbf{AF2: Roll back a dictionary version}
+\begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
+    \item Music PM selects the previous version and publishes it again
+\end{enumerate}
+\\ \hline
+Exception Flow &
+\textbf{EF1: Invalid entry}
+\begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
+    \item System rejects the entry, highlights the field at fault and keeps the Expert's input
+\end{enumerate}
+\\ \hline
+\caption{UC\_21: Curate the Chord Dictionary}\label{tab:uc21}
+\end{longtable}
+
+\vspace{0.5em}
+\noindent\textbf{23/ UC-22: Export a Chord Chart}
+
+\begin{longtable}{|>{\bfseries}p{\ucLeft}|p{\dimexpr\linewidth-\ucLeft-2\tabcolsep-2\arrayrulewidth}|}
+\hline
+Name & Export a Chord Chart \\ \hline
+ID & UC-22 \\ \hline
+Status & \textbf{Planned} --- export (FR-19) is specified for a later release; no code exists yet. \\ \hline
+Actor & Primary: Paid User (Pro); Teachers have the same entitlement \\ \hline
+Description & The user downloads the chord chart of a song, with their own chord and rhythm corrections applied, as ChordPro text or JSON, to print it or use it in another application. \\ \hline
+Preconditions &
+\begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
+    \item User is logged in with an entitlement that includes export
+    \item The chart is in the user's library
+\end{itemize}
+\\ \hline
+Postconditions &
+\begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
+    \item \textbf{Success:} the file is downloaded; the chart itself is unchanged.
+    \item \textbf{Failure:} nothing is downloaded and the reason is shown.
+\end{itemize}
+\\ \hline
+Basic Flow &
+\begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
+    \item User chooses ``Export'' on an open chart or on its library card
+    \item User picks the format: ChordPro or JSON
+    \item System builds the file from the AI result merged with the user's overrides: title, artist, key, tempo, time signature, sections and the chord of every bar
+    \item The browser downloads the file, named after the song title
+\end{enumerate}
+\\ \hline
+Exception Flow &
+\textbf{EF1: Export not in the user's plan}
+\begin{enumerate}[leftmargin=1.5em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
+    \item For a Free User or a Student Seat the action is blocked; a Free User sees the Pro upgrade prompt (see also UC-10 EF3)
+\end{enumerate}
+\\ \hline
+\caption{UC\_22: Export a Chord Chart}\label{tab:uc22}
 \end{longtable}
 
 \subsection{Technology Decisions and Design Implications}
