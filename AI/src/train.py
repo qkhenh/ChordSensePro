@@ -195,10 +195,12 @@ def train_one_epoch(
 
     total_loss = 0.0
     n_batches = 0
+    t_epoch_start = time.time()
     use_amp = cfg.train.fp16 and device.type == "cuda"
     accum_steps = max(1, int(getattr(cfg.train, "grad_accum_steps", 1)))
     cqt_spec_p = float(getattr(cfg.augment, "cqt_spec_aug_prob", 0.0)) if cfg.augment.enabled else 0.0
     num_loader_batches = len(loader)
+    log_every = max(50, num_loader_batches // 10)
 
     optimizer.zero_grad(set_to_none=True)
 
@@ -267,6 +269,15 @@ def train_one_epoch(
 
         total_loss += details["loss_total"]
         n_batches += 1
+
+        if (n_batches % log_every == 0) or (n_batches == 25 and num_loader_batches > 100):
+            dt = max(time.time() - t_epoch_start, 1e-3)
+            bps = n_batches / dt
+            eta_min = (num_loader_batches - n_batches) / max(bps, 1e-6) / 60.0
+            log.info(
+                f"  [Step {n_batches}/{num_loader_batches}] "
+                f"avg_loss={total_loss / n_batches:.4f} | {bps:.2f} batch/s | ETA {eta_min:.1f}m"
+            )
 
     return {"train_loss": total_loss / max(n_batches, 1)}
 

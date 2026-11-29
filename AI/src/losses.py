@@ -243,25 +243,22 @@ class ChordLossV5(nn.Module):
 
     @staticmethod
     def downsample_crf_targets(crf_targets: torch.Tensor, stride: int, target_len: int) -> torch.Tensor:
-        """Downsample frame-level `(B, T)` CRF state targets to `(B, T_crf)` via center/majority step."""
+        """Vectorized frame-level `(B, T)` -> `(B, T_crf)` downsampling (0 Python-loop GPU syncs)."""
         if stride <= 1:
             return crf_targets[:, :target_len]
         bsz, seq_len = crf_targets.shape
-        out = torch.full((bsz, target_len), -100, dtype=torch.long, device=crf_targets.device)
-        for i in range(target_len):
-            s = i * stride
-            e = min(seq_len, s + stride)
-            if s >= seq_len:
-                break
-            mid = s + (e - s) // 2
-            val = crf_targets[:, mid]
-            # Fallback to first valid frame inside the stride window if midpoint is -100
-            if (val == -100).any():
-                win = crf_targets[:, s:e]
-                for offset in range(e - s):
-                    val = torch.where(val == -100, win[:, offset], val)
-            out[:, i] = val
-        return out
+        needed = target_len * stride
+        if seq_len < needed:
+            x = F.pad(crf_targets, (0, needed - seq_len), value=-100)
+        else:
+            x = crf_targets[:, :needed]
+        win = x.reshape(bsz, target_len, stride)  # (B, T_crf, stride)
+        mid = stride // 2
+        val = win[:, :, mid]
+        for offset in range(stride):
+            if offset != mid:
+                val = torch.where(val == -100, win[:, :, offset], val)
+        return val
 
     def forward(
         self,

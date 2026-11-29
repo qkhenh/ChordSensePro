@@ -68,7 +68,8 @@ lora:
 
 augment:
   enabled: true
-  pitch_shift_range: [-5, 6]
+  # Model v6 is already pitch-equivariant (Roll(-r) + OctavePitchBassModuleV6); avoid slow 20s CPU phase-vocoder pitch_shift
+  pitch_shift_range: [0, 0]
   gain_db: 6.0
   noise_snr_range: [12, 30]
   noise_prob: 0.4
