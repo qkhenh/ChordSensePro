@@ -189,8 +189,8 @@ def train_one_epoch(
     is_v5 = arch >= 5
     is_v6 = arch >= 6
     is_phase3 = is_v5 and cfg.train.phase == 3
-    if is_phase3:
-        # Keep frozen MERT in eval mode during Phase 3 sequence polish
+    if is_v5 and (is_phase3 or not any(p.requires_grad for p in model.mert.parameters())):
+        # Keep frozen MERT in eval mode during Phase 1 & Phase 3 (saves VRAM & avoids dropout noise)
         model.mert.eval()
 
     total_loss = 0.0

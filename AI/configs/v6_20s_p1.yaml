@@ -40,8 +40,8 @@ model:
 train:
   phase: 1
   epochs: 8
-  batch_size: 8
-  grad_accum_steps: 2
+  batch_size: 4
+  grad_accum_steps: 4
   lr_head: 3.5e-4
   lr_lora: 0.0
   weight_decay: 0.02
@@ -57,7 +57,7 @@ train:
   crf_prior_reg: 1.0e-3
   fp16: true
   seed: 42
-  num_workers: 4
+  num_workers: 2
 
 lora:
   enabled: false

@@ -1262,9 +1262,18 @@ class ChordModelV6(nn.Module):
         for layer in layers:
             self._hooks.append(layer.register_forward_hook(make_hook()))
 
+    def _mert_is_trainable(self) -> bool:
+        return any(p.requires_grad for p in self.mert.parameters())
+
     def _encode_single_chunk_batch(self, wav_chunk: torch.Tensor) -> torch.Tensor:
         self._captured = []
-        out = self.mert(wav_chunk)
+        mert_grad = self._mert_is_trainable()
+        if mert_grad or torch.onnx.is_in_onnx_export():
+            out = self.mert(wav_chunk)
+        else:
+            with torch.no_grad():
+                out = self.mert(wav_chunk)
+
         n = self.cfg.n_layers
         if len(self._captured) >= n:
             hidden_states = torch.stack(self._captured[:n])
@@ -1274,6 +1283,7 @@ class ChordModelV6(nn.Module):
         else:
             lhs = out.last_hidden_state
             hidden_states = lhs.unsqueeze(0).expand(n, -1, -1, -1)
+        self._captured = []
 
         w = F.softmax(self.layer_weights, dim=0).to(hidden_states.dtype)
         h = (w[:, None, None, None] * hidden_states).sum(0)
@@ -1284,7 +1294,12 @@ class ChordModelV6(nn.Module):
         if total_samples > self.chunk_samples and total_samples % self.chunk_samples == 0:
             n_chunks = total_samples // self.chunk_samples
             flat = wav.reshape(bsz * n_chunks, self.chunk_samples)
-            emb_flat = self._encode_single_chunk_batch(flat)
+            # Micro-batch frozen MERT chunks (<= 8 chunks at a time) so 15GB T4 GPUs never OOM
+            if not self._mert_is_trainable() and not torch.onnx.is_in_onnx_export() and flat.shape[0] > 8:
+                parts = [self._encode_single_chunk_batch(flat[i : i + 8]) for i in range(0, flat.shape[0], 8)]
+                emb_flat = torch.cat(parts, dim=0)
+            else:
+                emb_flat = self._encode_single_chunk_batch(flat)
             return emb_flat.reshape(bsz, n_chunks * emb_flat.shape[1], emb_flat.shape[2])
         return self._encode_single_chunk_batch(wav)
 
