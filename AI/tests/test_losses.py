@@ -9,7 +9,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from src.losses import (
+from ai.infrastructure.models.losses import (
     ChordLoss,
     FocalLoss,
     compute_smoothed_class_weights,
@@ -145,7 +145,6 @@ def test_chord_loss_frame_level_and_mismatch_guard():
     q = torch.randn(2, 374, 6, requires_grad=True)
     e = torch.randn(2, 374, 15, requires_grad=True)
     b = torch.randn(2, 374, 13, requires_grad=True)
-    # Deliberately pass 375 target frames to verify temporal length guard
     rt = torch.randint(0, 12, (2, 375))
     qt = torch.randint(0, 6, (2, 375))
     et = torch.randint(0, 15, (2, 375))

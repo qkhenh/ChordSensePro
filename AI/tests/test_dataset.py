@@ -9,9 +9,9 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from src.config import Config
-from src.dataset import ChordDataset
-from src.model import mert_output_length
+from ai.config import Config
+from ai.infrastructure.storage.dataset_repo import ChordDataset
+from ai.domain.postprocess import mert_output_length
 
 
 @pytest.fixture
@@ -107,7 +107,6 @@ def test_val_deterministic_and_tiled(dummy_data):
     cfg = Config(data_dir=str(data_dir), crop_s=crop_s, sample_rate=sr)
     cfg.model.frame_level = True
     ds = ChordDataset(cfg, split="val")
-    # Each 12s song gets 3 tiles: [0..5s], [5..10s], and tail [7..12s] with prefix [7..10s) masked
     assert len(ds) == 5 * 3
     item1 = ds[0]
     item2 = ds[0]
@@ -116,7 +115,6 @@ def test_val_deterministic_and_tiled(dummy_data):
     assert (item1["bass"] == item2["bass"]).all()
 
     tail_item = ds[2]
-    # Prefix frames before 10000ms must be masked (-100), tail frames >= 10000ms must be valid
     assert (tail_item["root"][:100] == -100).all()
     assert (tail_item["root"][-50:] >= 0).all()
 
@@ -127,7 +125,6 @@ def test_multi_crop_long_song_and_padding_bounds(tmp_path):
     audio_dir = tmp_path / "train" / "audio"
     audio_dir.mkdir(parents=True)
 
-    # 70s audio with 3s unlabelled padding on both ends -> labelled [3000, 63000] (60s -> 4 crops)
     audio = np.random.randint(-20000, 20000, size=sr * 70, dtype=np.int16)
     np.save(audio_dir / "long_jazz.npy", audio)
     df = pd.DataFrame([{

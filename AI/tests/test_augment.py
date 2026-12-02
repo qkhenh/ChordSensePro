@@ -8,8 +8,8 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from src.augment import Augmenter, pitch_shift_bass, pitch_shift_root
-from src.config import AugmentCfg
+from ai.infrastructure.audio.augment import Augmenter, pitch_shift_bass, pitch_shift_root
+from ai.config import AugmentCfg
 
 
 def test_pitch_shift_root_all():

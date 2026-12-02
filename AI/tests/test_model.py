@@ -10,14 +10,13 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from src.config import ModelCfg
-from src.model import (
+from ai.config import ModelCfg
+from ai.domain.postprocess import mert_frame_times_ms, mert_output_length
+from ai.infrastructure.models.architectures import (
     ChordHead,
     ChordModel,
     ExtensionHead,
     TemporalContextBlock,
-    mert_frame_times_ms,
-    mert_output_length,
 )
 
 
@@ -97,7 +96,7 @@ def test_chord_model_forward():
         pooling="mean",
     )
 
-    with patch("src.model.AutoModel") as mock_auto:
+    with patch("ai.infrastructure.models.architectures.backbone_mert.AutoModel") as mock_auto:
         mock_auto.from_pretrained.return_value = FakeMERT(25, 1024)
         model = ChordModel(cfg)
 
@@ -128,7 +127,7 @@ def test_chord_model_center_pooling():
         pooling="center",
     )
 
-    with patch("src.model.AutoModel") as mock_auto:
+    with patch("ai.infrastructure.models.architectures.backbone_mert.AutoModel") as mock_auto:
         mock_auto.from_pretrained.return_value = FakeMERT(25, 1024)
         model = ChordModel(cfg)
 
@@ -157,7 +156,7 @@ def test_chord_model_frame_level():
         frame_level=True,
     )
 
-    with patch("src.model.AutoModel") as mock_auto:
+    with patch("ai.infrastructure.models.architectures.backbone_mert.AutoModel") as mock_auto:
         mock_auto.from_pretrained.return_value = FakeMERT(25, 1024)
         model = ChordModel(cfg)
 
@@ -173,7 +172,7 @@ def test_chord_model_frame_level():
 def test_trainable_params_no_lora():
     cfg = ModelCfg(name="fake")
 
-    with patch("src.model.AutoModel") as mock_auto:
+    with patch("ai.infrastructure.models.architectures.backbone_mert.AutoModel") as mock_auto:
         mock_auto.from_pretrained.return_value = FakeMERT(25, 1024)
         model = ChordModel(cfg)
 

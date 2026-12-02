@@ -10,25 +10,26 @@ import numpy as np
 import pytest
 import torch
 
-from src.evaluate import compute_metrics
-from src.model import mert_output_length as model_mert_len
-from src.serve import (
-    HarmonicSeparator,
-    _infer_frame_level,
+from ai.domain.metrics import compute_metrics
+from ai.infrastructure.models.architectures import mert_output_length as model_mert_len
+from ai.application.use_cases.predict_use_case import _infer_frame_level, infer_audio
+from ai.domain.music_theory import (
+    canonical_bass_id,
+    canonicalize_chord_tuple,
+    chord_name,
+    weighted_chord_conf,
+)
+from ai.domain.postprocess import (
     _merge_consecutive,
     _prune_short_segments,
     _smooth_jitter,
     _vote_and_merge,
     apply_key_spelling,
-    canonical_bass_id,
-    canonicalize_chord_tuple,
-    chord_name,
     decode_musical_sequence,
     detect_prefer_flats,
-    infer_audio,
     mert_output_length as serve_mert_len,
-    weighted_chord_conf,
 )
+from ai.infrastructure.audio.demucs_separator import HarmonicSeparator
 
 
 def test_mert_length_matches_between_model_and_serve():
@@ -98,7 +99,7 @@ def test_compute_metrics_chord_acc_and_slash_metrics():
     qt = np.array([0, 0, 2])
     ep = np.array([0, 0, 5])
     et = np.array([0, 0, 5])
-    bp = np.array([12, 12, 11])  # 2nd chord missed F# (6), 3rd chord got B (11)
+    bp = np.array([12, 12, 11])
     bt = np.array([12, 6, 11])
 
     m = compute_metrics(rp, rt, qp, qt, ep, et, bp, bt)
@@ -184,14 +185,12 @@ def test_harmonic_separator_sums_other_and_bass():
         sources = ["drums", "bass", "other", "vocals"]
 
     def _fake_apply(model, mix, **kwargs):
-        # Return (1, 4, 2, N) where drums/vocals are loud (0.9) and bass+other = 0.2 + 0.3 = 0.5
         B, C, N = mix.shape
         out = torch.zeros((B, 4, C, N), dtype=torch.float32)
-        out[:, 0] = 0.9  # drums (dropped)
-        out[:, 1] = 0.2  # bass (kept)
-        out[:, 2] = 0.3  # other (kept)
-        out[:, 3] = 0.9  # vocals (dropped)
-        # Undo normalization inside separate_waveform by returning zero-mean unit-scaled stems:
+        out[:, 0] = 0.9
+        out[:, 1] = 0.2
+        out[:, 2] = 0.3
+        out[:, 3] = 0.9
         return out
 
     with patch("demucs.pretrained.get_model", return_value=_FakeDemucs()), \
@@ -221,7 +220,6 @@ def test_merge_consecutive_folds_root_bass_into_none():
 
 
 def test_symmetric_dim7_canonicalization():
-    # Adim7/C (9, 3, 5, 0) and F#dim7/C (6, 3, 5, 0) both equal Cdim7 (0, 3, 5, 12)
     assert canonicalize_chord_tuple(9, 3, 5, 0) == (0, 3, 5, 12)
     assert canonicalize_chord_tuple(6, 3, 5, 0) == (0, 3, 5, 12)
     assert canonicalize_chord_tuple(3, 3, 5, 0) == (0, 3, 5, 12)
@@ -241,30 +239,28 @@ def test_prune_short_segments_staircase():
 
 
 def test_decode_musical_sequence_suppresses_arpeggio_flicker():
-    n = 150  # ~2.0 seconds at 75 Hz
+    n = 150
     rp = np.full((n, 12), 0.01, dtype=np.float32)
     qp = np.full((n, 6), 0.02, dtype=np.float32)
     ep = np.full((n, 15), 0.01, dtype=np.float32)
     bp = np.full((n, 13), 0.01, dtype=np.float32)
 
-    # Sustained Dm7 (root=2, qual=1, ext=4, bass=12)
     rp[:, 2] = 0.89
     qp[:, 1] = 0.90
     ep[:, 4] = 0.65
-    ep[:, 8] = 0.21  # m9 secondary
+    ep[:, 8] = 0.21
     bp[:, 12] = 0.88
 
-    # Inject a 4-frame (~53ms) single-note arpeggio blip on root=9 (A) + m9 flicker
     rp[60:64, 2] = 0.25
     rp[60:64, 9] = 0.64
     ep[30:42, 4] = 0.30
     ep[30:42, 8] = 0.56
 
     decoded = decode_musical_sequence(rp, qp, ep, bp, frame_ms=13.333)
-    assert np.all(decoded[:, 0] == 2)   # Root stays D throughout
-    assert np.all(decoded[:, 1] == 1)   # Quality stays minor throughout
-    assert np.all(decoded[:, 2] == 4)   # Extension consolidated to m7 without splitting
-    assert np.all(decoded[:, 3] == 12)  # Bass stays none
+    assert np.all(decoded[:, 0] == 2)
+    assert np.all(decoded[:, 1] == 1)
+    assert np.all(decoded[:, 2] == 4)
+    assert np.all(decoded[:, 3] == 12)
 
 
 def test_key_aware_flat_vs_sharp_spelling():

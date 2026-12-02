@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ChordSensePro — Test UI</title>
+  <script src="https://unpkg.com/wavesurfer.js@7/dist/wavesurfer.min.js"></script>
+  <script src="https://unpkg.com/wavesurfer.js@7/dist/plugins/regions.min.js"></script>
+  <script src="https://unpkg.com/wavesurfer.js@7/dist/plugins/timeline.min.js"></script>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<div class="header">
+  <h1>🎵 ChordSensePro Test UI</h1>
+  <span class="model-badge" id="modelBadge">{{ model_name }}</span>
+</div>
+
+<div class="container">
+  <div class="controls-bar">
+    <select id="modelSelect" title="Chuyển đổi Model A (ONNX) trực tiếp trong AI/results/">
+      {% for m in models %}
+      <option value="{{ m.filename }}" {% if m.filename == model_name %}selected{% endif %}>🧠 A: {{ m.filename }}</option>
+      {% endfor %}
+    </select>
+    <select id="compareModelSelect" title="Chọn Model B để so sánh song song trên cùng 1 bài (tái sử dụng Demucs, an toàn VRAM)">
+      <option value="">⚖️ Không so sánh (1 model)</option>
+      {% for m in models %}
+      <option value="{{ m.filename }}">⚖️ B: {{ m.filename }}</option>
+      {% endfor %}
+    </select>
+    <select id="songSelect">
+      <option value="">-- Chọn bài hát --</option>
+      {% for s in songs %}
+      <option value="{{ s.filename }}">{{ s.name }}</option>
+      {% endfor %}
+    </select>
+    <button class="primary" id="analyzeBtn" disabled>🔍 Phân tích</button>
+    <label style="display:flex;align-items:center;gap:6px;font-size:0.85rem;color:var(--text-dim)"
+           title="Tách vocal/drums bằng Demucs trên GPU và tự động lưu cache ổ cứng (lần 2 chỉ mất 0.05s).">
+      <input type="checkbox" id="demucsToggle" checked> Demucs (GPU + Cache)
+    </label>
+    <select id="demucsModelSelect" style="min-width:170px;padding:8px 10px;font-size:0.82rem"
+            title="htdemucs_ft: chuẩn như lúc train (4-model ensemble) | htdemucs: nhanh gấp 4 lần (~20s)">
+      <option value="htdemucs_ft" selected>htdemucs_ft (Chuẩn)</option>
+      <option value="htdemucs">htdemucs (Nhanh 4×)</option>
+    </select>
+  </div>
+
+  <div class="waveform-wrapper">
+    <div id="waveform"></div>
+    <div id="timeline"></div>
+  </div>
+
+  <div class="chord-timeline-wrap" id="chordTimelineWrap" style="display:none">
+    <div class="chord-timeline-label">
+      <span>🎹 Hợp âm theo thời gian</span>
+      <span id="chordTimelineInfo" style="font-size:0.7rem;color:var(--text-dim)"></span>
+    </div>
+    <div class="chord-timeline-scroll" id="chordTimelineScroll">
+      <div class="compare-track-tag" id="trackLabelA" style="display:none"></div>
+      <div class="chord-timeline" id="chordTimeline">
+        <div class="chord-playhead" id="chordPlayhead" style="left:0px"></div>
+      </div>
+      <div id="chordTimelineRowB" style="display:none">
+        <div class="compare-track-tag compare-track-tag-b" id="trackLabelB"></div>
+        <div class="chord-timeline" id="chordTimelineB">
+          <div class="chord-playhead" id="chordPlayheadB" style="left:0px"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="current-chord-display" id="singleChordDisplay">
+    <div class="chord-big" id="currentChord">—</div>
+    <div class="chord-meta">
+      <span>Thời gian: <span id="currentTime">0:00.0</span></span>
+      <span>Confidence: <span id="currentConf" class="conf">—</span></span>
+      <span>Đoạn: <span id="currentSegIdx">—</span></span>
+    </div>
+  </div>
+
+  <div class="current-chord-display compare-chord-grid" id="compareChordDisplay" style="display:none">
+    <div class="compare-chord-box">
+      <div class="compare-box-label" id="compareLabelA">Model A</div>
+      <div class="chord-big" id="currentChordA">—</div>
+      <div class="chord-meta"><span id="currentConfA" class="conf">—</span></div>
+    </div>
+    <div class="compare-center-col">
+      <div class="compare-match-badge" id="compareMatchBadge">—</div>
+      <div class="compare-time-text" id="compareCurrentTime">0:00.0</div>
+    </div>
+    <div class="compare-chord-box">
+      <div class="compare-box-label compare-box-label-b" id="compareLabelB">Model B</div>
+      <div class="chord-big chord-big-b" id="currentChordB">—</div>
+      <div class="chord-meta"><span id="currentConfB" class="conf">—</span></div>
+    </div>
+  </div>
+
+  <div class="player-controls">
+    <button onclick="skipBack()" title="Lùi 5s">⏪</button>
+    <button class="play-btn" id="playBtn" onclick="togglePlay()">▶</button>
+    <button onclick="skipForward()" title="Tiến 5s">⏩</button>
+    <span class="time-display" id="timeDisplay">0:00 / 0:00</span>
+    <input type="range" id="volumeSlider" min="0" max="1" step="0.05" value="0.8"
+           style="width:100px;accent-color:var(--accent)" title="Âm lượng">
+  </div>
+
+  <div class="stats-row" id="statsRow" style="display:none">
+    <div class="stat-card">
+      <div class="label">Tổng đoạn</div>
+      <div class="value" id="statTotal">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Đã đánh giá</div>
+      <div class="value yellow" id="statReviewed">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Đúng ✓</div>
+      <div class="value green" id="statCorrect">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Sai ✗</div>
+      <div class="value red" id="statIncorrect">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Accuracy</div>
+      <div class="value green" id="statAccuracy">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Thời gian inference</div>
+      <div class="value" id="statInferTime">—</div>
+    </div>
+  </div>
+
+  <div class="stats-row" id="compareStatsRow" style="display:none">
+    <div class="stat-card">
+      <div class="label">Trùng khớp (thời lượng)</div>
+      <div class="value green" id="statAgreement">—</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Số đoạn Model A</div>
+      <div class="value" id="statTotalA">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Số đoạn Model B</div>
+      <div class="value" id="statTotalB">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Khoảng khác nhau</div>
+      <div class="value yellow" id="statDiffCount">0</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Thời gian (A / B)</div>
+      <div class="value" id="statCompareTime" style="font-size:1.1rem">—</div>
+    </div>
+  </div>
+
+  <div class="table-wrapper" id="compareTableWrapper" style="display:none">
+    <div class="table-header">
+      <h3>⚖️ Bảng đối chiếu theo thời gian (Model A vs Model B)</h3>
+      <div class="actions" style="align-items:center">
+        <label style="display:flex;align-items:center;gap:6px;font-size:0.82rem;color:var(--text-dim);margin-right:8px;cursor:pointer">
+          <input type="checkbox" id="diffOnlyToggle"> Chỉ hiện đoạn khác nhau
+        </label>
+        <button onclick="exportCompareResults()">📥 Xuất JSON So sánh</button>
+      </div>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Bắt đầu</th>
+            <th>Kết thúc</th>
+            <th>Thời lượng</th>
+            <th id="thModelA">Model A</th>
+            <th id="thModelB">Model B</th>
+            <th>Trạng thái</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="compareResultsBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="table-wrapper" id="tableWrapper" style="display:none">
+    <div class="table-header">
+      <h3>📋 Kết quả nhận diện hợp âm</h3>
+      <div class="actions">
+        <button onclick="markAllCorrect()">✓ Đánh dấu tất cả Đúng</button>
+        <button onclick="clearAllVerdicts()">↺ Reset</button>
+        <button onclick="exportResults()">📥 Xuất JSON</button>
+      </div>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Bắt đầu</th>
+            <th>Kết thúc</th>
+            <th>Hợp âm</th>
+            <th>Confidence</th>
+            <th>Đúng / Sai</th>
+            <th>Hợp âm đúng</th>
+            <th>Feedback</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="resultsBody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="loading-overlay hidden" id="loadingOverlay">
+  <div class="spinner"></div>
+  <div class="loading-text" id="loadingText">Đang phân tích...</div>
+  <div class="progress-bar-wrap">
+    <div class="progress-bar-fill" id="progressBarFill"></div>
+  </div>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

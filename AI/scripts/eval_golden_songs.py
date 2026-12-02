@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-"""Evaluate any v5 or v6 ONNX model against reviewed Golden Songs & Phép Màu Intro/Band/Outro probe."""
-
 import argparse
 import json
 import sys
@@ -9,9 +7,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-import numpy as np
-
-from src.serve import HarmonicSeparator, ONNXPredictor, infer_audio, load_audio_bytes
+from ai.application.use_cases.predict_use_case import infer_audio, load_audio_bytes
+from ai.infrastructure.audio.demucs_separator import HarmonicSeparator
+from ai.infrastructure.models.onnx_runner import ONNXPredictor
 
 
 def _norm_chord(c: str) -> str:
@@ -26,7 +24,6 @@ def eval_reviewed_json(
 ) -> dict[str, float]:
     data = json.loads(json_path.read_text(encoding="utf-8"))
     if audio_path is None or not audio_path.exists():
-        # Offline score directly from reviewed JSON entries if audio isn't provided
         rows = data if isinstance(data, list) else data.get("chords", data.get("results", []))
         total = len(rows)
         ok = sum(1 for r in rows if r.get("is_correct") or r.get("correct"))
@@ -93,9 +90,13 @@ def probe_phep_mau(
     )
     preds = infer_audio(predictor, wav, sample_rate=24000)
     print(f"\n=== Phép Màu Probe ({len(preds)} chords) ===")
-    for label, t0, t1 in [("Intro Solo Piano (0-55s)", 0, 55000), ("Full Band (55-180s)", 55000, 180000), ("Outro Piano (200-257s)", 200000, 260000)]:
+    for label, t0, t1 in [
+        ("Intro Solo Piano (0-55s)", 0, 55000),
+        ("Full Band (55-180s)", 55000, 180000),
+        ("Outro Piano (200-257s)", 200000, 260000),
+    ]:
         seg_chords = [
-            f"{p['start_ms']/1000:.1f}s:{p['chord']}({p['confidence']:.2f})"
+            f"{p['start_ms'] / 1000:.1f}s:{p['chord']}({p['confidence']:.2f})"
             for p in preds
             if t0 <= float(p["start_ms"]) < t1
         ]
