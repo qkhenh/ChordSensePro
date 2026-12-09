@@ -3056,6 +3056,169 @@ The core domain model is drawn in two class diagrams. Figure~\ref{fig:class-diag
     \label{fig:class-diagram-metadata}
 \end{figure}
 
+\subsubsection{Database Design}
+\label{sec:database_design}
+
+The application database is PostgreSQL (version 16 in the container deployment, 18 in development), schema \texttt{app}. It holds nine tables: accounts, analysis jobs, cached analysis results, charts, playlists and their items, daily usage counters, upload fingerprints, and the chord dictionary. The schema is created by hand-written Alembic migrations \texttt{0001}--\texttt{0006}, which are frozen once released. An integration test migrates an empty database and compares it with the table declarations used by the code, so the migrations and the code cannot drift apart. The design is shown at two levels: a conceptual ER diagram (Figure~\ref{fig:erd-chen}) and the logical schema with every column and key (Figure~\ref{fig:erd-app}).
+
+\textbf{Conceptual ER diagram.} Figure~\ref{fig:erd-chen} uses Chen notation. A rectangle is an entity, a diamond a relationship, an ellipse an attribute; a key attribute is underlined; a double line marks total participation. The model has eight entities and eleven relationships, and centres on \textsc{Chart}, the chord chart of one song that a person owns, corrects and practises.
+\begin{itemize}
+    \item \textbf{Weak entity.} \textsc{Usage\_Counter} (double rectangle) cannot be identified on its own. It belongs to a \textsc{User} through the identifying relationship \textsc{Has\_Usage} (double diamond), and its partial key \texttt{period\_date} (dashed underline) distinguishes the days of one user.
+    \item \textbf{One-to-many.} A \textsc{User} \textsc{Owns} charts, \textsc{Submits} jobs, \textsc{Keeps} playlists and \textsc{Creates} chord dictionary entries. Charts, jobs and playlists participate totally because every one of them has an owner. Dictionary entries participate partially: entries loaded from a file have no creator.
+    \item \textbf{One-to-one.} A \textsc{Job} \textsc{Produces} at most one \textsc{Chart}, and every chart is the result of at most one job. Both sides are partial: a queued, running or failed job has no chart yet, and a forked chart is not produced by a job.
+    \item \textbf{Many-to-many.} \textsc{Contains} links playlists and charts and carries the relationship attribute \texttt{order\_index}, the position of the chart in the playlist.
+    \item \textbf{Recursive.} \textsc{Forked\_From} links a \emph{source} chart to its \emph{forks}.
+    \item \textbf{The analysis cache.} \textsc{Analysis} is the AI result for one normalised audio content. Jobs (\textsc{Reuses}) and charts (\textsc{Based\_On}) refer to it, and \textsc{Source\_Fingerprint} \textsc{Identifies} it from the bytes of an uploaded file.
+    \item \textbf{Special attributes.} \texttt{ai\_events} and \texttt{overrides} are multivalued (double ellipse), because a chart holds many chord events. \texttt{is\_customized} is derived (dashed ellipse) from the edit layers.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth,height=0.62\textheight,keepaspectratio]{erd_chen.pdf}
+    \caption{Conceptual ER Diagram of the Application Database (Chen Notation)}
+    \label{fig:erd-chen}
+\end{figure}
+
+\textbf{Logical schema.} Figure~\ref{fig:erd-app} is the enhanced ER diagram in crow's foot notation: every column with its type, primary keys (PK), foreign keys (FK), unique columns (U) and NOT NULL columns (bullet). The conceptual model is mapped with the usual rules:
+\begin{itemize}
+    \item each entity becomes a table;
+    \item a one-to-many relationship becomes a foreign key column on the \emph{many} side, NOT NULL where participation is total (for example \texttt{charts.owner\_id});
+    \item the one-to-one \textsc{Produces} becomes the foreign key \texttt{jobs.result\_chart\_id} with a unique constraint; NULL values do not collide, so any number of jobs can still be without a chart;
+    \item the many-to-many \textsc{Contains} becomes the junction table \texttt{playlist\_items} with the composite primary key (\texttt{playlist\_id}, \texttt{chart\_id});
+    \item the weak entity takes its owner's key into its primary key, (\texttt{user\_id}, \texttt{period\_date});
+    \item the recursive relationship becomes the self-referencing column \texttt{charts.forked\_from}.
+\end{itemize}
+Table~\ref{tab:db_tables} gives the role of each table.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.92\textwidth,height=0.80\textheight,keepaspectratio]{erd_app.png}
+    \caption{Enhanced ER Diagram of the Application Database (Crow's Foot Notation, Migrations 0001--0006)}
+    \label{fig:erd-app}
+\end{figure}
+
+\begin{longtable}{@{}
+    >{\raggedright\arraybackslash}p{0.20\linewidth}
+    >{\raggedright\arraybackslash}p{0.21\linewidth}
+    >{\raggedright\arraybackslash}p{0.53\linewidth}@{}}
+    \caption{Tables of the Application Database}\label{tab:db_tables} \\
+    \toprule
+    \textbf{Table} & \textbf{Primary key} & \textbf{Role} \\
+    \midrule
+    \endfirsthead
+    \multicolumn{3}{l}{\footnotesize\itshape (Table~\ref{tab:db_tables} continued)}\\
+    \toprule
+    \textbf{Table} & \textbf{Primary key} & \textbf{Role} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endlastfoot
+    \texttt{users} & \texttt{id} (UUID) & One row per account. The email is unique without regard to case; only a bcrypt hash of the password is stored; \texttt{role} (one of seven values) decides entitlements and the daily quota. \\
+    \addlinespace
+    \texttt{usage\_counters} & (\texttt{user\_id}, \texttt{period\_date}) & Analyses used by one person on one UTC day. A single \texttt{INSERT \dots{} ON CONFLICT DO UPDATE} increments the counter only while it is below the limit, so two simultaneous requests cannot exceed the quota; a failed job is refunded on the day stored in \texttt{jobs.charged\_on}. \\
+    \addlinespace
+    \texttt{jobs} & \texttt{id} (UUID) & One submission (file, link, recording or demo). \texttt{state}, \texttt{stage} and \texttt{progress} are what the person sees while the analysis runs (UC-03); \texttt{input\_path} points to the raw upload on the server disk until it is normalised and deleted; \texttt{error} is present exactly when the job failed. \\
+    \addlinespace
+    \texttt{analyses} & \texttt{content\_hash} & Cache of AI results, shared by all users. The key is the SHA-256 of the normalised WAV (44.1\,kHz, mono, 16-bit, metadata removed), so the same audio is analysed once. A result is served only while its \texttt{model\_version} equals the running model; a new model analyses again and replaces it. \\
+    \addlinespace
+    \texttt{source\_\allowbreak fingerprints} & \texttt{fingerprint} & Look-up from the SHA-256 of the uploaded bytes, known as soon as the upload ends, to the content hash, known only after decoding. A file seen before is answered at once, without normalising, running the model or charging the quota. Several fingerprints may point to one analysis (for example the same MP3 with different tags). \\
+    \addlinespace
+    \texttt{charts} & \texttt{id} (UUID) & The chart of one person: the immutable AI layer (\texttt{ai\_events}, \texttt{metadata}) and the personal layers (\texttt{overrides}, \texttt{rhythm\_edits}), all JSONB. \texttt{version} is the optimistic lock: a save names the version it was made on and is refused if the chart has moved on. Only Pro accounts store their layers here; a Free account keeps them in the browser (IndexedDB) in the same JSON format. \\
+    \addlinespace
+    \texttt{playlists} & \texttt{id} (UUID) & A named practice list of one person. \\
+    \addlinespace
+    \texttt{playlist\_items} & (\texttt{playlist\_id}, \texttt{chart\_id}) & Junction table of \textsc{Contains}. The unique pair (\texttt{playlist\_id}, \texttt{order\_index}) is \texttt{DEFERRABLE INITIALLY DEFERRED}, so two songs can swap places inside one transaction. \\
+    \addlinespace
+    \texttt{chord\_\allowbreak dictionary} & \texttt{id} & Voicings of each chord per instrument, unique on (\texttt{root}, \texttt{quality}, \texttt{extension}, \texttt{instrument}, \texttt{variation}), with the curator in \texttt{created\_by} (UC-26). Charts store chord labels, not dictionary keys, so they look entries up by value. \\
+\end{longtable}
+
+\textbf{Two references without a foreign key.} \texttt{jobs.content\_hash} and \texttt{charts.content\_hash} name an analysis but deliberately have no foreign key (dashed lines in Figure~\ref{fig:erd-app}). The analysis table is a cache that may be cleared or recomputed when the model changes. A chart copies the AI result into \texttt{ai\_events} when it is created, so it stays usable without the cached row; a foreign key would either forbid clearing the cache or delete the users' charts with it. \texttt{source\_fingerprints.content\_hash}, by contrast, has a foreign key with \texttt{ON DELETE CASCADE}: a fingerprint without its analysis is useless.
+
+\textbf{Why the analysis is not attached to the job or the fingerprint.} The result belongs to the audio, not to a file or a submission. Two files with different bytes but the same audio share one result. Jobs from a link, a recording or a demo have no fingerprint but always have a content hash. Jobs are per-person history that is deleted with the account, while one result serves every person who submits the same song.
+
+\textbf{Choice of database management system.} Table~\ref{tab:db_compare} compares PostgreSQL with MySQL 8.4 (InnoDB) and MongoDB for the needs of this schema. The points come from the official documentation of each system.
+
+\begin{longtable}{@{}
+    >{\raggedright\arraybackslash}p{0.19\linewidth}
+    >{\raggedright\arraybackslash}p{0.25\linewidth}
+    >{\raggedright\arraybackslash}p{0.25\linewidth}
+    >{\raggedright\arraybackslash}p{0.25\linewidth}@{}}
+    \caption{Database Management Systems Compared for the Application Database}\label{tab:db_compare} \\
+    \toprule
+    \textbf{Need of the schema} & \textbf{PostgreSQL} & \textbf{MySQL 8.4 (InnoDB)} & \textbf{MongoDB} \\
+    \midrule
+    \endfirsthead
+    \multicolumn{4}{l}{\footnotesize\itshape (Table~\ref{tab:db_compare} continued)}\\
+    \toprule
+    \textbf{Need of the schema} & \textbf{PostgreSQL} & \textbf{MySQL 8.4 (InnoDB)} & \textbf{MongoDB} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endlastfoot
+    Chart layers stored as documents & \texttt{jsonb} (binary, indexable with GIN) & \texttt{JSON} type; indexed through functional key parts or multi-valued indexes & Native: every record is a BSON document \\
+    \addlinespace
+    Referential integrity (owner, cascade, set null) & Foreign keys with \texttt{CASCADE} and \texttt{SET NULL} & Foreign keys with \texttt{CASCADE} and \texttt{SET NULL} & No foreign keys; references must be kept by the application \\
+    \addlinespace
+    Email unique regardless of case & Unique index on the expression \texttt{lower(email)} & Unique functional key part on \texttt{LOWER(email)} & Unique index with a case-insensitive collation \\
+    \addlinespace
+    Index only the active jobs & Partial index (\texttt{WHERE state IN \dots}) & No partial indexes; the whole column is indexed & Partial index (\texttt{partial\allowbreak Filter\allowbreak Expression}) \\
+    \addlinespace
+    Swap two playlist positions in one transaction & \texttt{DEFERRABLE} unique constraint, checked at commit & Constraints are checked immediately; a temporary position is needed & Unique index checked per write; a temporary position is needed \\
+    \addlinespace
+    Value rules (role, state, progress) & \texttt{CHECK} constraints & \texttt{CHECK} constraints & \texttt{\$jsonSchema} validation on the collection \\
+    \addlinespace
+    Atomic quota counter & \texttt{INSERT \dots{} ON CONFLICT DO UPDATE \dots{} WHERE} & \texttt{INSERT \dots{} ON DUPLICATE KEY UPDATE}, with the limit written as an \texttt{IF()} in the update & \texttt{findOneAndUpdate} with upsert and a filter \\
+    \addlinespace
+    Schema migrations & DDL runs inside a transaction and rolls back on error & DDL causes an implicit commit; a failed migration can stop halfway & No fixed schema; changes are made by the application \\
+    \addlinespace
+    Async Python driver & asyncpg (used by the gateway) & aiomysql, asyncmy & PyMongo async API, Motor \\
+\end{longtable}
+
+PostgreSQL is the only one of the three that covers every row: it stores the chart layers as JSONB documents and still enforces the relational rules of Figure~\ref{fig:erd-chen} in the database. MySQL would need workarounds for the partial index, the deferred uniqueness and transactional migrations. MongoDB fits the chart documents but would move every reference, cascade and uniqueness rule between users, jobs, charts and playlists into application code.
+
+\textbf{Indexes on frequently queried tables.} Indexes are placed only on the tables that are read often by the application: the library, the job history and the job queue, the login and the dictionary look-up. Each index serves a known query, as listed in Table~\ref{tab:db_indexes}. \texttt{analyses} and \texttt{source\_fingerprints} are only read by their primary key and have no secondary index; every extra index would slow down the writes of a job.
+
+\begin{longtable}{@{}
+    >{\raggedright\arraybackslash}p{0.17\linewidth}
+    >{\raggedright\arraybackslash}p{0.33\linewidth}
+    >{\raggedright\arraybackslash}p{0.44\linewidth}@{}}
+    \caption{Indexes of the Application Database and the Queries They Serve}\label{tab:db_indexes} \\
+    \toprule
+    \textbf{Table} & \textbf{Index (columns)} & \textbf{Query served} \\
+    \midrule
+    \endfirsthead
+    \multicolumn{3}{l}{\footnotesize\itshape (Table~\ref{tab:db_indexes} continued)}\\
+    \toprule
+    \textbf{Table} & \textbf{Index (columns)} & \textbf{Query served} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endlastfoot
+    \texttt{users} & \texttt{ux\_users\_email\_lower} (\texttt{lower(email)}), unique & Log in and registration: find an account by email without regard to case, and refuse a second account with the same email. \\
+    \addlinespace
+    \texttt{charts} & \texttt{ix\_charts\_owner\_updated} (\texttt{owner\_id}, \texttt{updated\_at}) & The library of one person, most recently edited first; the most frequent read. \\
+    \addlinespace
+     & \texttt{ix\_charts\_content\_hash} (\texttt{content\_hash}) & All charts built from one analysis, for example when stored chord labels are migrated. \\
+    \addlinespace
+     & \texttt{ix\_charts\_forked\_from} (\texttt{forked\_from}) & The forks of a chart, and the rows set to NULL when a source chart is deleted. \\
+    \addlinespace
+    \texttt{jobs} & \texttt{ix\_jobs\_owner\_created} (\texttt{owner\_id}, \texttt{created\_at}) & The analysis history of one person, newest first. \\
+    \addlinespace
+     & \texttt{ix\_jobs\_active} (\texttt{state}, \texttt{created\_at}) \texttt{WHERE state IN ('queued', 'processing')} & The job queue. The partial index holds only waiting and running jobs, so it stays small while finished jobs accumulate. \\
+    \addlinespace
+     & \texttt{uq\_jobs\_result\_chart\_id} (\texttt{result\_chart\_id}), unique & Enforces the one-to-one \textsc{Produces}; also finds the job to update when its chart is deleted. \\
+    \addlinespace
+    \texttt{usage\_counters} & Primary key (\texttt{user\_id}, \texttt{period\_date}) & The conflict target of the quota upsert and the read of today's remaining quota. \\
+    \addlinespace
+    \texttt{playlists} & \texttt{ix\_playlists\_owner} (\texttt{owner\_id}) & The playlists of one person. \\
+    \addlinespace
+    \texttt{playlist\_items} & Primary key (\texttt{playlist\_id}, \texttt{chart\_id}); unique (\texttt{playlist\_id}, \texttt{order\_index}), deferrable & The songs of a playlist in order; a song appears once per playlist. \\
+    \addlinespace
+    \texttt{chord\_\allowbreak dictionary} & \texttt{ix\_chord\_dictionary\_\allowbreak search} (\texttt{root}, \texttt{quality}, \texttt{instrument}) & All voicings of a chord on an instrument, for the planned chord diagram view (the table is not read by the current build). \\
+    \addlinespace
+     & \texttt{ix\_chord\_dictionary\_\allowbreak created\_by} (\texttt{created\_by}) & The entries a curator added (UC-26), and the rows set to NULL when that account is deleted. \\
+\end{longtable}
+
 \subsubsection{API Design}
 
 The REST API is versioned under \texttt{/api/v1}. Table~\ref{tab:api_endpoints} lists every endpoint of the current build and the endpoints specified for the planned use cases, each with the use case it serves. All endpoints except registration, login, token refresh and the demo track list require a JWT access token; entitlements (Free or Pro) and the daily quota are checked on the server.
@@ -3146,7 +3309,7 @@ The web application has five screens: \textbf{Login} and \textbf{Register}, the 
 
 \subsection{Chapter Summary}
 
-This chapter covered the business process model, use case specifications (including tier-aware flows and Web MIDI input), the design consequences of the technology evaluation in Chapter~2 (React 19 + Vite SPA, FastAPI + asyncpg, and a modular monolith with layered event-based JSONB timelines), the Education and administrative use cases, and detailed system design for the Front End and Back End. The next chapter describes the Data Engineering pipeline that feeds processed audio features into the chord recognition model.
+This chapter covered the business process model, use case specifications (including tier-aware flows and Web MIDI input), the design consequences of the technology evaluation in Chapter~2 (React 19 + Vite SPA, FastAPI + asyncpg, and a modular monolith with layered event-based JSONB timelines), the Education and administrative use cases, the database design (conceptual and logical ER diagrams, the choice of PostgreSQL and the indexes), and detailed system design for the Front End and Back End. The next chapter describes the Data Engineering pipeline that feeds processed audio features into the chord recognition model.
 
 \newpage
 %===========================================

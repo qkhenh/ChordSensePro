@@ -1,0 +1,141 @@
+@startuml erd_app
+' Entity-relationship diagram of the application database (PostgreSQL, schema "app"),
+' migrations 0001-0006 (DE/migrations/versions). Information Engineering (crow's foot)
+' notation: PK = primary key, FK = foreign key, U = unique, * = NOT NULL.
+' Dashed lines: charts.content_hash and jobs.content_hash name an analysis without a foreign
+' key, because the analysis cache can be cleared or replaced while the charts stay.
+!pragma layout elk
+skinparam dpi 200
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam linetype ortho
+hide circle
+hide methods
+hide stereotypes
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #1F2937
+  ArrowColor #1F2937
+  HeaderBackgroundColor #F3F4F6
+}
+
+entity "users" as users {
+  * id : uuid <<PK>>
+  --
+  * email : varchar(320) <<U lower(email)>>
+  name : varchar(200)
+  * password_hash : varchar(255)
+  * role : varchar(20)
+  * is_active : boolean
+  * created_at : timestamptz
+  * updated_at : timestamptz
+}
+
+entity "charts" as charts {
+  * id : uuid <<PK>>
+  --
+  * owner_id : uuid <<FK>>
+  * title : varchar(300)
+  artist : varchar(300)
+  * source : jsonb
+  * metadata : jsonb
+  * ai_events : jsonb
+  * overrides : jsonb
+  rhythm_edits : jsonb
+  * is_customized : boolean
+  forked_from : uuid <<FK>>
+  * content_hash : char(64)
+  * version : integer
+  * created_at : timestamptz
+  * updated_at : timestamptz
+}
+
+entity "jobs" as jobs {
+  * id : uuid <<PK>>
+  --
+  * owner_id : uuid <<FK>>
+  * title : varchar(300)
+  * source_kind : varchar(20)
+  source_url : text
+  input_path : text
+  fingerprint : char(64)
+  content_hash : char(64)
+  * state : varchar(20)
+  stage : varchar(20)
+  * progress : real
+  error : jsonb
+  result_chart_id : uuid <<FK, U>>
+  * quota_charged : boolean
+  charged_on : date
+  * created_at : timestamptz
+  * updated_at : timestamptz
+  finished_at : timestamptz
+}
+
+entity "usage_counters" as usage {
+  * user_id : uuid <<PK, FK>>
+  * period_date : date <<PK>>
+  --
+  * analyses_used : integer
+}
+
+entity "playlists" as playlists {
+  * id : uuid <<PK>>
+  --
+  * owner_id : uuid <<FK>>
+  * name : varchar(200)
+  * created_at : timestamptz
+  * updated_at : timestamptz
+}
+
+entity "playlist_items" as items {
+  * playlist_id : uuid <<PK, FK>>
+  * chart_id : uuid <<PK, FK>>
+  --
+  * order_index : integer <<U with playlist_id>>
+}
+
+entity "analyses" as analyses {
+  * content_hash : char(64) <<PK>>
+  --
+  * result : jsonb
+  * model_version : varchar(100)
+  * pipeline_version : varchar(100)
+  * created_at : timestamptz
+}
+
+entity "source_fingerprints" as fp {
+  * fingerprint : char(64) <<PK>>
+  --
+  * content_hash : char(64) <<FK>>
+  * created_at : timestamptz
+}
+
+entity "chord_dictionary" as dict {
+  * id : varchar(80) <<PK>>
+  --
+  * root : varchar(2)
+  * quality : varchar(20)
+  * extension : varchar(20)
+  * instrument : varchar(20)
+  * variation : integer
+  * fingering : jsonb
+  audio_midi : jsonb
+  * created_at : timestamptz
+  created_by : uuid <<FK>>
+}
+
+users ||--o{ charts : owns
+users ||--o{ jobs : submits
+users ||--o{ usage : "is counted in"
+users ||--o{ playlists : owns
+users |o--o{ dict : creates
+playlists ||--o{ items : contains
+charts ||--o{ items : "is listed in"
+charts |o--o{ charts : "is forked into"
+jobs |o--o| charts : produces
+analyses ||--o{ fp : "is found by"
+charts }o..o| analyses : "reuses\n(content_hash, no FK)"
+jobs }o..o| analyses : "reuses\n(content_hash, no FK)"
+
+@enduml
