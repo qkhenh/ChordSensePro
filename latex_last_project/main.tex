@@ -3059,7 +3059,7 @@ The core domain model is drawn in two class diagrams. Figure~\ref{fig:class-diag
 \subsubsection{Database Design}
 \label{sec:database_design}
 
-The application database is PostgreSQL (version 16 in the container deployment, 18 in development), schema \texttt{app}. It holds nine tables: accounts, analysis jobs, cached analysis results, charts, playlists and their items, daily usage counters, upload fingerprints, and the chord dictionary. The schema is created by hand-written Alembic migrations \texttt{0001}--\texttt{0006}, which are frozen once released. An integration test migrates an empty database and compares it with the table declarations used by the code, so the migrations and the code cannot drift apart. The design is shown at two levels: a conceptual ER diagram (Figure~\ref{fig:erd-chen}) and the logical schema with every column and key (Figure~\ref{fig:erd-app}).
+The application database is PostgreSQL (version 16 in the container deployment, 18 in development), schema \texttt{app}. It holds nine tables: accounts, analysis jobs, cached analysis results, charts, playlists and their items, daily usage counters, upload fingerprints, and the chord dictionary. The schema is created by hand-written Alembic migrations \texttt{0001}--\texttt{0006}, which are frozen once released. An integration test migrates an empty database and compares it with the table declarations used by the code, so the migrations and the code cannot drift apart. The design is given as a conceptual ER diagram (Figure~\ref{fig:erd-chen}), which is then mapped to tables (Table~\ref{tab:db_tables}).
 
 \textbf{Conceptual ER diagram.} Figure~\ref{fig:erd-chen} uses Chen notation. A rectangle is an entity, a diamond a relationship, an ellipse an attribute; a key attribute is underlined; a double line marks total participation. The model has eight entities and eleven relationships, and centres on \textsc{Chart}, the chord chart of one song that a person owns, corrects and practises.
 \begin{itemize}
@@ -3079,7 +3079,7 @@ The application database is PostgreSQL (version 16 in the container deployment, 
     \label{fig:erd-chen}
 \end{figure}
 
-\textbf{Logical schema.} Figure~\ref{fig:erd-app} is the enhanced ER diagram in crow's foot notation: every column with its type, primary keys (PK), foreign keys (FK), unique columns (U) and NOT NULL columns (bullet). The conceptual model is mapped with the usual rules:
+\textbf{Logical schema.} The conceptual model is mapped to tables with the usual rules:
 \begin{itemize}
     \item each entity becomes a table;
     \item a one-to-many relationship becomes a foreign key column on the \emph{many} side, NOT NULL where participation is total (for example \texttt{charts.owner\_id});
@@ -3089,13 +3089,6 @@ The application database is PostgreSQL (version 16 in the container deployment, 
     \item the recursive relationship becomes the self-referencing column \texttt{charts.forked\_from}.
 \end{itemize}
 Table~\ref{tab:db_tables} gives the role of each table.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=0.92\textwidth,height=0.80\textheight,keepaspectratio]{erd_app.png}
-    \caption{Enhanced ER Diagram of the Application Database (Crow's Foot Notation, Migrations 0001--0006)}
-    \label{fig:erd-app}
-\end{figure}
 
 \begin{longtable}{@{}
     >{\raggedright\arraybackslash}p{0.20\linewidth}
@@ -3132,7 +3125,7 @@ Table~\ref{tab:db_tables} gives the role of each table.
     \texttt{chord\_\allowbreak dictionary} & \texttt{id} & Voicings of each chord per instrument, unique on (\texttt{root}, \texttt{quality}, \texttt{extension}, \texttt{instrument}, \texttt{variation}), with the curator in \texttt{created\_by} (UC-26). Charts store chord labels, not dictionary keys, so they look entries up by value. \\
 \end{longtable}
 
-\textbf{Two references without a foreign key.} \texttt{jobs.content\_hash} and \texttt{charts.content\_hash} name an analysis but deliberately have no foreign key (dashed lines in Figure~\ref{fig:erd-app}). The analysis table is a cache that may be cleared or recomputed when the model changes. A chart copies the AI result into \texttt{ai\_events} when it is created, so it stays usable without the cached row; a foreign key would either forbid clearing the cache or delete the users' charts with it. \texttt{source\_fingerprints.content\_hash}, by contrast, has a foreign key with \texttt{ON DELETE CASCADE}: a fingerprint without its analysis is useless.
+\textbf{Two references without a foreign key.} \texttt{jobs.content\_hash} and \texttt{charts.content\_hash} name an analysis but deliberately have no foreign key. The analysis table is a cache that may be cleared or recomputed when the model changes. A chart copies the AI result into \texttt{ai\_events} when it is created, so it stays usable without the cached row; a foreign key would either forbid clearing the cache or delete the users' charts with it. \texttt{source\_fingerprints.content\_hash}, by contrast, has a foreign key with \texttt{ON DELETE CASCADE}: a fingerprint without its analysis is useless.
 
 \textbf{Why the analysis is not attached to the job or the fingerprint.} The result belongs to the audio, not to a file or a submission. Two files with different bytes but the same audio share one result. Jobs from a link, a recording or a demo have no fingerprint but always have a content hash. Jobs are per-person history that is deleted with the account, while one result serves every person who submits the same song.
 
@@ -3260,9 +3253,9 @@ The REST API is versioned under \texttt{/api/v1}. Table~\ref{tab:api_endpoints} 
     \texttt{GET /charts/\{id\}/peaks} & Waveform peaks for the loop overview & UC-05 & Implemented \\
     \texttt{PATCH /charts/\{id\}/events} & (Pro) Replace the chord override layer under the optimistic lock \texttt{base\_version}; HTTP~409 \texttt{version\_conflict}, 403 for Free users & UC-06 & Implemented \\
     \texttt{PATCH /charts/\{id\}/rhythm} & (Pro) Replace the rhythm edit layer under the same lock; HTTP~422 for an invalid edit & UC-25 & Implemented \\
-    \texttt{POST /charts/\{id\}/rhythm/redetect} & Detect the rhythm again and schedule section detection; HTTP~503 \texttt{rhythm\_unavailable} & UC-25 & Implemented \\
+    \texttt{POST /charts/\{id\}/\allowbreak rhythm/\allowbreak redetect} & Detect the rhythm again and schedule section detection; HTTP~503 \texttt{rhythm\_unavailable} & UC-25 & Implemented \\
     \texttt{POST /charts/\{id\}/fork}, \texttt{PUT /users/me/custom-chords} & Fork a chart; save a custom chord to the personal palette & UC-06 AF3 & Planned \\
-    \texttt{GET /charts/\{id\}/export?format=chordpro|json} & (Pro) Download the chart with the user's corrections & UC-27 & Planned \\
+    \texttt{GET /charts/\{id\}/\allowbreak export?\allowbreak format=\allowbreak chordpro|\allowbreak json} & (Pro) Download the chart with the user's corrections & UC-27 & Planned \\
     \texttt{POST /charts} & (Pro) Save a chart created from a Web MIDI session & UC-04 & Planned \\
     \texttt{POST /recognize} & (Pro) Best-effort server fallback for microphone chord inference & UC-07 EF1 & Planned \\
     \texttt{/playlists} (create, list, add a chart) & Personal playlists & UC-08 AF1 & Planned \\
@@ -3272,7 +3265,7 @@ The REST API is versioned under \texttt{/api/v1}. Table~\ref{tab:api_endpoints} 
     \multicolumn{4}{@{}l}{\textit{Education package}} \\
     \texttt{POST /classes}, \texttt{/classes/\{id\}/invitations}, \texttt{/code}, \texttt{/roster}, \texttt{/roster/import} & (Teacher) Create a class; enroll by invitation, Class Code or CSV; read the roster & UC-09 & Planned \\
     \texttt{PUT /classes/\{id\}/repertoire}, \texttt{PUT /charts/\{id\}/layers/master}, \texttt{WS /ws/classes/\{id\}} & (Teacher) Publish the repertoire and the read-only master layer; push class updates & UC-10, UC-11 & Planned \\
-    \texttt{POST /classes/join}, \texttt{PUT /charts/\{id\}/layers/personal}, \texttt{POST /telemetry/events} & (Student) Join a class; write the personal layer; upload practice events & UC-12, UC-13 & Planned \\
+    \texttt{POST /classes/join}, \texttt{PUT /charts/\{id\}/\allowbreak layers/\allowbreak personal}, \texttt{POST /telemetry/events} & (Student) Join a class; write the personal layer; upload practice events & UC-12, UC-13 & Planned \\
     \texttt{POST /classes/\{id\}/takes}, \texttt{PUT /takes/\{id\}/review} & (Student) Submit a practice take; (Teacher) review it with comments and a result & UC-14, UC-15 & Planned \\
     \texttt{GET /classes/\{id\}/telemetry} & (Teacher) Class dashboard data & UC-16 & Planned \\
     \addlinespace
