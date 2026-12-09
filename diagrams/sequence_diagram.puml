@@ -1,5 +1,5 @@
 @startuml sequence_diagram
-' UML 2.5 sequence diagram — analysing an uploaded song (UC-02 Analyze a Song). Build of 2026-11-25.
+' UML 2.5 sequence diagram — analysing an uploaded song (UC-03 Analyze a Song). Build of 2026-11-25.
 ' Conventions (Ambler / Microsoft sequence diagram guidelines): one initiating event; the human
 ' actor at the far left, the reactive database at the far right; lifelines named ":Type";
 ' messages between software parts written as operation signatures, messages to and from the

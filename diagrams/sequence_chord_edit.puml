@@ -1,5 +1,5 @@
 @startuml sequence_chord_edit
-' UML 2.5 sequence diagram — correcting a chord in the Practice Workspace (UC-05 Edit a Chord).
+' UML 2.5 sequence diagram — correcting a chord in the Practice Workspace (UC-06 Edit a Chord).
 ' Paid users save the override layer under an optimistic version lock; Free users keep it
 ' on the device. Build of 2026-11-25. Same conventions as sequence_diagram.puml.
 skinparam dpi 200

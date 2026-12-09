@@ -1,0 +1,68 @@
+% UML 2.5 use case diagram (3 of 4) — Education package: Teacher and Student.
+% Compile: lualatex usecase_education.tex (standalone PDF, included in the report).
+% Every base use case includes UC-01 Log In (specified in diagram 1). UC-05 Practice a Song
+% and UC-01 Log In are repeated here only as included use cases, to the right of their
+% bases. UC-13, which also includes UC-05, heads the column so that no line crosses another;
+% UC-14 extends it and sits below it.
+% Grid (cm): general actor x=-1.5 (the generalization trunk runs below it), specialised
+% actors x=0.3; use cases x=5.0, UC-05 x=11.0, UC-01 x=15.0; rows 1.3 cm apart, one group
+% per actor.
+\documentclass[tikz, border=3mm]{standalone}
+\input{uml-usecase-style.tex}
+
+\begin{document}
+\begin{tikzpicture}
+
+% ---------------- Student ----------------
+\node[uc] (UC13) at (5.0,  0.00) {UC-13 Practice the\\Assigned Repertoire};
+\node[uc] (UC05) at (11.0, 0.00) {UC-05 Practice\\a Song};
+\node[uc] (UC14) at (5.0, -1.30) {UC-14 Submit\\a Practice Take};
+\node[uc] (UC12) at (5.0, -2.60) {UC-12 Join\\a Class};
+
+% ---------------- Teacher ----------------
+\node[uc] (UC09) at (5.0, -4.20) {UC-09 Create a Class\\and Enroll Students};
+\node[uc] (UC10) at (5.0, -5.50) {UC-10 Assign Repertoire\\to the Class};
+\node[uc] (UC11) at (5.0, -6.80) {UC-11 Annotate the\\Master Chart};
+\node[uc] (UC15) at (5.0, -8.10) {UC-15 Review a Submission\\and Give Feedback};
+\node[uc] (UC16) at (5.0, -9.40) {UC-16 Monitor\\Practice Telemetry};
+
+\node[uc] (UC01) at (15.0,-5.20) {UC-01 Log In};
+
+% ---------------- system boundary ----------------
+\begin{scope}[on background layer]
+  \node[boundary, fit=(UC13)(UC16)(UC05)(UC01), inner xsep=4mm, inner ysep=5mm,
+        label={[anchor=north, font=\sffamily\bfseries\footnotesize]north:ChordSense Pro}] (SYS) {};
+\end{scope}
+
+% ---------------- actors ----------------
+\actor{Paid}{(-1.5, 1.30)}{Paid User (Pro)}
+\actor{Student}{(0.3,-1.30)}{Student}
+\actor{Teacher}{(0.3,-6.80)}{Teacher}
+
+\specialize{Student}{Paid}{-1.5}
+\specialize{Teacher}{Paid}{-1.5}
+
+% ---------------- associations (no arrowheads) ----------------
+\draw[assoc] (Student.east) -- (UC13.west);
+\draw[assoc] (Student.east) -- (UC12.west);
+\draw[assoc] (Teacher.east) -- (UC09.west);
+\draw[assoc] (Teacher.east) -- (UC10.west);
+\draw[assoc] (Teacher.east) -- (UC11.west);
+\draw[assoc] (Teacher.east) -- (UC15.west);
+\draw[assoc] (Teacher.east) -- (UC16.west);
+
+% ---------------- «extend» ----------------
+\draw[dep] (UC14.north) -- node[deplabel, right=0.6mm] {\guillemotleft extend\guillemotright} (UC13.south);
+
+% ---------------- «include» ----------------
+\draw[dep] (UC13.east) -- node[deplabel, above=0.4mm] {\guillemotleft include\guillemotright} (UC05.west);
+\draw[dep] (UC13.-22) -- node[deplabel, pos=0.2] {\guillemotleft include\guillemotright} (UC01.120);
+\draw[dep] (UC12.east) -- node[deplabel, pos=0.3] {\guillemotleft include\guillemotright} (UC01.140);
+\draw[dep] (UC09.east) -- node[deplabel, pos=0.3] {\guillemotleft include\guillemotright} (UC01.160);
+\draw[dep] (UC10.east) -- node[deplabel, pos=0.3] {\guillemotleft include\guillemotright} (UC01.177);
+\draw[dep] (UC11.east) -- node[deplabel, pos=0.3] {\guillemotleft include\guillemotright} (UC01.194);
+\draw[dep] (UC15.east) -- node[deplabel, pos=0.3] {\guillemotleft include\guillemotright} (UC01.212);
+\draw[dep] (UC16.east) -- node[deplabel, pos=0.3] {\guillemotleft include\guillemotright} (UC01.230);
+
+\end{tikzpicture}
+\end{document}
