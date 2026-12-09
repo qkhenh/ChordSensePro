@@ -316,6 +316,44 @@ class TestChordDictionary:
             db(bad_root)
 
 
+class TestChordDictionaryCreator:
+    """Migration 0005: the person who added a dictionary entry (USER CREATES CHORD_DICTIONARY)."""
+
+    INSERT = """insert into app.chord_dictionary (id, root, quality, instrument, fingering, created_by)
+                values (:id, 'C', 'major', 'guitar', '{}', :by)"""
+
+    def creator(self, db, entry_id):
+        rows = db(("select created_by from app.chord_dictionary where id = :id", {"id": entry_id}))
+        return rows[0][0]
+
+    def test_an_entry_records_who_created_it(self, db):
+        uid = new_user(db)
+        db((self.INSERT, {"id": "c_guitar_0", "by": uid}))
+        assert str(self.creator(db, "c_guitar_0")) == uid
+
+    def test_the_creator_is_optional_for_seeded_entries(self, db):
+        db((self.INSERT, {"id": "c_guitar_0", "by": None}))
+        assert self.creator(db, "c_guitar_0") is None
+
+    def test_the_creator_must_be_an_existing_user(self, db):
+        with pytest.raises(IntegrityError):
+            db((self.INSERT, {"id": "c_guitar_0", "by": str(uuid4())}))
+
+    def test_deleting_the_creator_keeps_the_entry(self, db):
+        uid = new_user(db)
+        db((self.INSERT, {"id": "c_guitar_0", "by": uid}))
+        db(("delete from app.users where id = :id", {"id": uid}))
+        assert self.creator(db, "c_guitar_0") is None
+
+    def test_downgrade_to_0004_drops_the_column(self, db, alembic_cfg):
+        command.downgrade(alembic_cfg, "0004")
+        columns = db(
+            "select column_name from information_schema.columns "
+            "where table_schema='app' and table_name='chord_dictionary'"
+        )
+        assert "created_by" not in {r[0] for r in columns}
+
+
 JOB_COLUMNS = (
     "select column_name from information_schema.columns "
     "where table_schema='app' and table_name='jobs'"

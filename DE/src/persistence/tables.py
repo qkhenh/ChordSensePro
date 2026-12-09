@@ -265,6 +265,13 @@ chord_dictionary = Table(
     Column("fingering", JSONB, nullable=False),
     Column("audio_midi", JSONB),
     _created(),
+    Column(  # who added the entry; None for seeded entries or a deleted curator
+        "created_by",
+        UUID(as_uuid=True),
+        ForeignKey(
+            f"{SCHEMA}.users.id", ondelete="SET NULL", name="fk_chord_dictionary_created_by_users"
+        ),
+    ),
     CheckConstraint(_in("root", ROOTS), name="ck_chord_dictionary_root"),
     CheckConstraint(_in("instrument", INSTRUMENTS), name="ck_chord_dictionary_instrument"),
     CheckConstraint("variation >= 0", name="ck_chord_dictionary_variation"),
@@ -277,6 +284,7 @@ chord_dictionary = Table(
         name="uq_chord_dictionary_voicing",
     ),
     Index("ix_chord_dictionary_search", "root", "quality", "instrument"),
+    Index("ix_chord_dictionary_created_by", "created_by"),
 )
 
 __all__ = [
