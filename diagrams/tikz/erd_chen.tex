@@ -1,0 +1,161 @@
+% Conceptual ER diagram (Chen notation, Elmasri & Navathe) of the application database.
+% Compile: lualatex erd_chen.tex (standalone PDF, included in the report).
+% Entities: rectangle; weak entity: double rectangle; relationship: diamond; identifying
+% relationship: double diamond; attribute: ellipse; key: underlined; partial key: dashed
+% underline; multivalued attribute: double ellipse; derived attribute: dashed ellipse;
+% total participation: double line; cardinality ratios 1, N, M next to the entities.
+% The physical schema (all columns, types and constraints) is the crow's-foot diagram
+% diagrams/erd_app.puml. Hand-placed on a grid (cm): columns x = 0, 4.5, 9.5, 14.5, 19.5;
+% rows y = 0, -3.5, -7, -10.5, -14.
+\documentclass[tikz, border=3mm]{standalone}
+\usetikzlibrary{shapes.geometric,positioning,calc,backgrounds}
+\usepackage[normalem]{ulem}
+
+\definecolor{umlline}{HTML}{1F2937}
+
+\tikzset{
+  every node/.style={font=\sffamily\footnotesize},
+  entity/.style={rectangle, draw=umlline, line width=0.6pt, fill=white, minimum width=24mm,
+                 minimum height=8mm, font=\sffamily\footnotesize\bfseries},
+  weak/.style={entity, double, double distance=1.2pt},
+  rel/.style={diamond, draw=umlline, line width=0.6pt, fill=white, aspect=2.2, inner sep=1pt,
+              font=\sffamily\scriptsize},
+  idrel/.style={rel, double, double distance=1.2pt},
+  attr/.style={ellipse, draw=umlline, line width=0.45pt, fill=white, inner xsep=0.4mm,
+               inner ysep=0.2mm, minimum height=5.5mm, font=\sffamily\scriptsize},
+  multi/.style={attr, double, double distance=0.9pt},
+  derived/.style={attr, dashed},
+  link/.style={draw=umlline, line width=0.5pt},
+  total/.style={draw=umlline, line width=0.5pt, double, double distance=1.4pt},
+  attrlink/.style={draw=umlline, line width=0.4pt},
+  card/.style={font=\sffamily\scriptsize\bfseries, inner sep=1pt},
+}
+\newcommand{\key}[1]{\underline{#1}}
+\newcommand{\pkey}[1]{\dashuline{#1}}
+% \at{entity}{angle}{x radius}{y radius}: a point on an ellipse around an entity
+\newcommand{\at}[4]{($(#1)+(#2:#3 and #4)$)}
+
+\begin{document}
+\begin{tikzpicture}
+
+% ---------------- entities ----------------
+\node[weak]   (usage)  at (0,0)       {USAGE\_COUNTER};
+\node[entity] (user)   at (9.5,0)     {USER};
+\node[entity] (voice)  at (19.5,0)    {CHORD\_DICTIONARY};
+\node[entity] (job)    at (0,-7)      {JOB};
+\node[entity] (chart)  at (9.5,-7)    {CHART};
+\node[entity] (plist)  at (19.5,-7)   {PLAYLIST};
+\node[entity] (anal)   at (0,-14)     {ANALYSIS};
+\node[entity] (fp)     at (9.5,-14)   {SOURCE\_FINGERPRINT};
+
+% ---------------- relationships ----------------
+\node[idrel] (has)      at (4.5,0)     {HAS\_USAGE};
+\node[rel]   (submits)  at (4.5,-3.5)  {SUBMITS};
+\node[rel]   (owns)     at (9.5,-3.5)  {OWNS};
+\node[rel]   (keeps)    at (14.5,-3.5) {KEEPS};
+\node[rel]   (creates)  at (14.5,0)    {CREATES};
+\node[rel]   (produces) at (4.5,-7)    {PRODUCES};
+\node[rel]   (contains) at (14.5,-7)   {CONTAINS};
+\node[rel]   (reuses)   at (0,-10.5)   {REUSES};
+\node[rel]   (based)    at (4.5,-10.5) {BASED\_ON};
+\node[rel]   (forked)   at (9.5,-10.5) {FORKED\_FROM};
+\node[rel]   (finds)    at (4.5,-14)   {IDENTIFIES};
+
+% ---------------- participation and cardinality ----------------
+% USER 1 -- N USAGE_COUNTER (identifying; the weak entity participates totally)
+\draw[link]  (user.west) -- node[card, above, pos=0.2] {1} (has.east);
+\draw[total] (has.west) -- node[card, above, pos=0.75] {N} (usage.east);
+% USER 1 -- N JOB (every job has a submitter)
+\draw[link]  (user.south west) -- node[card, above left, pos=0.12] {1} (submits.north east);
+\draw[total] (submits.south west) -- node[card, above left, pos=0.85] {N} (job.north east);
+% USER 1 -- N CHART
+\draw[link]  (user.south) -- node[card, right, pos=0.2] {1} (owns.north);
+\draw[total] (owns.south) -- node[card, right, pos=0.8] {N} (chart.north);
+% USER 1 -- N PLAYLIST
+\draw[link]  (user.south east) -- node[card, above right, pos=0.12] {1} (keeps.north west);
+\draw[total] (keeps.south east) -- node[card, above right, pos=0.85] {N} (plist.north west);
+% JOB 1 -- 1 CHART (jobs.result_chart_id is unique, migration 0006)
+\draw[link]  (job.east) -- node[card, above, pos=0.2] {1} (produces.west);
+\draw[link]  (produces.east) -- node[card, above, pos=0.8] {1} (chart.west);
+% PLAYLIST M -- N CHART, with the position of the chart in the playlist
+\draw[link]  (chart.east) -- node[card, above, pos=0.2] {N} (contains.west);
+\draw[link]  (contains.east) -- node[card, above, pos=0.8] {M} (plist.west);
+% JOB N -- 1 ANALYSIS
+\draw[link]  (job.south) -- node[card, right, pos=0.2] {N} (reuses.north);
+\draw[link]  (reuses.south) -- node[card, right, pos=0.8] {1} (anal.north);
+% CHART N -- 1 ANALYSIS
+\draw[link]  (chart.south west) -- node[card, above left, pos=0.15] {N} (based.north east);
+\draw[link]  (based.south west) -- node[card, above left, pos=0.85] {1} (anal.north east);
+% CHART 1 -- N CHART (recursive: a source chart and its forks)
+\draw[link]  ($(chart.south)+(-0.5,0)$) -- node[card, left, pos=0.25] {1} node[font=\sffamily\scriptsize\itshape, left, pos=0.6] {source} ($(forked.north)+(-0.5,-0.25)$);
+\draw[link]  ($(chart.south)+(0.5,0)$) -- node[card, right, pos=0.25] {N} node[font=\sffamily\scriptsize\itshape, right, pos=0.6] {fork} ($(forked.north)+(0.5,-0.25)$);
+% USER 1 -- N CHORD_DICTIONARY (who added an entry; seeded entries have no creator)
+\draw[link]  (user.east) -- node[card, above, pos=0.2] {1} (creates.west);
+\draw[link]  (creates.east) -- node[card, above, pos=0.8] {N} (voice.west);
+% SOURCE_FINGERPRINT N -- 1 ANALYSIS (every fingerprint points to one analysis)
+\draw[total] (fp.west) -- node[card, above, pos=0.15] {N} (finds.east);
+\draw[link]  (finds.west) -- node[card, above, pos=0.8] {1} (anal.east);
+
+% ---------------- attributes ----------------
+% Attributes sit on an ellipse around their entity, each at its own angle, so that no two
+% attribute lines meet and none crosses a relationship line.
+% USAGE_COUNTER
+\node[attr] (u1) at \at{usage}{125}{2.0}{1.7} {\pkey{period\_date}};
+\node[attr] (u2) at \at{usage}{60}{2.0}{1.7}  {analyses\_used};
+\foreach \a in {u1,u2} \draw[attrlink] (\a) -- (usage);
+% USER
+\node[attr] (a1) at \at{user}{150}{4.4}{2.5} {\key{user\_id}};
+\node[attr] (a2) at \at{user}{128}{4.4}{2.5} {name};
+\node[attr] (a3) at \at{user}{108}{4.4}{2.5} {email};
+\node[attr] (a4) at \at{user}{88}{4.4}{2.9}  {password\_hash};
+\node[attr] (a5) at \at{user}{66}{4.4}{2.5}  {role};
+\node[attr] (a6) at \at{user}{44}{4.4}{2.5}  {is\_active};
+\node[attr] (a7) at \at{user}{20}{4.4}{2.5}  {created\_at};
+\foreach \a in {a1,a2,a3,a4,a5,a6,a7} \draw[attrlink] (\a) -- (user);
+% CHORD_DICTIONARY
+\node[attr] (v1) at \at{voice}{140}{3.4}{2.2} {\key{dictionary\_id}};
+\node[attr] (v2) at \at{voice}{105}{3.4}{2.3} {root};
+\node[attr] (v3) at \at{voice}{80}{3.4}{2.2}  {quality};
+\node[attr] (v4) at \at{voice}{40}{3.4}{2.2}  {instrument};
+\node[attr] (v5) at \at{voice}{-20}{3.4}{2.2} {fingering};
+\node[attr] (v6) at \at{voice}{-90}{3.4}{1.9} {variation};
+\node[attr] (v7) at \at{voice}{220}{3.4}{2.2} {extension};
+\foreach \a in {v1,v2,v3,v4,v5,v6,v7} \draw[attrlink] (\a) -- (voice);
+% JOB
+\node[attr] (j1) at \at{job}{118}{3.4}{2.4} {title};
+\node[attr] (j2) at \at{job}{148}{3.4}{2.4} {\key{job\_id}};
+\node[attr] (j3) at \at{job}{176}{3.4}{2.4} {source\_kind};
+\node[attr] (j4) at \at{job}{204}{3.4}{2.4} {state};
+\node[attr] (j5) at \at{job}{226}{3.4}{2.4} {progress};
+\node[attr] (j6) at \at{job}{252}{3.4}{2.6} {error};
+\foreach \a in {j1,j2,j3,j4,j5,j6} \draw[attrlink] (\a) -- (job);
+% CHART
+\node[attr]    (c1) at \at{chart}{150}{3.2}{2.2} {\key{chart\_id}};
+\node[attr]    (c2) at \at{chart}{118}{3.2}{2.2} {title};
+\node[attr]    (c3) at \at{chart}{62}{3.2}{2.2}  {artist};
+\node[attr]    (c4) at \at{chart}{32}{3.2}{2.2}  {version};
+\node[multi]   (c5) at \at{chart}{-20}{4.6}{3.0} {ai\_events};
+\node[multi]   (c6) at \at{chart}{-37}{4.6}{3.0} {overrides};
+\node[derived] (c7) at \at{chart}{-55}{4.6}{3.0} {is\_customized};
+\foreach \a in {c1,c2,c3,c4,c5,c6,c7} \draw[attrlink] (\a) -- (chart);
+% CONTAINS
+\node[attr] (o1) at (14.5,-5.3) {order\_index};
+\draw[attrlink] (o1) -- (contains);
+% PLAYLIST
+\node[attr] (p1) at \at{plist}{30}{2.9}{1.7}  {\key{playlist\_id}};
+\node[attr] (p2) at \at{plist}{-30}{2.9}{1.7} {name};
+\node[attr] (p3) at \at{plist}{-90}{2.9}{1.7} {created\_at};
+\foreach \a in {p1,p2,p3} \draw[attrlink] (\a) -- (plist);
+% ANALYSIS
+\node[attr] (n1) at \at{anal}{150}{3.4}{2.0} {pipeline\_version};
+\node[attr] (n2) at \at{anal}{205}{3.4}{2.0} {\key{content\_hash}};
+\node[attr] (n3) at \at{anal}{245}{3.4}{2.0} {result};
+\node[attr] (n4) at \at{anal}{295}{3.4}{2.0} {model\_version};
+\foreach \a in {n1,n2,n3,n4} \draw[attrlink] (\a) -- (anal);
+% SOURCE_FINGERPRINT
+\node[attr] (f1) at \at{fp}{240}{2.4}{1.8} {\key{fingerprint}};
+\node[attr] (f2) at \at{fp}{300}{2.4}{1.8} {created\_at};
+\foreach \a in {f1,f2} \draw[attrlink] (\a) -- (fp);
+
+\end{tikzpicture}
+\end{document}
