@@ -1,0 +1,132 @@
+% UML 2.5 activity diagram — Learning Flow: analyze a song, practice it, correct a chord.
+% Compile: lualatex activity_learning.tex (standalone PDF, included in the report).
+% Business level (Ambler; Microsoft UML activity guidelines): three swimlanes of equal width,
+% every action centred in its lane, one initial node at the top and one activity final node
+% at the bottom, decision and merge diamonds without text, complete guards (a check is
+% or an outcome is either [accepted] or [not accepted]), each fork paired with a join, orthogonal flows and
+% no crossing lines. Placed by hand on a grid (cm): lanes Musician x=0..6 (centre 3),
+% Web Application x=6..13 (centre 9.5), Server x=13..19 (centre 16).
+\documentclass[tikz, border=3mm]{standalone}
+\usetikzlibrary{arrows.meta,shapes.geometric,positioning,calc}
+
+\definecolor{umlline}{HTML}{1F2937}
+
+\tikzset{
+  every node/.style={font=\sffamily\footnotesize},
+  action/.style={rectangle, rounded corners=2.2mm, draw=umlline, line width=0.5pt, fill=white,
+                 align=center, inner xsep=2mm, inner ysep=1.4mm, minimum height=7mm},
+  dec/.style={diamond, draw=umlline, line width=0.5pt, fill=white, inner sep=0pt,
+              minimum width=4.4mm, minimum height=4.4mm},
+  bar/.style={rectangle, fill=umlline, inner sep=0pt, minimum height=1.2mm},
+  initial/.style={circle, fill=umlline, inner sep=0pt, minimum size=4mm},
+  flow/.style={draw=umlline, line width=0.5pt, -{Stealth[length=2mm, width=1.6mm]}},
+  guard/.style={font=\sffamily\scriptsize, inner sep=1pt},
+}
+
+\begin{document}
+\begin{tikzpicture}
+
+% ---------------- swimlanes ----------------
+\def\top{0.6}
+\def\bottom{-31.6}
+\foreach \x in {0,6,13,19} \draw[umlline, line width=0.7pt] (\x,\top) -- (\x,\bottom);
+\draw[umlline, line width=0.7pt] (0,\top) -- (19,\top);
+\draw[umlline, line width=0.5pt] (0,-0.2) -- (19,-0.2);
+\node[font=\sffamily\bfseries\small] at (3,0.2)    {Musician};
+\node[font=\sffamily\bfseries\small] at (9.5,0.2)  {Web Application};
+\node[font=\sffamily\bfseries\small] at (16,0.2)   {Server};
+
+% ---------------- song analysis ----------------
+\node[initial] (start) at (3,-0.9) {};
+\node[action] (choose) at (3,-2.0) {Choose a song\\(file, link or demo)};
+
+\node[action] (checkfile) at (9.5,-3.2) {Check the file type and size};
+\node[dec] (d1) at (9.5,-4.3) {};
+\node[action] (send) at (9.5,-5.4) {Send the analysis request};
+
+\node[action] (quota) at (16,-6.6) {Check the daily quota\\and the source};
+\node[dec] (d2) at (16,-7.7) {};
+\node[action] (job) at (16,-8.8) {Create the analysis job};
+
+\node[bar, minimum width=85mm] (fork) at (12.75,-9.8) {};
+\node[action] (show) at (9.5,-11.0) {Show the analysis progress};
+\node[action] (view) at (3,-12.2) {View the analysis progress};
+\node[action] (analyze) at (16,-11.0) {Analyze the song\\(chords, beats, key)};
+\node[dec] (d3) at (16,-12.1) {};
+\node[action] (save) at (14.6,-13.2) {Save the chart\\to the library};
+\node[action] (refund) at (17.4,-13.2) {Refund the\\analysis};
+\node[dec] (m1) at (16,-14.3) {};
+\node[bar, minimum width=85mm] (join) at (12.75,-15.1) {};
+
+\node[dec] (m2) at (9.5,-16.1) {};
+\node[dec] (d4) at (9.5,-17.1) {};
+\node[action] (open) at (7.45,-18.3) {Open the Practice\\Workspace};
+\node[action] (reason) at (10.95,-18.3) {Show the reason (file not\\accepted, quota used up\\or analysis failed)};
+
+% ---------------- practice loop ----------------
+\node[dec] (loop) at (3,-19.6) {};
+\node[action] (play) at (3,-20.7) {Play and loop a section};
+\node[dec] (d6) at (3,-21.8) {};
+\node[action] (correct) at (3,-22.9) {Correct the chord};
+
+\node[action] (shown) at (9.5,-24.0) {Show the corrected chord};
+\node[dec] (d7) at (9.5,-25.1) {};
+\node[action] (keep) at (9.5,-26.2) {Keep the correction\\on this device};
+\node[action] (store) at (16,-26.2) {Save the correction\\to the account};
+\node[dec] (m5) at (9.5,-27.3) {};
+
+\node[dec] (m6) at (3,-28.2) {};
+\node[dec] (d5) at (3,-29.2) {};
+\node[dec] (mf) at (3,-30.2) {};
+\node[circle, draw=umlline, line width=0.6pt, inner sep=0pt, minimum size=4.6mm] (end) at (3,-31.0) {};
+\node[initial, minimum size=2.6mm] at (end) {};
+
+% ---------------- flows: song analysis ----------------
+\draw[flow] (start) -- (choose);
+\draw[flow] (choose.east) -| (checkfile.north);
+\draw[flow] (checkfile) -- (d1);
+\draw[flow] (d1) -- node[guard, right] {[accepted]} (send);
+\draw[flow] (d1.west) node[guard, above left] {[not accepted]} -- (0.5,-4.3) |- (m2.west);
+\draw[flow] (send.east) -| (quota.north);
+\draw[flow] (quota) -- (d2);
+\draw[flow] (d2) -- node[guard, right] {[accepted]} (job);
+\draw[flow] (d2.east) -- node[guard, above, pos=0.35] {[not accepted]} (18.6,-7.7) |- (m2.east);
+\draw[flow] (job) -- (job |- fork.north);
+
+\draw[flow] (show |- fork.south) -- (show);
+\draw[flow] (show.west) -| (view.north);
+\draw[flow] (view.south) |- (8.6,-14.4) -- (8.6,-14.4 |- join.north);
+\draw[flow] (analyze |- fork.south) -- (analyze);
+\draw[flow] (analyze) -- (d3);
+\draw[flow] (d3.west) -| node[guard, above, pos=0.3] {[accepted]} (save.north);
+\draw[flow] (d3.east) -| node[guard, above, pos=0.3] {[not accepted]} (refund.north);
+\draw[flow] (save.south) |- (m1.west);
+\draw[flow] (refund.south) |- (m1.east);
+\draw[flow] (m1) -- (m1 |- join.north);
+\draw[flow] (m2 |- join.south) -- (m2);
+
+\draw[flow] (m2) -- (d4);
+\draw[flow] (d4.west) -| node[guard, above, pos=0.3] {[accepted]} (open.north);
+\draw[flow] (d4.east) -| node[guard, above, pos=0.3] {[not accepted]} (reason.north);
+
+% ---------------- flows: practice loop ----------------
+\draw[flow] (open.west) -| (loop.north);
+\draw[flow] (loop) -- (play);
+\draw[flow] (play) -- (d6);
+\draw[flow] (d6) -- node[guard, right] {[a chord is wrong]} (correct);
+\draw[flow] (d6.west) node[guard, above left] {[chords are right]} -- (1.1,-21.8) |- (m6.west);
+\draw[flow] (correct.east) -| (shown.north);
+\draw[flow] (shown) -- (d7);
+\draw[flow] (d7) -- node[guard, right] {[Free User]} (keep);
+\draw[flow] (d7.east) node[guard, above right] {[Paid User]} -| (store.north);
+\draw[flow] (keep) -- (m5);
+\draw[flow] (store.south) |- (m5.east);
+\draw[flow] (m5.south) |- (m6.east);
+\draw[flow] (m6) -- (d5);
+\draw[flow] (d5.west) -- node[guard, below, pos=0.5] {[continue practicing]} (0.45,-29.2) |- (loop.west);
+\draw[flow] (d5) -- node[guard, right] {[finished]} (mf);
+\draw[flow] (reason.east) -- (18.6,-18.3) |- (mf.east);
+\draw[flow] (mf) -- (end);
+
+\end{tikzpicture}
+\end{document}

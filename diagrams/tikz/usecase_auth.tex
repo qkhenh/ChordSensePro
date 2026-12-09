@@ -1,0 +1,32 @@
+% UML 2.5 use case diagram (1 of 4) — account access: register, log in, log out.
+% Compile: lualatex usecase_auth.tex (standalone PDF, included in the report).
+% Every other use case of the system includes UC-01 Log In (diagrams 2 to 4).
+% Grid (cm): actors x=0; use cases x=4.6, rows 1.5 cm apart, in the order they happen.
+\documentclass[tikz, border=3mm]{standalone}
+\input{uml-usecase-style.tex}
+
+\begin{document}
+\begin{tikzpicture}
+
+% ---------------- use cases, in time order ----------------
+\node[uc] (UC00) at (4.6,  0.00) {UC-00 Register\\an Account};
+\node[uc] (UC01) at (4.6, -1.50) {UC-01 Log In};
+\node[uc] (UC02) at (4.6, -3.00) {UC-02 Log Out};
+
+% ---------------- system boundary ----------------
+\begin{scope}[on background layer]
+  \node[boundary, fit=(UC00)(UC02), inner xsep=6mm, inner ysep=5mm,
+        label={[anchor=north, font=\sffamily\bfseries\footnotesize]north:ChordSense Pro}] (SYS) {};
+\end{scope}
+
+% ---------------- actors ----------------
+\actor{Guest}{(0, 0.00)}{Guest}
+\actor{Reg}{(0,-2.25)}{Registered User}
+
+% ---------------- associations (no arrowheads) ----------------
+\draw[assoc] (Guest.east) -- (UC00.west);
+\draw[assoc] (Reg.east)   -- (UC01.west);
+\draw[assoc] (Reg.east)   -- (UC02.west);
+
+\end{tikzpicture}
+\end{document}
