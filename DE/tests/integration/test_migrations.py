@@ -232,6 +232,33 @@ class TestJobs:
             db(("update app.jobs set progress = 1.5 where id = :id", {"id": jid}))
 
 
+class TestJobProducesOneChart:
+    """Migration 0006: JOB PRODUCES CHART is 1 : 1, so a chart is the result of at most one job."""
+
+    DONE = """insert into app.jobs (owner_id, source_kind, state, result_chart_id)
+              values (:o, 'file', 'done', :c)"""
+    QUEUED = "insert into app.jobs (owner_id, source_kind) values (:o, 'file')"
+
+    def test_two_jobs_cannot_share_one_chart(self, db):
+        uid = new_user(db)
+        cid = new_chart(db, uid)
+        db((self.DONE, {"o": uid, "c": cid}))
+        with pytest.raises(IntegrityError):
+            db((self.DONE, {"o": uid, "c": cid}))
+
+    def test_many_jobs_may_have_no_chart_yet(self, db):
+        uid = new_user(db)
+        db((self.QUEUED, {"o": uid}), (self.QUEUED, {"o": uid}))
+        assert db("select count(*) from app.jobs where result_chart_id is null")[0][0] == 2
+
+    def test_downgrade_to_0005_allows_sharing_again(self, db, alembic_cfg):
+        command.downgrade(alembic_cfg, "0005")
+        uid = new_user(db)
+        cid = new_chart(db, uid)
+        db((self.DONE, {"o": uid, "c": cid}), (self.DONE, {"o": uid, "c": cid}))
+        assert db("select count(*) from app.jobs")[0][0] == 2
+
+
 class TestUsageCounters:
     UPSERT = """insert into app.usage_counters (user_id, period_date, analyses_used)
                 values (:u, current_date, 1)

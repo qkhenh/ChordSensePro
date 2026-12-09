@@ -179,6 +179,7 @@ jobs = Table(
     CheckConstraint(
         f"fingerprint IS NULL OR fingerprint ~ '{SHA256_HEX}'", name="ck_jobs_fingerprint"
     ),
+    UniqueConstraint("result_chart_id", name="uq_jobs_result_chart_id"),  # PRODUCES is 1 : 1
     Index("ix_jobs_owner_created", "owner_id", "created_at"),
     Index(
         "ix_jobs_active",
