@@ -18,7 +18,7 @@ except ImportError:
 
 
 class HarmonicSeparator(AbstractStemSeparator):
-    HARMONIC_STEMS = ("other", "bass")
+    HARMONIC_STEMS = ("other", "bass", "guitar", "piano")
 
     def __init__(
         self,
@@ -42,14 +42,31 @@ class HarmonicSeparator(AbstractStemSeparator):
             f"segment={segment}s, target_device={self.device}"
         )
 
-    def separate_waveform(
+    def _resample_tensor(self, tensor_ct: Any, orig_sr: int, target_sr: int) -> Any:
+        import torch
+
+        if orig_sr == target_sr:
+            return tensor_ct
+        if _TORCHAUDIO_AVAILABLE:
+            is_1d = tensor_ct.ndim == 1
+            x = tensor_ct.unsqueeze(0) if is_1d else tensor_ct
+            y = torchaudio.functional.resample(x, orig_sr, target_sr)
+            return y.squeeze(0) if is_1d else y
+        import librosa
+
+        arr = tensor_ct.numpy()
+        if arr.ndim == 1:
+            return torch.from_numpy(librosa.resample(arr, orig_sr=orig_sr, target_sr=target_sr))
+        chans = [librosa.resample(arr[c], orig_sr=orig_sr, target_sr=target_sr) for c in range(arr.shape[0])]
+        return torch.from_numpy(np.stack(chans, axis=0))
+
+    def _run_demucs_stems(
         self,
         wav_float: np.ndarray,
         sr: int,
-        target_sr: int = SAMPLE_RATE,
         progress_cb: Any | None = None,
         show_progress: bool = True,
-    ) -> np.ndarray:
+    ) -> Any:
         import torch
         from demucs.apply import apply_model
 
@@ -64,16 +81,7 @@ class HarmonicSeparator(AbstractStemSeparator):
             if stereo.shape[0] == 1:
                 stereo = np.repeat(stereo, 2, axis=0)
 
-        wav_t = torch.from_numpy(stereo)
-        if sr != self.samplerate:
-            if _TORCHAUDIO_AVAILABLE:
-                wav_t = torchaudio.functional.resample(wav_t, sr, self.samplerate)
-            else:
-                import librosa
-                ch0 = librosa.resample(stereo[0], orig_sr=sr, target_sr=self.samplerate)
-                ch1 = librosa.resample(stereo[1], orig_sr=sr, target_sr=self.samplerate)
-                wav_t = torch.from_numpy(np.stack([ch0, ch1], axis=0))
-
+        wav_t = self._resample_tensor(torch.from_numpy(stereo), sr, self.samplerate)
         total_samples = int(wav_t.shape[-1])
         seg_samples = int(self.segment * self.samplerate)
         ref = wav_t.mean(0)
@@ -116,14 +124,49 @@ class HarmonicSeparator(AbstractStemSeparator):
                     torch.cuda.empty_cache()
 
         try:
-            stems = _run_apply(self.device)
+            return _run_apply(self.device)
         except RuntimeError as exc:
             if self.device == "cuda" and "out of memory" in str(exc).lower():
                 log.warning("Demucs CUDA OOM on this call - retrying on CPU without disabling CUDA permanently")
                 torch.cuda.empty_cache()
-                stems = _run_apply("cpu")
-            else:
-                raise
+                return _run_apply("cpu")
+            raise
+
+    def separate_all_stems(
+        self,
+        wav_float: np.ndarray,
+        sr: int,
+        target_sr: int | None = None,
+        progress_cb: Any | None = None,
+        show_progress: bool = True,
+    ) -> tuple[dict[str, np.ndarray], int]:
+        stems = self._run_demucs_stems(
+            wav_float,
+            sr=sr,
+            progress_cb=progress_cb,
+            show_progress=show_progress,
+        )
+        out_sr = int(target_sr or self.samplerate)
+        result: dict[str, np.ndarray] = {}
+        for idx, stem_name in enumerate(self.sources):
+            stem_t = self._resample_tensor(stems[idx], self.samplerate, out_sr)
+            result[stem_name] = np.ascontiguousarray(stem_t.numpy(), dtype=np.float32)
+        return result, out_sr
+
+    def separate_waveform(
+        self,
+        wav_float: np.ndarray,
+        sr: int,
+        target_sr: int = SAMPLE_RATE,
+        progress_cb: Any | None = None,
+        show_progress: bool = True,
+    ) -> np.ndarray:
+        stems = self._run_demucs_stems(
+            wav_float,
+            sr=sr,
+            progress_cb=progress_cb,
+            show_progress=show_progress,
+        )
 
         mix = None
         for stem_name in self.HARMONIC_STEMS:
@@ -138,18 +181,8 @@ class HarmonicSeparator(AbstractStemSeparator):
         if peak > 0.99:
             mix = mix * (0.99 / peak)
 
-        mono = mix.mean(dim=0)
-        if self.samplerate != target_sr:
-            if _TORCHAUDIO_AVAILABLE:
-                mono = torchaudio.functional.resample(mono.unsqueeze(0), self.samplerate, target_sr).squeeze(0)
-                mono_np = mono.numpy()
-            else:
-                import librosa
-                mono_np = librosa.resample(mono.numpy(), orig_sr=self.samplerate, target_sr=target_sr)
-        else:
-            mono_np = mono.numpy()
-
-        return (np.clip(mono_np, -1.0, 1.0) * 32767.0).astype(np.int16)
+        mono = self._resample_tensor(mix.mean(dim=0), self.samplerate, target_sr)
+        return (np.clip(mono.numpy(), -1.0, 1.0) * 32767.0).astype(np.int16)
 
     def separate_int16(self, audio_int16: np.ndarray, sr: int = SAMPLE_RATE) -> np.ndarray:
         wav_f = audio_int16.astype(np.float32) / 32768.0

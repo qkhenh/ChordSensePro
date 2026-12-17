@@ -23,11 +23,25 @@
       <option value="{{ m.filename }}" {% if m.filename == model_name %}selected{% endif %}>🧠 A: {{ m.filename }}</option>
       {% endfor %}
     </select>
-    <select id="compareModelSelect" title="Chọn Model B để so sánh song song trên cùng 1 bài (tái sử dụng Demucs, an toàn VRAM)">
+    <select id="demucsModelSelect" style="min-width:175px;padding:8px 10px;font-size:0.82rem"
+            title="Chọn model cắt tiếng cho Model A">
+      {% for sm in stem_models %}
+      <option value="{{ sm.id }}" {% if sm.id == default_demucs %}selected{% endif %}>🎛️ Cắt A: {{ sm.label }}</option>
+      {% endfor %}
+      <option value="off">🎛️ Cắt A: off (Raw gốc)</option>
+    </select>
+    <select id="compareModelSelect" title="Chọn Model B để so sánh song song trên cùng 1 bài (có thể chọn cùng model ONNX để test 2 bộ cắt tiếng khác nhau)">
       <option value="">⚖️ Không so sánh (1 model)</option>
       {% for m in models %}
       <option value="{{ m.filename }}">⚖️ B: {{ m.filename }}</option>
       {% endfor %}
+    </select>
+    <select id="demucsModelSelectB" style="min-width:175px;padding:8px 10px;font-size:0.82rem" disabled
+            title="Chọn model cắt tiếng cho Model B">
+      {% for sm in stem_models %}
+      <option value="{{ sm.id }}" {% if sm.id == default_demucs %}selected{% endif %}>🎛️ Cắt B: {{ sm.label }}</option>
+      {% endfor %}
+      <option value="off">🎛️ Cắt B: off (Raw gốc)</option>
     </select>
     <select id="songSelect">
       <option value="">-- Chọn bài hát --</option>
@@ -37,14 +51,9 @@
     </select>
     <button class="primary" id="analyzeBtn" disabled>🔍 Phân tích</button>
     <label style="display:flex;align-items:center;gap:6px;font-size:0.85rem;color:var(--text-dim)"
-           title="Tách vocal/drums bằng Demucs trên GPU và tự động lưu cache ổ cứng (lần 2 chỉ mất 0.05s).">
-      <input type="checkbox" id="demucsToggle" checked> Demucs (GPU + Cache)
+           title="Tách vocal/drums trên GPU và tự động lưu cache ổ cứng.">
+      <input type="checkbox" id="demucsToggle" checked> Tách âm (GPU + Cache)
     </label>
-    <select id="demucsModelSelect" style="min-width:170px;padding:8px 10px;font-size:0.82rem"
-            title="htdemucs_ft: chuẩn như lúc train (4-model ensemble) | htdemucs: nhanh gấp 4 lần (~20s)">
-      <option value="htdemucs_ft" selected>htdemucs_ft (Chuẩn)</option>
-      <option value="htdemucs">htdemucs (Nhanh 4×)</option>
-    </select>
   </div>
 
   <div class="waveform-wrapper">

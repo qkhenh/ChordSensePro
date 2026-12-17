@@ -18,7 +18,9 @@ from ai.application.use_cases.predict_use_case import PredictUseCase, infer_audi
 from ai.bootstrap import ApplicationContainer
 from ai.config import DEMUCS_MODEL
 from ai.domain.postprocess import compute_waveform_peaks
+from ai.infrastructure.audio.decoder import resample_mono_waveform
 from ai.infrastructure.models.onnx_runner import ONNXPredictor
+from ai.interfaces.web.stem_job_runner import _separate_hpss_fast
 
 
 class InferenceJob:
@@ -61,6 +63,39 @@ def _should_swap_vram() -> bool:
         return False
 
 
+class _HpssFastSeparator(AbstractStemSeparator):
+    def separate_waveform(
+        self,
+        wav_float: np.ndarray,
+        sr: int,
+        target_sr: int,
+        progress_cb=None,
+        show_progress: bool = True,
+    ) -> np.ndarray:
+        if wav_float.ndim == 1:
+            stereo = np.stack([wav_float, wav_float], axis=0).astype(np.float32)
+        elif wav_float.shape[0] <= 2 and wav_float.shape[0] < wav_float.shape[-1]:
+            stereo = wav_float[:2].astype(np.float32)
+            if stereo.shape[0] == 1:
+                stereo = np.repeat(stereo, 2, axis=0)
+        else:
+            stereo = wav_float.T[:2].astype(np.float32)
+            if stereo.shape[0] == 1:
+                stereo = np.repeat(stereo, 2, axis=0)
+
+        if progress_cb is not None:
+            progress_cb(0.2)
+        stems = _separate_hpss_fast(stereo)
+        mono = stems["other"].mean(axis=0).astype(np.float32)
+        if progress_cb is not None:
+            progress_cb(0.85)
+        if int(sr) != int(target_sr):
+            mono = resample_mono_waveform(mono, int(sr), int(target_sr))
+        if progress_cb is not None:
+            progress_cb(1.0)
+        return (np.clip(mono, -1.0, 1.0) * 32767.0).astype(np.int16)
+
+
 class _VramSwapSeparatorProxy(AbstractStemSeparator):
     def __init__(
         self,
@@ -80,6 +115,15 @@ class _VramSwapSeparatorProxy(AbstractStemSeparator):
         progress_cb=None,
         show_progress: bool = True,
     ) -> np.ndarray:
+        if self._model_name == "hpss_fast":
+            return _HpssFastSeparator().separate_waveform(
+                wav_np,
+                sr=sr,
+                target_sr=target_sr,
+                progress_cb=progress_cb,
+                show_progress=show_progress,
+            )
+
         if _should_swap_vram():
             self._emit(20, f"Giải phóng VRAM cho Demucs ({self._model_name})...")
             self._container.release_predictor()
@@ -116,6 +160,8 @@ def run_inference_job(
     gpu_lock: threading.Lock,
     demucs_model: str = DEMUCS_MODEL,
     compare_model_path: Path | None = None,
+    demucs_model_b: str | None = None,
+    use_demucs_b: bool | None = None,
 ) -> None:
     def emit(pct: int, msg: str) -> None:
         job.q.put({"pct": pct, "msg": msg})
@@ -142,12 +188,15 @@ def run_inference_job(
                 stem_cache=container.stem_cache,
             )
 
+            eff_use_a = bool(use_demucs and demucs_model != "off")
+            eff_model_a = demucs_model if eff_use_a else "off"
+
             req = PredictAudioRequest(
                 filepath=filepath,
                 filename=filepath.name,
-                separate=use_demucs,
-                demucs_mode="auto" if use_demucs else "off",
-                demucs_model=demucs_model,
+                separate=eff_use_a,
+                demucs_mode="auto" if eff_use_a else "off",
+                demucs_model=(demucs_model if eff_use_a else DEMUCS_MODEL),
                 compute_peaks=True,
                 n_peaks=1000,
             )
@@ -159,6 +208,7 @@ def run_inference_job(
                 result: dict[str, Any] = {
                     "filename": filepath.name,
                     "model_a": Path(container.model_path).name,
+                    "demucs_a": eff_model_a,
                     "chords": resp.chords,
                     "total": resp.segments,
                     "elapsed_ms": elapsed_ms,
@@ -168,17 +218,34 @@ def run_inference_job(
             else:
                 model_a_name = Path(container.model_path).name
                 model_b_name = compare_model_path.name
+                raw_b = (demucs_model_b or demucs_model).strip() or demucs_model
+                eff_use_b = bool((use_demucs if use_demucs_b is None else use_demucs_b) and raw_b != "off")
+                eff_model_b = raw_b if eff_use_b else "off"
 
-                audio_i16 = use_case._prepare_audio_int16(req, progress_cb=emit)
-                duration_ms = round(len(audio_i16) / float(req.sample_rate) * 1000.0, 1)
-                peaks = compute_waveform_peaks(audio_i16, n_peaks=req.n_peaks)
+                audio_i16_a = use_case._prepare_audio_int16(req, progress_cb=emit)
+                duration_ms = round(len(audio_i16_a) / float(req.sample_rate) * 1000.0, 1)
+                peaks = compute_waveform_peaks(audio_i16_a, n_peaks=req.n_peaks)
 
-                emit(72, f"Đang chạy Model A ({model_a_name})...")
+                if eff_model_b == eff_model_a:
+                    audio_i16_b = audio_i16_a
+                else:
+                    emit(52, f"Đang tách/chuẩn bị âm thanh B ({eff_model_b})...")
+                    req_b = PredictAudioRequest(
+                        filepath=filepath,
+                        filename=filepath.name,
+                        separate=eff_use_b,
+                        demucs_mode="auto" if eff_use_b else "off",
+                        demucs_model=(raw_b if eff_use_b else DEMUCS_MODEL),
+                        compute_peaks=False,
+                    )
+                    audio_i16_b = use_case._prepare_audio_int16(req_b, progress_cb=emit)
+
+                emit(72, f"Đang chạy Model A ({model_a_name} · {eff_model_a})...")
                 t_a = time.perf_counter()
                 pred_a = _model_provider()
                 chords_a = infer_audio(
                     pred_a,
-                    audio_i16,
+                    audio_i16_a,
                     sample_rate=req.sample_rate,
                     crop_s=req.crop_s,
                     step_s=req.step_s,
@@ -189,18 +256,13 @@ def run_inference_job(
                 )
                 elapsed_a_ms = round((time.perf_counter() - t_a) * 1000.0, 1)
 
-                emit(82, f"Giải phóng VRAM & nạp Model B ({model_b_name})...")
-                container.release_predictor()
-                del pred_a
-                _clear_cuda_cache()
-
-                pred_b = ONNXPredictor(str(compare_model_path), container.classes_json)
-                emit(86, f"Đang chạy Model B ({model_b_name})...")
+                same_chord_model = compare_model_path.resolve() == Path(container.model_path).resolve()
+                emit(84, f"Đang chạy Model B ({model_b_name} · {eff_model_b})...")
                 t_b = time.perf_counter()
-                try:
+                if same_chord_model:
                     chords_b = infer_audio(
-                        pred_b,
-                        audio_i16,
+                        pred_a,
+                        audio_i16_b,
                         sample_rate=req.sample_rate,
                         crop_s=req.crop_s,
                         step_s=req.step_s,
@@ -209,9 +271,27 @@ def run_inference_job(
                         min_duration_ms=req.min_duration_ms,
                         include_silence=req.include_silence,
                     )
-                finally:
-                    del pred_b
+                else:
+                    container.release_predictor()
+                    del pred_a
                     _clear_cuda_cache()
+
+                    pred_b = ONNXPredictor(str(compare_model_path), container.classes_json)
+                    try:
+                        chords_b = infer_audio(
+                            pred_b,
+                            audio_i16_b,
+                            sample_rate=req.sample_rate,
+                            crop_s=req.crop_s,
+                            step_s=req.step_s,
+                            rms_threshold_db=req.rms_threshold_db,
+                            confidence_threshold=req.confidence_threshold,
+                            min_duration_ms=req.min_duration_ms,
+                            include_silence=req.include_silence,
+                        )
+                    finally:
+                        del pred_b
+                        _clear_cuda_cache()
                 elapsed_b_ms = round((time.perf_counter() - t_b) * 1000.0, 1)
 
                 elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 1)
@@ -220,6 +300,8 @@ def run_inference_job(
                     "filename": filepath.name,
                     "model_a": model_a_name,
                     "model_b": model_b_name,
+                    "demucs_a": eff_model_a,
+                    "demucs_b": eff_model_b,
                     "chords": chords_a,
                     "chords_b": chords_b,
                     "total": len(chords_a),

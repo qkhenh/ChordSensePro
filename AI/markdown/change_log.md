@@ -1,6 +1,24 @@
 # AI — Change Log
 
 ---
+## 2026-12-17 — Nâng Cấp Báo Cáo LaTeX (`Model v6` / `Dataset v4` / `AI/ai/`) & Bổ Sung Web So Sánh Tách Tiếng
+
+### 1. Sửa & Nâng Cấp Báo Cáo LaTeX ([`latex_last_project/main.tex`](file:///d:/qkhenh/Project/ChordSensePro/latex_last_project/main.tex) → [`main.pdf`](file:///d:/qkhenh/Project/ChordSensePro/latex_last_project/main.pdf))
+- **Đồng bộ toàn báo cáo (Ch. 1–5, 8):** Dọn sạch toàn bộ `madmom` → `Beat This!` và `"Cascaded 3-Head LoRA"`; đồng bộ cấu hình LoRA (`v6`: `r=16, alpha=32` tầng `8..21`; `v5.1`: `r=32, alpha=64` 24 tầng); sửa `NFR-11` tách rõ frame-level validation accuracy (`48.07%` 4-part / `51.49%` 3-part trên `v5.1`) vs manual listening review (`81.1%` = `150/185`).
+- **Chương 6 (Data Engineering):** Giữ nguyên bảng chuẩn `Dataset v3` (`6,222` bài, `216,216` dòng) và bổ sung bản nâng cấp **`Dataset v4`** (`DE/scripts/export_dataset_v4.py`, hardlink 0 GB, `parse_v6_chord_targets()` cứu `2,298` hợp âm `6`, `7-bit tension_mask`, `5-class inversion_id`, `4,311` power chords).
+- **Chương 7 (AI Model):**
+  - Cập nhật kiến trúc & sơ đồ TikZ lên **`Model v6`** (`96-bin CQT`, `4.0s Onset-Reset Bass Hold`, `DualScalePassingSustainLayer`, `6-D Tonnetz`, `Bi-Conformer V6`, `FullSongCrossSectionAttention`, `14` Guide-Tone Skeletons / `169-State DynamicBoundaryCRF` stride 2).
+  - Sửa `Table 48` (Training Config `v6_20s_p1/p2.yaml`, `v6_fullsong_p3.yaml` + ghi chú chính xác `v5.1` 5 epochs ~22.6 phút/epoch), `Table 49 & 50` (lấy số từ **1 checkpoint duy nhất** cho `v3` E10, `v4` E23, `v5.1` E2 — tách riêng `Val` và `Test`), và `Table 51` (thêm benchmark tối ưu Clean Architecture `AI/ai/` trên `model_v6_fullsong_p3.onnx` RTX 3050: `1.71×–4.18×`).
+  - Đổi đường dẫn `AI/src/serve.py` → Clean Architecture `AI/ai/`, cập nhật sơ đồ `Windowed Solo-Piano Stem Router` và 2 công cụ test UI (`test_ui.py`, `stem_ui.py`).
+  - Ghi nhận trung thực trong Limitations & Future Work: đã xóa checkpoint PyTorch `best.pt` cũ để chuẩn bị train lại **`Model v7`**, nên đánh giá định lượng tập `test` 647 bài cho `v6/v7` sẽ thực hiện ở đợt train `v7`.
+- **Biên dịch & kiểm tra định dạng:** Biên dịch sạch bằng **`lualatex` + `biber`** (`105` trang, `0` lỗi compile), xử lý hết `Overfull \hbox` trong các phần đã sửa và kiểm tra trực quan ảnh render của toàn bộ bảng/sơ đồ TikZ.
+
+### 2. Web So Sánh Model Tách Tiếng (`AI/stem_ui.py`) & Cập Nhật `AI/test_ui.py`
+- Thêm [`AI/stem_ui.py`](file:///d:/qkhenh/Project/ChordSensePro/AI/stem_ui.py) (cổng `5050`): chạy 1 lượt tất cả 8 bộ tách tiếng (`htdemucs_ft`, `htdemucs`, `htdemucs_6s`, `hdemucs_mmi`, `mdx_extra`, `mdx`, `repro_mdx_a`, `hpss_fast`) trên đoạn trích 30–45s ở giữa bài, đồng bộ waveform + instant switch phím `0..8`, có cờ `--download-models`.
+- Cập nhật [`AI/test_ui.py`](file:///d:/qkhenh/Project/ChordSensePro/AI/test_ui.py) (`flask_app.py`, `job_runner.py`, `index.html`, `app.js`, `demucs_separator.py`): cho chọn riêng bộ cắt tiếng ở cả **Model A** và **Model B** (kể cả so sánh 2 bộ cắt tiếng trên cùng 1 model ONNX), cập nhật `HARMONIC_STEMS = ("other", "bass", "guitar", "piano")`.
+- Kiểm thử: `cd AI ; python -m pytest tests -v` → **81/81 passed**, zero comments/docstrings toàn bộ `AI/`.
+
+---
 ## 2026-12-02 — Hoàn Tất Refactor Clean Architecture (`Hướng 1`), Tối Ưu Latency & `AI/Dockerfile`
 
 Thực thi trọn vẹn kế hoạch [`90_plan_clean_architecture_refactor.md`](file:///d:/qkhenh/Project/ChordSensePro/AI/markdown/90_plan_clean_architecture_refactor.md) theo **Hướng 1** (xóa hoàn toàn `AI/src/` thay vì giữ compatibility shims), tách tầng chuẩn Clean Architecture, giữ 100% quy tắc **zero-comment / zero-docstring**, và tối ưu hiệu năng suy luận:

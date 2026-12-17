@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ChordSensePro — All-Models Stem Test UI</title>
+  <script src="https://unpkg.com/wavesurfer.js@7/dist/wavesurfer.min.js"></script>
+  <script src="https://unpkg.com/wavesurfer.js@7/dist/plugins/timeline.min.js"></script>
+  <link rel="stylesheet" href="/static/stem_style.css">
+</head>
+<body>
+
+<div class="header">
+  <h1>🎛️ ChordSensePro — So Sánh Tất Cả Model Tách Tiếng</h1>
+  <span class="model-badge" id="activeListenBadge">🎧 Đang nghe: Raw Gốc</span>
+  <span class="shortcut-hint">Phím tắt: 0=Raw · 1..8=Chuyển Model · Space=Play/Pause · ←/→=Tua 5s</span>
+</div>
+
+<div class="container">
+  <div class="controls-card">
+    <div class="controls-bar">
+      <div class="field-group song-group">
+        <label for="songSelect">Bài hát kiểm thử</label>
+        <div class="song-row">
+          <select id="songSelect">
+            <option value="">-- Chọn bài hát --</option>
+            {% for s in songs %}
+            <option value="{{ s.filename }}">{{ s.name }}</option>
+            {% endfor %}
+          </select>
+          <input type="file" id="uploadInput" accept=".wav,.mp3,.flac,.ogg,.m4a,.aac" hidden>
+          <button type="button" id="uploadBtn" title="Upload file nhạc từ máy tính">+ Upload</button>
+        </div>
+      </div>
+
+      <div class="field-group">
+        <label for="clipSecondsSelect">Đoạn trích so sánh</label>
+        <select id="clipSecondsSelect" title="Chỉ lấy 1 đoạn ngắn ở giữa bài để chạy hết toàn bộ model thật nhanh">
+          <option value="30">30 giây (Giữa bài)</option>
+          <option value="35" selected>35 giây (Giữa bài)</option>
+          <option value="45">45 giây (Giữa bài)</option>
+          <option value="60">60 giây (Giữa bài)</option>
+          <option value="0">Cả bài (Full song)</option>
+        </select>
+      </div>
+
+      <div class="field-group small-field">
+        <label for="startSecondsInput">Từ giây (tùy chọn)</label>
+        <input type="number" id="startSecondsInput" min="0" step="1" placeholder="Tự lấy giữa">
+      </div>
+
+      <div class="field-group small-field">
+        <label for="segmentSelect">Segment VRAM</label>
+        <select id="segmentSelect">
+          <option value="6.0" selected>6.0s (4GB chuẩn)</option>
+          <option value="4.0">4.0s (Siêu nhẹ)</option>
+          <option value="7.5">7.5s (Tối đa)</option>
+        </select>
+      </div>
+
+      <button class="primary" id="runAllBtn" disabled>🚀 Tách &amp; Show Tất Cả Model</button>
+    </div>
+
+    <div class="model-picker-bar">
+      <div class="picker-head">
+        <span class="picker-title">Model sẽ chạy cùng lúc (<span id="selectedCount">{{ models|length }}</span>/{{ models|length }}):</span>
+        <div class="picker-actions">
+          <button type="button" class="mini-btn" id="selectAllModelsBtn">Chọn tất cả</button>
+          <button type="button" class="mini-btn" id="unselectAllModelsBtn">Bỏ chọn</button>
+        </div>
+      </div>
+      <div class="model-checklist" id="modelChecklist">
+        {% for m in models %}
+        <label class="model-check-pill is-checked" title="{{ m.desc }}">
+          <input type="checkbox" class="model-cb" value="{{ m.id }}" checked>
+          <span class="mc-name">{{ m.label }}</span>
+          <span class="mc-stems">{{ m.stems }}s</span>
+          <span class="mc-cache {{ 'cached' if m.cached else 'uncached' }}">{{ '✓' if m.cached else '⬇' }}</span>
+        </label>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="diag-bar" id="diagBar" style="display:none">
+    <span class="diag-chip" id="soloChip">—</span>
+    <span class="diag-chip" id="songMetaChip">—</span>
+    <span class="diag-chip chip-clip" id="clipRangeChip">—</span>
+    <span class="diag-chip" id="totalTimeChip">—</span>
+  </div>
+
+  <div class="sticky-deck" id="stickyDeck">
+    <div class="deck-top-row" id="auditionRows" style="display:none">
+      <div class="deck-group">
+        <span class="deck-label">Stem:</span>
+        <div class="stem-pills" id="stemPills"></div>
+      </div>
+      <div class="deck-group">
+        <span class="deck-label">Nghe ngay (0..N):</span>
+        <div class="source-switch" id="sourceSwitch"></div>
+      </div>
+    </div>
+
+    <div class="transport">
+      <button id="seekBackBtn" title="Lùi 5s (←)">⏪ -5s</button>
+      <button class="play-btn" id="playBtn" title="Play / Pause (Space)">▶</button>
+      <button id="seekFwdBtn" title="Tiến 5s (→)">⏩ +5s</button>
+      <button id="restartBtn" title="Về đầu đoạn">⏮ 0:00</button>
+      <span class="time-display" id="timeDisplay">0:00.0 / 0:00.0</span>
+      <span style="color:var(--text-dim);font-size:0.85rem">🔊</span>
+      <input type="range" class="volume-slider" id="volumeSlider" min="0" max="1" step="0.05" value="0.85">
+    </div>
+  </div>
+
+  <div class="tracks-panel" id="tracksPanel">
+    <div class="track-card is-active" id="trackCardRaw" data-source="raw">
+      <div class="track-head">
+        <div class="track-title-group">
+          <span class="key-badge">0</span>
+          <span class="track-title">🎵 Raw Audio Gốc <span id="rawRangeTag" class="range-tag"></span></span>
+        </div>
+        <div class="track-actions">
+          <span class="track-status" id="statusRaw">Chưa chọn bài hát</span>
+          <a class="dl-btn" id="dlRaw" style="display:none">⬇ WAV</a>
+        </div>
+      </div>
+      <div id="waveformRaw" class="waveform-box"></div>
+      <div id="timelineRaw"></div>
+    </div>
+
+    <div id="modelTracksContainer" class="model-tracks-list"></div>
+  </div>
+
+  <div class="metrics-card" id="metricsCard" style="display:none">
+    <div class="metrics-head">
+      <h3>📊 Bảng Đối Chiếu Nhanh Toàn Bộ Model — Stem: <span id="matrixStemLabel">harmonic</span></h3>
+      <span class="metrics-sub">Click từng dòng để bật nghe ngay model đó ở cùng mốc thời gian</span>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th>#</th>
+          <th>Model</th>
+          <th>Stems</th>
+          <th>Thời gian tách</th>
+          <th>RMS (dBFS)</th>
+          <th>Peak (dBFS)</th>
+          <th>% Năng lượng</th>
+          <th>Hành động</th>
+        </tr>
+      </thead>
+      <tbody id="metricsBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="spinner"></div>
+  <div class="loading-text" id="loadingText">Đang khởi tạo...</div>
+  <div class="progress-wrap">
+    <div class="progress-bar" id="progressBar"></div>
+  </div>
+  <div class="progress-pct" id="progressPct">0%</div>
+</div>
+
+</body>
+<script src="/static/stem_app.js"></script>
+</html>

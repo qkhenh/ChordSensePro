@@ -10,10 +10,11 @@ from pathlib import Path
 from flask import Flask, Response, jsonify, render_template, request, send_file
 
 from ai.bootstrap import ApplicationContainer, get_container
-from ai.config import CLASSES_JSON, RESULTS_DIR, SONGS_DIR
+from ai.config import CLASSES_JSON, DEMUCS_MODEL, RESULTS_DIR, SONGS_DIR
 from ai.domain.postprocess import compute_waveform_peaks
 from ai.infrastructure.storage.model_registry import list_models, list_songs, resolve_latest_model
 from ai.interfaces.web.job_runner import create_job, get_job, run_inference_job
+from ai.interfaces.web.stem_job_runner import SUPPORTED_STEM_MODELS, SUPPORTED_STEM_MODEL_IDS
 
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
@@ -21,6 +22,7 @@ if hasattr(sys.stderr, "reconfigure"):
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 
 WEB_DIR = Path(__file__).resolve().parent
+VALID_WEB_STEM_CHOICES = SUPPORTED_STEM_MODEL_IDS | {"off"}
 
 
 def create_web_app(container: ApplicationContainer | None = None) -> Flask:
@@ -41,13 +43,20 @@ def create_web_app(container: ApplicationContainer | None = None) -> Flask:
         models = list_models()
         model_path = active_container.model_path
         model_name = Path(model_path).name if model_path else "unknown"
-        return render_template("index.html", songs=songs, models=models, model_name=model_name)
+        return render_template(
+            "index.html",
+            songs=songs,
+            models=models,
+            model_name=model_name,
+            stem_models=SUPPORTED_STEM_MODELS,
+            default_demucs=DEMUCS_MODEL,
+        )
 
     @app.route("/models")
     def get_models():
         model_path = active_container.model_path
         current = Path(model_path).name if model_path else ""
-        return jsonify({"models": list_models(), "current": current})
+        return jsonify({"models": list_models(), "current": current, "stem_models": SUPPORTED_STEM_MODELS})
 
     def _resolve_valid_model_path(filename: str) -> tuple[Path | None, tuple[dict, int] | None]:
         if not filename or "/" in filename or "\\" in filename or ".." in filename:
@@ -124,24 +133,38 @@ def create_web_app(container: ApplicationContainer | None = None) -> Flask:
             return jsonify({"error": "File not found"}), 404
 
         use_demucs = request.args.get("demucs", "true").lower() in ("true", "1", "yes")
-        demucs_model = request.args.get("demucs_model", "htdemucs_ft").strip() or "htdemucs_ft"
-        if demucs_model not in ("htdemucs_ft", "htdemucs"):
-            demucs_model = "htdemucs_ft"
+        demucs_model = request.args.get("demucs_model", DEMUCS_MODEL).strip() or DEMUCS_MODEL
+        if demucs_model not in VALID_WEB_STEM_CHOICES:
+            return jsonify({"error": f"Unsupported demucs_model: {demucs_model}"}), 400
+
+        demucs_model_b = request.args.get("demucs_model_b", "").strip()
+        if demucs_model_b and demucs_model_b not in VALID_WEB_STEM_CHOICES:
+            return jsonify({"error": f"Unsupported demucs_model_b: {demucs_model_b}"}), 400
+        raw_use_b = request.args.get("demucs_b", "").strip()
+        use_demucs_b = use_demucs if not raw_use_b else raw_use_b.lower() in ("true", "1", "yes")
 
         compare_model = request.args.get("compare_model", "").strip()
         compare_model_path: Path | None = None
         if compare_model:
-            current_name = Path(active_container.model_path).name if active_container.model_path else ""
-            if compare_model != current_name:
-                target_b, err = _resolve_valid_model_path(compare_model)
-                if err is not None:
-                    return jsonify(err[0]), err[1]
-                compare_model_path = target_b
+            target_b, err = _resolve_valid_model_path(compare_model)
+            if err is not None:
+                return jsonify(err[0]), err[1]
+            compare_model_path = target_b
 
         job = create_job(filename)
         t = threading.Thread(
             target=run_inference_job,
-            args=(job, filepath, use_demucs, active_container, gpu_lock, demucs_model, compare_model_path),
+            args=(
+                job,
+                filepath,
+                use_demucs,
+                active_container,
+                gpu_lock,
+                demucs_model,
+                compare_model_path,
+                demucs_model_b or None,
+                use_demucs_b,
+            ),
             daemon=True,
         )
         t.start()

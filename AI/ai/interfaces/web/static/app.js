@@ -5,6 +5,8 @@ let compareRows = [];
 let isCompareMode = false;
 let compareModelAName = '';
 let compareModelBName = '';
+let compareDemucsAName = '';
+let compareDemucsBName = '';
 let compareAgreementPct = 0;
 let verdicts = {};
 let corrections = {};
@@ -216,6 +218,21 @@ if (diffOnlyToggleEl) {
   });
 }
 
+function syncStemSelectorsState() {
+  const useDemucs = Boolean(document.getElementById('demucsToggle')?.checked);
+  const cmpVal = (document.getElementById('compareModelSelect')?.value || '').trim();
+  const selA = document.getElementById('demucsModelSelect');
+  const selB = document.getElementById('demucsModelSelectB');
+  if (selA) selA.disabled = !useDemucs;
+  if (selB) selB.disabled = !useDemucs || !cmpVal;
+}
+
+const demucsToggleEl = document.getElementById('demucsToggle');
+if (demucsToggleEl) demucsToggleEl.addEventListener('change', syncStemSelectorsState);
+const compareModelSelectEl = document.getElementById('compareModelSelect');
+if (compareModelSelectEl) compareModelSelectEl.addEventListener('change', syncStemSelectorsState);
+syncStemSelectorsState();
+
 document.getElementById('analyzeBtn').addEventListener('click', async () => {
   const filename = document.getElementById('songSelect').value;
   if (!filename) return;
@@ -223,6 +240,7 @@ document.getElementById('analyzeBtn').addEventListener('click', async () => {
   const useDemucs = document.getElementById('demucsToggle').checked;
   const demucsModel = document.getElementById('demucsModelSelect').value || 'htdemucs_ft';
   const compareModel = (document.getElementById('compareModelSelect')?.value || '').trim();
+  const demucsModelB = document.getElementById('demucsModelSelectB')?.value || demucsModel;
   const overlay = document.getElementById('loadingOverlay');
   const loadingText = document.getElementById('loadingText');
   const progressFill = document.getElementById('progressBarFill');
@@ -245,8 +263,8 @@ document.getElementById('analyzeBtn').addEventListener('click', async () => {
   let jobId;
   try {
     let url = `/analyze/${encodeURIComponent(filename)}?demucs=${useDemucs}&demucs_model=${encodeURIComponent(demucsModel)}`;
-    if (compareModel && compareModel !== currentModelName) {
-      url += `&compare_model=${encodeURIComponent(compareModel)}`;
+    if (compareModel) {
+      url += `&compare_model=${encodeURIComponent(compareModel)}&demucs_model_b=${encodeURIComponent(demucsModelB)}&demucs_b=${useDemucs}`;
     }
     const r = await fetch(url);
     if (!r.ok) throw new Error(await r.text());
@@ -275,6 +293,8 @@ document.getElementById('analyzeBtn').addEventListener('click', async () => {
     isCompareMode = Boolean(data.model_b && Array.isArray(data.chords_b));
     compareModelAName = data.model_a || currentModelName;
     compareModelBName = data.model_b || '';
+    compareDemucsAName = data.demucs_a || (useDemucs ? demucsModel : 'off');
+    compareDemucsBName = data.demucs_b || (useDemucs ? demucsModelB : 'off');
 
     progressFill.style.width = '95%';
     loadingText.textContent = '📊 Đang hiển thị waveform...';
@@ -301,10 +321,10 @@ document.getElementById('analyzeBtn').addEventListener('click', async () => {
 
       document.getElementById('singleChordDisplay').style.display = 'none';
       document.getElementById('compareChordDisplay').style.display = 'flex';
-      document.getElementById('compareLabelA').textContent = `Model A · ${compareModelAName}`;
-      document.getElementById('compareLabelB').textContent = `Model B · ${compareModelBName}`;
-      document.getElementById('thModelA').textContent = `A: ${compareModelAName}`;
-      document.getElementById('thModelB').textContent = `B: ${compareModelBName}`;
+      document.getElementById('compareLabelA').textContent = `Model A · ${compareModelAName} [${compareDemucsAName}]`;
+      document.getElementById('compareLabelB').textContent = `Model B · ${compareModelBName} [${compareDemucsBName}]`;
+      document.getElementById('thModelA').textContent = `A: ${compareModelAName} [${compareDemucsAName}]`;
+      document.getElementById('thModelB').textContent = `B: ${compareModelBName} [${compareDemucsBName}]`;
 
       document.getElementById('statsRow').style.display = 'none';
       document.getElementById('tableWrapper').style.display = 'none';
@@ -522,9 +542,9 @@ function drawChordTimeline(durMs) {
 
   if (isCompareMode) {
     labelA.style.display = 'inline-block';
-    labelA.textContent = `A · ${compareModelAName} (${chords.length} đoạn)`;
+    labelA.textContent = `A · ${compareModelAName} [${compareDemucsAName}] (${chords.length} đoạn)`;
     rowB.style.display = 'block';
-    labelB.textContent = `B · ${compareModelBName} (${chordsB.length} đoạn)`;
+    labelB.textContent = `B · ${compareModelBName} [${compareDemucsBName}] (${chordsB.length} đoạn)`;
     renderTimelineTrack(containerB, playheadB, chordsB, chords);
     document.getElementById('chordTimelineInfo').textContent =
       `A: ${chords.length} đoạn · B: ${chordsB.length} đoạn · viền vàng = lệch giữa 2 model`;
@@ -755,6 +775,8 @@ function exportCompareResults() {
     song: songName,
     model_a: compareModelAName,
     model_b: compareModelBName,
+    demucs_a: compareDemucsAName,
+    demucs_b: compareDemucsBName,
     timestamp: new Date().toISOString(),
     agreement_pct: Number(compareAgreementPct.toFixed(2)),
     total_segments_a: chords.length,
