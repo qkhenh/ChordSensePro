@@ -55,6 +55,8 @@
 \captionsetup[figure]{name=Figure}
 \newenvironment{Description}{\list{}{\let\makelabel\descriptionlabel\setlength{\rightmargin}{\leftmargin}\setlength{\labelwidth}{0pt}}}{\endlist}
 \hypersetup{urlcolor=blue,linkcolor=black,citecolor=black,colorlinks=true}
+% PDF bookmarks mirror the table of contents: same entries, same numbers, same depth
+\hypersetup{bookmarksnumbered=true,bookmarksopen=true,bookmarksopenlevel=1,bookmarksdepth=4}
 \usetikzlibrary{arrows,snakes,backgrounds,shapes.geometric,positioning}
 \usetikzlibrary{arrows.meta,fit,calc}
 \definecolor{mathblue}{RGB}{0,114,188}
@@ -68,7 +70,7 @@
 \fancyhead[L]{\begin{tabular}{rl}\begin{picture}(25,15)(0,0)\put(0,-8){\includegraphics[width=8mm, height=8mm]{hcmut.png}}\end{picture}&\begin{tabular}{l}\textbf{\bf \ttfamily University of Technology, Ho Chi Minh City}\\\textbf{\bf \ttfamily Faculty of Computer Science and Engineering}\end{tabular}\end{tabular}}
 \fancyhead[R]{\begin{tabular}{l}\tiny \bf \\\tiny \bf\end{tabular}}
 \fancyfoot{}
-\fancyfoot[L]{\scriptsize \ttfamily IoT Multidisciplinary Project -- Academic year 2025-2026}
+\fancyfoot[L]{\scriptsize \ttfamily Specialized Project -- Academic year 2026-2027}
 \fancyfoot[R]{\scriptsize \ttfamily Page {\thepage}/\pageref{LastPage}}
 \renewcommand{\headrulewidth}{0.3pt}
 \renewcommand{\footrulewidth}{0.3pt}
@@ -107,7 +109,7 @@ FACULTY OF COMPUTER SCIENCE AND ENGINEERING
 \vspace{1cm}
 \begin{center}
 \begin{tabular}{c}
-\multicolumn{1}{l}{\textbf{{\Large IoT MULTIDISCIPLINARY PROJECT}}}\\
+\multicolumn{1}{l}{\textbf{{\Large SPECIALIZED PROJECT}}}\\
 ~~\\
 ~~\\
 \hline
@@ -132,14 +134,15 @@ FACULTY OF COMPUTER SCIENCE AND ENGINEERING
     \end{tabular}
 \end{table}
 \begin{center}
-{\footnotesize HO CHI MINH CITY, SEPTEMBER 2026}
+{\footnotesize HO CHI MINH CITY, DECEMBER 2026}
 \end{center}
 \end{titlepage}
 \pagebreak
 \tableofcontents
 \pagebreak
-\section*{Member List \& Workload}
+\phantomsection
 \addcontentsline{toc}{section}{Member List \& Workload}
+\section*{Member List \& Workload}
 \begin{table}[h]
 \centering
 \renewcommand{\arraystretch}{1.5}
@@ -208,7 +211,7 @@ The project covers the following areas:
 
 ChordSense Pro directly solves the fragmented workflow that musicians face today. By combining automatic chord recognition, harmonic analysis, and practice tools in a single platform, the system:
 \begin{itemize}
-    \item Reduces the time a musician spends figuring out chords in a song from hours to under one minute (15--45 seconds of asynchronous processing for a typical song).
+    \item Reduces the time a musician spends figuring out chords in a song from hours to a few minutes (about 2--3 minutes of asynchronous processing for a typical song).
     \item Removes the need for separate apps (metronome, chord dictionary, media player) during a practice session.
     \item Provides real-time visual feedback during live instrument practice, helping learners identify and correct mistakes immediately.
     \item Supports Vietnamese pop and ballad music --- a genre that is underserved by existing international tools.
@@ -225,7 +228,7 @@ From a research perspective, the project makes the following contributions to th
 
 \subsection{Report Structure}
 
-This report is organized into seven chapters:
+This report is organized into ten chapters and one appendix:
 
 \begin{itemize}
     \item \textbf{Chapter 1 --- Introduction:} Motivation, objectives, scope, and significance of the project.
@@ -235,6 +238,10 @@ This report is organized into seven chapters:
     \item \textbf{Chapter 5 --- Analysis and Design (Front End \& Back End):} Business process modeling, use case analysis, technology selection, and detailed system design.
     \item \textbf{Chapter 6 --- Data Engineering Pipeline:} Architecture definition, layer-by-layer implementation, and data flow of the ETL pipeline.
     \item \textbf{Chapter 7 --- AI Model:} Definition of MERT and LoRA, model selection rationale, training configuration, and evaluation.
+    \item \textbf{Chapter 8 --- Implementation and Testing:} How the web application and the backend are built, and the test cases executed on the current build.
+    \item \textbf{Chapter 9 --- System Evaluation:} Page quality measured with Lighthouse, timing of the interactive functions, and the running time of a complete song analysis.
+    \item \textbf{Chapter 10 --- Conclusion:} What has been achieved, the limitations, the future work, and the plan for the Capstone Project.
+    \item \textbf{Appendix A --- Test Steps:} Detailed steps of every test case of Chapter~8.
 \end{itemize}
 
 \newpage
@@ -406,7 +413,7 @@ The gateway authenticates users, enforces tier and class entitlements, accepts i
     \item \textbf{B5 --- Throughput.} Go and Node.js provide higher raw throughput than CPython, whose Global Interpreter Lock limits CPU-bound parallelism within one process. Published framework comparisons are workload-dependent and often vendor-authored: for example, the Fiber project's own benchmark table reports Express ahead of Fiber on the multiple-queries test~\cite{fiber_benchmarks}, while the FastAPI documentation itself notes that such comparisons depend on how frameworks are grouped and tested~\cite{fastapi_benchmarks}. The throughput score is therefore based on architecture, not on a cited number.
 \end{itemize}
 
-\textbf{Conclusion and sensitivity.} FastAPI with asyncpg is selected (4.30). Raw throughput is not the binding constraint, because every analysis request is followed by 15--45 seconds of GPU work and the gateway is horizontally scalable and stateless. The decision rests mainly on B3 and on team size: \emph{if the team were polyglot, Go would rank first} (4.47 without B3) and would be the right choice for a gateway exceeding the load of this project. Accepted trade-offs: CPython throughput is lower, so the gateway is scaled by adding instances; the type codec behaviour of asyncpg must be handled explicitly; and Django's ready-made administration site is not used because role-, tier-, and class-based entitlement logic and two separate administrative consoles must be built regardless. \textbf{Validation action:} the load test of NFR-07 (100 concurrent users) will be run against the gateway before release; failing it would trigger scaling out first and a language change only as a last resort.
+\textbf{Conclusion and sensitivity.} FastAPI with asyncpg is selected (4.30). Raw throughput is not the binding constraint, because every analysis request is followed by minutes of model inference and the gateway is horizontally scalable and stateless. The decision rests mainly on B3 and on team size: \emph{if the team were polyglot, Go would rank first} (4.47 without B3) and would be the right choice for a gateway exceeding the load of this project. Accepted trade-offs: CPython throughput is lower, so the gateway is scaled by adding instances; the type codec behaviour of asyncpg must be handled explicitly; and Django's ready-made administration site is not used because role-, tier-, and class-based entitlement logic and two separate administrative consoles must be built regardless. \textbf{Validation action:} the load test of NFR-07 (100 concurrent users) will be run against the gateway before release; failing it would trigger scaling out first and a language change only as a last resort.
 
 \subsection{System Architecture}\label{sec:system_architecture}
 
@@ -441,7 +448,7 @@ Three overall styles were compared: a \textbf{three-tier modular monolith} organ
     \addlinespace
     A3: Operational complexity for a two-engineer team & 25 & 5 & 1 & 4 \\
     \addlinespace
-    A4: Fit for long-lived and long-running work (WebSocket, 15--45\,s GPU jobs) & 20 & 4 & 4 & 2 \\
+    A4: Fit for long-lived and long-running work (WebSocket, analysis jobs of 2--3 minutes) & 20 & 4 & 4 & 2 \\
     \addlinespace
     A5: Evolvability and independent scaling & 10 & 3 & 5 & 4 \\
     \midrule
@@ -790,7 +797,7 @@ Because many students are minors, the enrollment flow records consent of a guard
     \item \textbf{Practice Takes and Teacher Feedback:} The interaction runs both ways. A student records a take of the assigned region at the target tempo, sees the chord accuracy of each bar against the master chart, and submits it. The Teacher works through a review queue, plays each take back on the Smart Grid with the bars that differ from the master chart highlighted, writes comments on bars, and marks the take ``Passed'' or ``Needs another take''; the student sees the feedback on the repertoire item and can submit again. A take is uploaded only when the student submits it, and only the Teacher of the class and the student can see it.
 \end{itemize}
 
-\textbf{Pricing rationale and unit economics.} The public prices of education plans of comparable tools could not be verified from the sources consulted, so the prices are derived \emph{bottom-up from unit cost} rather than copied from competitors, and they are treated as hypotheses to be validated in a pilot. Table~\ref{tab:edu_economics} estimates the compute cost, which is the only cost that grows with usage. It reuses the GPU price range of Table~\ref{tab:op_costs}, the median job time of 30\,s and the p95 job time of 45\,s of NFR-05, and an assumed average GPU utilization of 40\% (idle and cold-start time is paid for but not productive). The pooled monthly quota of an Education class (400 analyses for Classroom, 1\,000 for Studio) is a design parameter chosen so that the worst case remains profitable; analyses of songs already in the cache (same content hash) consume neither compute nor quota.
+\textbf{Pricing rationale and unit economics.} The public prices of education plans of comparable tools could not be verified from the sources consulted, so the prices are derived \emph{bottom-up from unit cost} rather than copied from competitors, and they are treated as hypotheses to be validated in a pilot. Table~\ref{tab:edu_economics} estimates the compute cost, which is the only cost that grows with usage. It reuses the GPU price range of Table~\ref{tab:op_costs}, an assumed GPU time of 30--45\,s per song on an NVIDIA T4 (an estimate that still has to be measured; the 2--3 minutes of NFR-05 hold for the current CPU server), and an assumed average GPU utilization of 40\% (idle and cold-start time is paid for but not productive). The pooled monthly quota of an Education class (400 analyses for Classroom, 1\,000 for Studio) is a design parameter chosen so that the worst case remains profitable; analyses of songs already in the cache (same content hash) consume neither compute nor quota.
 
 \begin{longtable}{@{}
     >{\raggedright\arraybackslash}p{0.34\linewidth}
@@ -841,13 +848,13 @@ These experts help the system go beyond what AI alone can do, especially for com
 
 \paragraph{Legal and Copyright Policy}
 
-ChordSense Pro follows a \textbf{user-responsibility} copyright policy. This is the same approach used by platforms like Songsterr, ChordAI, and Chordify. The key rules are:
+ChordSense Pro follows a \textbf{user-responsibility} copyright policy. This is the same approach used by platforms like Songsterr, ChordAI, and Chordify. The rules below apply to everyone who uses the platform:
 
 \begin{itemize}
-    \item Users must make sure they have the right to submit audio content to the system, whether it is uploaded, recorded, or fetched from an external link. This includes following copyright law and the rules of the original platform (such as YouTube or SoundCloud). Because external extractors may stop working or may be restricted by a platform, link ingestion is a best-effort convenience and file upload or recording is always available.
-    \item ChordSense Pro does not save or share the original audio. The audio is only used during analysis and is deleted after the process is done.
-    \item The chord data that the system creates (timestamps, chord names, Roman numerals) is a musical analysis result. It is not a copy of the original song. This data belongs to the user.
-    \item The platform's Terms of Service do not allow users to upload content that breaks copyright rules. Users who do this may have their account suspended.
+    \item \textbf{Right to use a song.} Users must have the right to submit a song, whether they upload a file, make a recording, or paste a link. They must follow copyright law and the rules of the website the song comes from, such as YouTube or SoundCloud.
+    \item \textbf{What happens to the song.} A song is used only to find its chords and to play it back to the person who submitted it. It is never shared with other users, published, or sold.
+    \item \textbf{Who owns the result.} The chord chart (chord names, their times, and Roman numerals) is a musical analysis. It is not a copy of the song, and it belongs to the user who made it.
+    \item \textbf{Misuse.} Submitting songs that break copyright rules is not allowed. An account that does this may be suspended.
 \end{itemize}
 
 \subsection{System Description}
@@ -923,7 +930,7 @@ The overall flow from the user's perspective is:
 \begin{enumerate}
     \item The user provides audio from one of \textbf{three sources} (Figure~\ref{fig:multisource}): (a) a file uploaded from the device (MP3, WAV, FLAC, M4A, or OGG); (b) a live microphone recording made in the browser, in which the user plays an instrument or sings and the recording is submitted for analysis; or (c) an external media stream, namely a YouTube or SoundCloud link or a direct public audio URL, resolved on the server with yt-dlp.
     \item The gateway validates the input and the quota, then enqueues an asynchronous job and returns a job ID at once. The Normalizer checks the media and converts every source to the canonical waveform used by the pipeline.
-    \item The AI pipeline runs asynchronously on the server (job queue with WebSocket completion notification): Demucs (stem separation) $\to$ madmom (beat tracking) $\to$ MERT + LoRA (chord inference) $\to$ key detection. A typical 3--4 minute song completes in 15--45 seconds.
+    \item The AI pipeline runs asynchronously on the server (job queue with WebSocket completion notification): Demucs (stem separation) $\to$ madmom (beat tracking) $\to$ MERT + LoRA (chord inference) $\to$ key detection. A typical 3--4 minute song completes in 2--3 minutes.
     \item The front end renders a Smart Grid: a beat-aligned chord display synchronized with the audio player ($<$100\,ms accuracy, computed entirely on the client).
     \item The Client-Side Harmonic Engine annotates each chord with its Roman numeral function (I, ii, V7\ldots) and a recommended scale.
     \item The user can practice with A/B Loop, metronome, and speed shift, look up any chord in the Chord Dictionary, override incorrect chords with the Edit Marker, and save the song to a personal playlist.
@@ -1034,7 +1041,7 @@ The core research challenge is building a model that reliably recognizes extende
     \item \textbf{Class imbalance in training data:} In the final dataset (216,216 chord events), the ``no extension'' class has 144,053 examples, while the rarest extension classes ($\sharp$11, $\flat$13, alt) have only 114--393 examples each. Smoothed class weights and Focal Loss are used to balance training.
     \item \textbf{Multi-instrument polyphony:} Demucs (\texttt{htdemucs\_ft}) is used to keep only the harmonic and bass tracks (\texttt{other + bass}) before inference, removing drum and vocal interference. For solo piano or guitar recordings, an automatic detector bypasses Demucs to save time.
     \item \textbf{Real-time inference latency:} The full MERT-v1-330M model is far too large for interactive use: a single server-side inference pass cannot meet an interactive budget once network round-trip and audio windowing are included. The microphone-based Real-Time Practice Mode therefore targets a $<$200\,ms feedback latency only \emph{conditionally}, using a distilled, int8-quantized ONNX model executed on the client (ONNX Runtime Web with WebAssembly or WebGPU). By contrast, the Web MIDI path avoids audio inference altogether and is deterministic.
-    \item \textbf{Two latency domains:} The system separates \emph{client-side interactive synchronization} (Smart Grid rendering, Web Audio playback, Web MIDI; budget of 50--100\,ms) from the \emph{server-side asynchronous ingestion pipeline} (Demucs, madmom, MERT; 15--45 seconds for a 3--4 minute song, delivered through a job queue and WebSocket notification). Mixing these two domains in a single latency target would be technically unrealistic.
+    \item \textbf{Two latency domains:} The system separates \emph{client-side interactive synchronization} (Smart Grid rendering, Web Audio playback, Web MIDI; budget of 50--100\,ms) from the \emph{server-side asynchronous ingestion pipeline} (Demucs, madmom, MERT; 2--3 minutes for a 3--4 minute song, delivered through a job queue and WebSocket notification). Mixing these two domains in a single latency target would be technically unrealistic.
     \item \textbf{Vietnamese music under-representation:} Existing international datasets do not capture the chord patterns common in V-Pop. A dedicated Vietnamese piano dataset is being collected (48 clips so far) and is planned for fine-tuning in Phase 3 of training.
 \end{itemize}
 
@@ -1173,7 +1180,7 @@ The non-functional requirements are organized around two clearly separated \text
 
 \begin{itemize}
     \item \textbf{Client-side interactive synchronization} (Smart Grid rendering, Web Audio playback, Web MIDI input, Harmonic Engine recalculation). These operations run in the browser with no network in the critical path and are held to a real-time budget of \textbf{50--100\,ms}.
-    \item \textbf{Server-side AI ingestion pipeline} (upload, recording, or external stream $\to$ Demucs $\to$ madmom $\to$ MERT + LoRA). This workload is GPU-bound and is therefore executed \textbf{asynchronously} through a job queue with WebSocket notification. A realistic end-to-end time is \textbf{15--45 seconds} for a 3--4 minute song; a server inference result in 100\,ms is not achievable and is not claimed.
+    \item \textbf{Server-side AI ingestion pipeline} (upload, recording, or external stream $\to$ Demucs $\to$ madmom $\to$ MERT + LoRA). This workload is compute-bound and is therefore executed \textbf{asynchronously} through a job queue with WebSocket notification. A realistic end-to-end time is \textbf{2--3 minutes} for a 3--4 minute song on the current server, which runs the chord model on a CPU (measured in Section~\ref{sec:eval_analysis_time}); a server inference result in 100\,ms is not achievable and is not claimed.
 \end{itemize}
 
 Table~\ref{tab:nonfunctional_requirements} states, for every requirement, the measurable metric and the test condition under which it is verified. \emph{Feasibility} is an engineering judgement against the selected stack (High, Medium, or conditional on stated assumptions), and \emph{Priority} follows the delivery roadmap: \textbf{High} is Phase~1 (the core MVP, without which the system cannot run), \textbf{Medium} is Phase~2 (production readiness and scale), and \textbf{Low} is Phase~3 (secondary features and advanced optimization, scheduled for later). Table~\ref{tab:nfr_priority} summarizes the distribution.
@@ -1212,9 +1219,9 @@ Table~\ref{tab:nonfunctional_requirements} states, for every requirement, the me
     NFR-04 & A/B Loop and metronome timing accuracy. & Loop wrap-around discontinuity $\leq$ 100\,ms; metronome click offset from the beat grid $\leq$ 10\,ms, using Web Audio look-ahead scheduling. Test: offline render with \texttt{OfflineAudioContext} and onset comparison. & \cmark~High & \cmark & Medium \\
     \addlinespace
     \midrule
-    \multicolumn{6}{@{}l}{\textbf{B. Server-side AI ingestion pipeline (asynchronous domain, 15--45\,s)}} \\
+    \multicolumn{6}{@{}l}{\textbf{B. Server-side AI ingestion pipeline (asynchronous domain, 2--3 minutes)}} \\
     \addlinespace
-    NFR-05 & End-to-end ingestion of a typical song shall complete asynchronously. & 15--45 s from job acceptance to ``done'' status for a 3--4 minute song (median $\leq$ 30\,s, p95 $\leq$ 45\,s). Test: 50 songs on one warm NVIDIA T4 worker with $\leq$ 5 pending jobs; serverless cold-start time and the download time of external streams are reported separately. & \cmark~Medium & \cmark & High \\
+    NFR-05 & End-to-end ingestion of a typical song shall complete asynchronously. & 2--3 minutes from job acceptance to ``done'' status for a 3--4 minute song ($\leq$ 180\,s), on one warm worker that runs the chord model on a CPU, without source separation and with no other job waiting. Test: YouTube links and uploaded files, timed through the same API as the web client; the download time of links and the time with source separation are reported separately (Section~\ref{sec:eval_analysis_time}). & \cmark~Medium & \cmark & High \\
     \addlinespace
     NFR-06 & Job submission shall never block on inference; completion shall be pushed to the client. & \texttt{POST /analyze} returns HTTP~202 with a job ID in $\leq$ 300\,ms at p95; the WebSocket completion message arrives $\leq$ 1\,s after the job state change; polling fallback every 2\,s if the socket drops. Test: integration test with a stubbed worker. & \cmark~High & \cmark & High \\
     \addlinespace
@@ -1301,7 +1308,7 @@ Table~\ref{tab:nonfunctional_requirements} states, for every requirement, the me
 
 \subsection{Chapter Summary}
 
-Chapter~4 described the business problems that ChordSense Pro addresses, defined the four user groups, identified the core research challenges in automatic chord recognition, and specified all functional and non-functional requirements. Audio ingestion was generalized to three sources (file upload, microphone recording, external stream); the Free, Pro, and Education plans were distinguished by quota and entitlements, with the Education price derived from a unit-cost model; Web MIDI input was added as a zero-latency Human-in-the-Loop path; the Music Platform Manager and IT Administrator roles were separated by duty; and the non-functional requirements were separated into a client-side real-time domain (50--100\,ms) and a server-side asynchronous ingestion domain (15--45 seconds), each with measurable metrics and test conditions. Section~\ref{sec:fe_eval} onward in Chapter~2 contains the weighted technology evaluations that justify the stack. The next chapter translates these requirements into concrete system analysis and design decisions for the Front End and Back End components.
+Chapter~4 described the business problems that ChordSense Pro addresses, defined the four user groups, identified the core research challenges in automatic chord recognition, and specified all functional and non-functional requirements. Audio ingestion was generalized to three sources (file upload, microphone recording, external stream); the Free, Pro, and Education plans were distinguished by quota and entitlements, with the Education price derived from a unit-cost model; Web MIDI input was added as a zero-latency Human-in-the-Loop path; the Music Platform Manager and IT Administrator roles were separated by duty; and the non-functional requirements were separated into a client-side real-time domain (50--100\,ms) and a server-side asynchronous ingestion domain (2--3 minutes), each with measurable metrics and test conditions. Section~\ref{sec:fe_eval} onward in Chapter~2 contains the weighted technology evaluations that justify the stack. The next chapter translates these requirements into concrete system analysis and design decisions for the Front End and Back End components.
 
 \newpage
 %===========================================
@@ -1324,7 +1331,7 @@ The primary business process in ChordSense Pro is the \textbf{Learning Flow}: a 
 
 \subsubsection{Interaction Modeling --- Use Case Diagram}
 
-The system has twenty-eight use cases (UC-00 to UC-27), grouped as follows: account access (UC-00 Register, UC-01 Log In, UC-02 Log Out), learning and practice (UC-03 to UC-08, plus the Metronome and Rhythm Engine UC-23, the user feedback loop UC-24, the rhythm and section correction UC-25 and chart export UC-27), the Education package (UC-09 to UC-16), the Music Platform Manager and the Expert (UC-17 to UC-19 and the chord dictionary UC-26), and the IT Administrator (UC-20 to UC-22). Every use case other than UC-00 to UC-02 includes UC-01 Log In: it can only be performed by a signed-in user. The use cases describe the complete product; each one states how much of it the current build implements (Table~\ref{tab:uc_status}). Each use case describes how a user interacts with the system. The actors and interaction types are listed below.
+The system has twenty-eight use cases (UC-00 to UC-27), grouped as follows: account access (UC-00 Register, UC-01 Log In, UC-02 Log Out), learning and practice (UC-03 to UC-08, plus the Metronome and Rhythm Engine UC-23, the user feedback loop UC-24, the rhythm and section correction UC-25 and chart export UC-27), the Education package (UC-09 to UC-16), the Music Platform Manager and the Expert (UC-17 to UC-19 and the chord dictionary UC-26), and the IT Administrator (UC-20 to UC-22). Every use case other than UC-00 and UC-01 can only be performed by a signed-in user; this is stated as a precondition of the use case. The use cases describe the complete product; each one states how much of it the current build implements (Table~\ref{tab:uc_status}). Each use case describes how a user interacts with the system. The actors and interaction types are listed below.
 
 \textbf{Actors:}
 \begin{itemize}
@@ -1384,11 +1391,13 @@ The system has twenty-eight use cases (UC-00 to UC-27), grouped as follows: acco
     UC-27 & Export a Chord Chart & Planned & --- \\
 \end{longtable}
 
-The use cases are drawn in four diagrams, one per group of actors, following common use case diagram conventions: actors are roles of people who use the system, drawn outside the system boundary, with the primary actors at the top left and a specialised actor below the actor it specialises; use cases are named with a strong verb and stacked in the order they happen; an extending use case is placed below the use case it extends and an included use case to the right of the use case that includes it; associations carry no arrowheads. The chord recognition model is a component of ChordSense Pro itself, and the streaming platforms and MIDI instruments are only channels through which the musician's songs and notes arrive; none of them has goals of its own in the system, so none is drawn as an actor (they appear in the deployment diagram, Figure~\ref{fig:architecture}).
+The use cases are drawn in four diagrams, one per group of actors, following common use case diagram conventions: actors are roles of people who use the system, drawn outside the system boundary, with the primary actors at the top left and a specialised actor below the actor it specialises; use cases are named with a strong verb and stacked in the order they happen; an extending use case is placed next to the use case it extends, in the same column or to its right, and the «extend» arrow runs from the extending use case to the extended one; associations carry no arrowheads. The chord recognition model is a component of ChordSense Pro itself, and the streaming platforms and MIDI instruments are only channels through which the musician's songs and notes arrive; none of them has goals of its own in the system, so none is drawn as an actor (they appear in the deployment diagram, Figure~\ref{fig:architecture}).
 
-Figure~\ref{fig:usecase-auth-diagram} covers account access: a Guest registers (UC-00), and a Registered User logs in (UC-01) and logs out (UC-02). Every other use case \emph{includes} UC-01 Log In, because none of them can be performed without a signed-in user; in Figures~\ref{fig:usecase-diagram} to~\ref{fig:usecase-admin-diagram} UC-01 is therefore repeated at the right of the system boundary, only as the use case that the base use cases include. Figure~\ref{fig:usecase-diagram} covers learning and practice: a Free User is a specialised Registered User and a Paid User a specialised Free User (UML generalization), so a Paid User takes part in every use case of the Free User; chord editing, the metronome and rhythm correction extend UC-05 Practice a Song; reporting a chord error or sending feedback (UC-24) is a use case of its own, which the user starts from the feedback widget or from the chord edit dialog; exporting a chart, MIDI input and microphone practice belong to the Paid User. Figure~\ref{fig:usecase-education-diagram} covers the Education package: Teacher and Student specialise the Paid User. The Teacher creates the class, assigns the repertoire, annotates the master chart, reviews the takes that Students submit and monitors the practice telemetry; the Student joins the class, practises the assigned repertoire, which includes UC-05 Practice a Song (repeated here only as the included use case), and may submit a practice take while practising (UC-14 extends UC-13). Figure~\ref{fig:usecase-admin-diagram} covers the Music Platform Manager, the Expert and the IT Administrator, who specialise the Registered User (the specialised actors of one general actor share a single hollow triangle under it). Extending use cases (UC-06, UC-14, UC-23, UC-25) have no association and no «include» of their own: they are reached from the base use case they extend. Where a base use case has its own included or extending use cases to the right (UC-05 in Figure~\ref{fig:usecase-diagram}, UC-13 in Figure~\ref{fig:usecase-education-diagram}), it heads its column so that no line crosses another.
+The extending use cases UC-06, UC-23, UC-25 and UC-14 have no association of their own: they are reached from the use case they extend. UC-02 and UC-05 also extend another use case, but an actor starts them directly as well, so they keep their association: the Registered User with UC-02 in Figure~\ref{fig:usecase-auth-diagram}, and the Free User with UC-05 in Figure~\ref{fig:usecase-diagram}.
 
-Each use case is specified in one table with the same rows. \emph{Actor} names only the actors drawn for that use case in the diagrams; people who are merely notified, or who act in another use case, are named in the description instead. \emph{Relationships} gives the «extend» and «include» relationships of the diagrams and, for a base use case, its extension points. Each alternative flow (AF) and exception flow (EF) names, in brackets, the step of the basic flow at which it starts; unless it says otherwise, an alternative flow returns to the basic flow and an exception flow ends the use case.
+Each use case is specified in one table with the same rows. \emph{Actor} names only the actors drawn for that use case in the diagrams; people who are merely notified, or who act in another use case, are named in the description instead. \emph{Relationships} gives the «extend» relationships of the diagrams and, for a base use case, its extension points. Each alternative flow (AF) and exception flow (EF) names, in brackets, the step of the basic flow at which it starts; unless it says otherwise, an alternative flow returns to the basic flow and an exception flow ends the use case.
+
+\textbf{Account access.} Figure~\ref{fig:usecase-auth-diagram} shows how a person enters and leaves the system: a Guest registers (UC-00), and a Registered User logs in (UC-01) and logs out (UC-02). UC-02 extends UC-01: logging out is optional and is only possible in a session that logging in has opened. This is the only diagram that shows logging in.
 
 \begin{figure}[H]
     \centering
@@ -1397,6 +1406,8 @@ Each use case is specified in one table with the same rows. \emph{Actor} names o
     \label{fig:usecase-auth-diagram}
 \end{figure}
 
+\textbf{Learning and practice.} \emph{The user must have logged in (UC-01, Figure~\ref{fig:usecase-auth-diagram}) before performing any use case in Figure~\ref{fig:usecase-diagram}.} A Free User is a specialised Registered User and a Paid User a specialised Free User (UML generalization), so a Paid User takes part in every use case of the Free User. Chord editing, the metronome and rhythm correction extend UC-05 Practice a Song. Reporting a chord error or sending feedback (UC-24) is a use case of its own, which the user starts from the feedback widget or from the chord edit dialog. Exporting a chart, MIDI input and microphone practice belong to the Paid User.
+
 \begin{figure}[H]
     \centering
     \includegraphics[width=\textwidth]{usecase_learning.pdf}
@@ -1404,16 +1415,20 @@ Each use case is specified in one table with the same rows. \emph{Actor} names o
     \label{fig:usecase-diagram}
 \end{figure}
 
+\textbf{Education package.} \emph{The Teacher or Student must have logged in (UC-01, Figure~\ref{fig:usecase-auth-diagram}) before performing any use case in Figure~\ref{fig:usecase-education-diagram}.} Teacher and Student specialise the Paid User. The Teacher creates the class, assigns the repertoire, annotates the master chart, reviews the takes that Students submit and monitors the practice telemetry. The Student joins the class and practises the assigned repertoire. Two use cases extend UC-13 Practice the Assigned Repertoire: UC-05 Practice a Song, when the Student opens an assigned song and plays it in the Practice Workspace, and UC-14, when the Student submits a practice take. UC-05 is specified with Figure~\ref{fig:usecase-diagram} and is repeated in this diagram only to show that relationship.
+
 \begin{figure}[H]
     \centering
-    \includegraphics[width=\textwidth]{usecase_education.pdf}
+    \includegraphics[width=0.77\textwidth]{usecase_education.pdf}
     \caption{Use Case Diagram (3 of 4) --- Education Package}
     \label{fig:usecase-education-diagram}
 \end{figure}
 
+\textbf{Business, content and IT administration.} \emph{The Music Platform Manager, Expert or IT Administrator must have logged in (UC-01, Figure~\ref{fig:usecase-auth-diagram}) before performing any use case in Figure~\ref{fig:usecase-admin-diagram}.} The three actors specialise the Registered User; the specialised actors of one general actor share a single hollow triangle under it.
+
 \begin{figure}[H]
     \centering
-    \includegraphics[width=0.92\textwidth]{usecase_admin.pdf}
+    \includegraphics[width=0.77\textwidth]{usecase_admin.pdf}
     \caption{Use Case Diagram (4 of 4) --- Business, Content and IT Administration}
     \label{fig:usecase-admin-diagram}
 \end{figure}
@@ -1486,7 +1501,7 @@ Name & Log In \\ \hline
 ID & UC-01 \\ \hline
 Status & \textbf{Partial} --- e-mail/password login and token refresh are implemented for every role; role-specific consoles, Google login and account lock-out are planned. \\ \hline
 Actor & Primary: Registered User (every signed-in role: Free User, Paid User, Teacher, Student, Expert, Music Platform Manager, IT Administrator) \\ \hline
-Relationships & Included by every use case except UC-00 and UC-02 \\ \hline
+Relationships & Extended by UC-02 (extension point \emph{End session}: the header shown after login) \\ \hline
 Description & A registered user signs in with e-mail and password and receives a short-lived access token and a rotating refresh token. In the current version every role lands in the Workspace; the Class Console, Business Dashboard and Operations Console are planned (UC-09 to UC-22). \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -1546,7 +1561,7 @@ Name & Log Out \\ \hline
 ID & UC-02 \\ \hline
 Status & \textbf{Implemented} --- signing out from the header revokes the refresh token on the server and clears the session and the cached data of the account in the browser, for every role. \\ \hline
 Actor & Primary: Registered User (every signed-in role) \\ \hline
-Relationships & None \\ \hline
+Relationships & Extends UC-01 at the extension point \emph{End session} \\ \hline
 Description & A signed-in user ends the session on the device. The refresh token is revoked so that it cannot be used again, and the browser forgets the tokens and the data it cached for the account, so the next person at the same device sees nothing of it. \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -1592,7 +1607,7 @@ Name & Analyze a Song \\ \hline
 ID & UC-03 \\ \hline
 Status & \textbf{Partial} --- file upload, external link (YouTube, SoundCloud, direct URL) and built-in demo tracks are implemented with the real chord model; microphone recording and the Education pooled quota are planned. \\ \hline
 Actor & Primary: Free User, Paid User (Pro); Teacher and Student seats have the same entitlements \\ \hline
-Relationships & Includes UC-01 Log In \\ \hline
+Relationships & None \\ \hline
 Description & The user adds a song from a file, a link or a demo track. The server answers at once with a job ID and analyses the song asynchronously: the audio is normalised, chords come from the AI Model Service, beats, bar lines and meter from the Beat This! model and the rhythm decoder, and the key is estimated from the chords. Progress is pushed over WebSocket. On the development CPU the analysis takes about 0.45 seconds per second of audio (128.5 seconds for a 267-second song), so the earlier 90-second target is not met without a GPU. (HOTL) \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -1669,7 +1684,7 @@ Name & Detect Chords from a MIDI Instrument \\ \hline
 ID & UC-04 \\ \hline
 Status & \textbf{Planned} --- Web MIDI input is specified for a later release; no code exists yet. \\ \hline
 Actor & Primary: Paid User (Pro) \\ \hline
-Relationships & Includes UC-01 Log In \\ \hline
+Relationships & None \\ \hline
 Description & A Paid user connects a Digital Piano or MIDI keyboard (USB or Bluetooth) and grants the browser access through the Web MIDI API. The Client-Side Harmonic Engine listens to \texttt{noteOn} and \texttt{noteOff} messages, keeps the set of sounding notes, and infers the chord from its pitch-class structure in real time. Everything runs locally in the browser: there is zero network latency and no AI audio inference. The Free plan does not include this feature; a Free User who opens the MIDI tab sees an upgrade prompt. (HITL) \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -1734,7 +1749,7 @@ Name & Practice a Song \\ \hline
 ID & UC-05 \\ \hline
 Status & \textbf{Partial} --- playback, the bar grid, the A--B loop, speed control and the Free/Pro gating are implemented; saved loop regions and opening the Chord Dictionary from a chord are planned. \\ \hline
 Actor & Primary: Free User (loop at normal speed), Paid User (Pro); Teacher and Student seats have the same entitlements \\ \hline
-Relationships & Includes UC-01 Log In; extended by UC-06 (extension point \emph{Edit chord}: the bar menu), UC-23 (\emph{Metronome}: the control bar) and UC-25 (\emph{Rhythm and sections}: the meter display and the bar menu); included by UC-13 \\ \hline
+Relationships & Extends UC-13 at the extension point \emph{Assigned song}; extended by UC-06 (extension point \emph{Edit chord}: the bar menu), UC-23 (\emph{Metronome}: the control bar) and UC-25 (\emph{Rhythm and sections}: the meter display and the bar menu) \\ \hline
 Description & In the Practice Workspace the user plays the song, follows the playhead on the lead-sheet grid (one cell per bar) and repeats a section (A--B loop). Paid users can slow the song down to $0.5\times$ or $0.75\times$ with the pitch kept, also inside the loop. All timing runs in the browser. \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -1856,7 +1871,7 @@ Name & Practice with the Microphone \\ \hline
 ID & UC-07 \\ \hline
 Status & \textbf{Planned} --- the microphone practice mode is specified for a later release; no code exists yet. \\ \hline
 Actor & Primary: Paid User (Pro) \\ \hline
-Relationships & Includes UC-01 Log In \\ \hline
+Relationships & None \\ \hline
 Description & A Paid user plays an instrument in front of the computer's microphone. The system listens, detects the chord being played, and shows whether it matches the target chord in the song. The user gets colour feedback after each beat. Because this path needs audio inference, its latency target ($<$200\,ms) is conditional on an on-device quantized model; users who own a MIDI instrument should prefer UC-04, which has no such dependency. (HITL) \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -1908,7 +1923,7 @@ Name & Manage the Library and Playlists \\ \hline
 ID & UC-08 \\ \hline
 Status & \textbf{Partial} --- the personal library (list and open) is implemented; playlists are planned. \\ \hline
 Actor & Primary: Free User, Paid User (Pro); Teacher and Student seats have the same entitlements \\ \hline
-Relationships & Includes UC-01 Log In \\ \hline
+Relationships & None \\ \hline
 Description & Every analysed song is saved to the user's library. The user browses it newest first and opens a chart. Creating, renaming, ordering and deleting playlists is planned. \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -1953,7 +1968,7 @@ Name & Create a Class and Enroll Students \\ \hline
 ID & UC-09 \\ \hline
 Status & \textbf{Planned} --- the Education package is specified for a later release; no code exists yet. The Teacher and Student roles exist in the role model and currently receive the Pro entitlements. \\ \hline
 Actor & Primary: Teacher \\ \hline
-Relationships & Includes UC-01 Log In \\ \hline
+Relationships & None \\ \hline
 Description & A Teacher with an active Education subscription creates a class and fills the Student Seats (15 to 50, within the plan limit) by e-mail invitation, Class Code, or CSV import; the Students accept in UC-12. The Teacher is the Master Admin of the class. \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -2013,7 +2028,7 @@ Name & Assign Repertoire to the Class \\ \hline
 ID & UC-10 \\ \hline
 Status & \textbf{Planned} --- the Education package is specified for a later release; no code exists yet. The Teacher and Student roles exist in the role model and currently receive the Pro entitlements. \\ \hline
 Actor & Primary: Teacher \\ \hline
-Relationships & Includes UC-01 Log In \\ \hline
+Relationships & None \\ \hline
 Description & The Teacher assigns the class repertoire: the analysed songs to practise, each with an assigned loop region, a target tempo, an optional due date and whether a practice take must be submitted, and publishes it. The list appears at once in every enrolled Student's workspace, where the Students practise it (UC-13) and submit their takes (UC-14). \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -2065,7 +2080,7 @@ Name & Annotate the Master Chart \\ \hline
 ID & UC-11 \\ \hline
 Status & \textbf{Planned} --- the Education package is specified for a later release; no code exists yet. The Teacher and Student roles exist in the role model and currently receive the Pro entitlements. \\ \hline
 Actor & Primary: Teacher \\ \hline
-Relationships & Includes UC-01 Log In \\ \hline
+Relationships & None \\ \hline
 Description & On top of the AI chart of an assigned song the Teacher writes a \emph{master layer}: corrected chords, reference voicings, scale analysis and text notes on bars. The Students see the master layer read-only next to their own personal layer while they practise (UC-13), and their takes are scored against it (UC-14). \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -2111,11 +2126,11 @@ Name & Join a Class \\ \hline
 ID & UC-12 \\ \hline
 Status & \textbf{Planned} --- the Education package is specified for a later release; no code exists yet. The Teacher and Student roles exist in the role model and currently receive the Pro entitlements. \\ \hline
 Actor & Primary: Student \\ \hline
-Relationships & Includes UC-01 Log In \\ \hline
+Relationships & None \\ \hline
 Description & A Student joins the Teacher's class with an invitation link (sent by e-mail or after a CSV import) or a Class Code. The Student's own account stays a Free account; while the Student holds a seat in the class, the account receives the Pro practice features and the class quota. \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
-    \item Student holds an invitation or a Class Code and has an account, or registers first (UC-00)
+    \item Student is logged in (a person without an account registers first, UC-00) and holds an invitation or a Class Code
     \item A seat is free in the class
 \end{itemize}
 \\ \hline
@@ -2161,11 +2176,11 @@ Name & Practice the Assigned Repertoire \\ \hline
 ID & UC-13 \\ \hline
 Status & \textbf{Planned} --- the Education package is specified for a later release; no code exists yet. The Teacher and Student roles exist in the role model and currently receive the Pro entitlements. \\ \hline
 Actor & Primary: Student \\ \hline
-Relationships & Includes UC-01 Log In; includes UC-05 (each assigned song is practised as in UC-05); extended by UC-14 (extension point \emph{Submit take}: the repertoire item) \\ \hline
+Relationships & Extended by UC-05 (extension point \emph{Assigned song}: a song opened from the class repertoire) and UC-14 (\emph{Submit take}: the repertoire item) \\ \hline
 Description & The Student opens an assigned song and practises it with the Pro practice features, starting on the assigned loop region at the target tempo. The Teacher's master layer is shown read-only next to the Student's personal layer, and the practice events are recorded for the Teacher's dashboard (UC-16). \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
-    \item Student is enrolled in the class (UC-12) and the repertoire is published (UC-10)
+    \item Student is logged in and enrolled in the class (UC-12), and the repertoire is published (UC-10)
     \item For MIDI input: a browser with Web MIDI support and a connected device
 \end{itemize}
 \\ \hline
@@ -2226,7 +2241,7 @@ Relationships & Extends UC-13 at the extension point \emph{Submit take} \\ \hlin
 Description & While practising an assigned song, the Student records a \emph{take} of the assigned region, playing along with the song on a MIDI instrument or into the microphone, and submits it to the Teacher. A take holds the recorded notes or audio, the chord accuracy of each bar measured against the master chart, the tempo and the date. The Teacher reviews it in UC-15. \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
-    \item Student is practising an assigned song (UC-13)
+    \item Student is logged in and is practising an assigned song (UC-13)
     \item A MIDI instrument is connected or microphone access is allowed
 \end{itemize}
 \\ \hline
@@ -2277,7 +2292,7 @@ Name & Review a Submission and Give Feedback \\ \hline
 ID & UC-15 \\ \hline
 Status & \textbf{Planned} --- the Education package is specified for a later release; no code exists yet. \\ \hline
 Actor & Primary: Teacher \\ \hline
-Relationships & Includes UC-01 Log In \\ \hline
+Relationships & None \\ \hline
 Description & The Teacher opens a take that a Student submitted, plays it back against the master chart, writes feedback on the bars where it matters, and marks the assignment ``Passed'' or ``Needs another take''. The Student sees the feedback on the repertoire item and on the Smart Grid; the result is counted on the class dashboard (UC-16). \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -2327,7 +2342,7 @@ Name & Monitor Practice Telemetry \\ \hline
 ID & UC-16 \\ \hline
 Status & \textbf{Planned} --- the Education package is specified for a later release; no code exists yet. The Teacher and Student roles exist in the role model and currently receive the Pro entitlements. \\ \hline
 Actor & Primary: Teacher \\ \hline
-Relationships & Includes UC-01 Log In \\ \hline
+Relationships & None \\ \hline
 Description & The Teacher opens the Tracking Dashboard to see practice time, A/B Loop repetitions, and chord accuracy (from Web MIDI or microphone practice) for each Student and for the class, and uses the findings to prepare the next lesson. \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -2378,7 +2393,7 @@ Name & Monitor Revenue and Product Usage \\ \hline
 ID & UC-17 \\ \hline
 Status & \textbf{Planned} --- the Business Dashboard is specified for a later release; no code exists yet. The Music PM role exists in the role model; quota values come from a static policy. \\ \hline
 Actor & Primary: Music Platform Manager (Business and Content Admin) \\ \hline
-Relationships & Includes UC-01 Log In \\ \hline
+Relationships & None \\ \hline
 Description & The Music PM reviews monthly recurring revenue (MRR) by plan (Pro, Education Classroom, Education Studio), subscriber counts of Free, Pro, and Education, churn rate, average revenue per user (ARPU), and customer lifetime value (LTV = ARPU $\times$ gross margin $\div$ churn rate), together with daily and monthly active users and the most used features. \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -2426,7 +2441,7 @@ Name & Configure the Subscription Policy \\ \hline
 ID & UC-18 \\ \hline
 Status & \textbf{Planned} --- the Business Dashboard is specified for a later release; no code exists yet. The Music PM role exists in the role model; quota values come from a static policy. \\ \hline
 Actor & Primary: Music Platform Manager \\ \hline
-Relationships & Includes UC-01 Log In \\ \hline
+Relationships & None \\ \hline
 Description & The Music PM creates a new version of the subscription policy: plan prices, the Free daily quota, Education pooled quotas and per-student caps, seat limits, and discount codes. The change is previewed, given an effective date, activated without a software release, and can be rolled back. \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -2482,7 +2497,7 @@ Name & Handle Feedback and Flag AI Quality \\ \hline
 ID & UC-19 \\ \hline
 Status & \textbf{Planned} --- the Business Dashboard is specified for a later release; no code exists yet. The Music PM role exists in the role model; quota values come from a static policy. \\ \hline
 Actor & Primary: Music Platform Manager \\ \hline
-Relationships & Includes UC-01 Log In \\ \hline
+Relationships & None \\ \hline
 Description & The Music PM triages user feedback (reports of wrongly recognized chords and music-theory questions), replies to users, reviews the statistics by chord class and the AI quality KPIs, and flags chord classes that need re-evaluation. A flag creates a retraining request for the IT Administrator (handled in UC-22) and, optionally, a review task for an Expert (handled in UC-26). \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -2535,7 +2550,7 @@ Name & Monitor Infrastructure and Compute Resources \\ \hline
 ID & UC-20 \\ \hline
 Status & \textbf{Planned} --- the Operations Console is specified for a later release; no code exists yet. The IT Administrator role exists in the role model. \\ \hline
 Actor & Primary: IT Administrator (System Operations and Infrastructure Admin) \\ \hline
-Relationships & Includes UC-01 Log In \\ \hline
+Relationships & None \\ \hline
 Description & The IT Administrator monitors and maintains the technical systems: the PostgreSQL connection pool, the MongoDB staging store, the Redis cache, the GPU worker pool, the Celery queue length, RAM and CPU, and container health, and takes corrective action such as scaling workers. \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -2591,7 +2606,7 @@ Name & Protect the Gateway and Review Audit Logs \\ \hline
 ID & UC-21 \\ \hline
 Status & \textbf{Planned} --- the Operations Console is specified for a later release; no code exists yet. The IT Administrator role exists in the role model. \\ \hline
 Actor & Primary: IT Administrator \\ \hline
-Relationships & Includes UC-01 Log In \\ \hline
+Relationships & None \\ \hline
 Description & The IT Administrator operates the API gateway protections: rate limiting (token bucket per tier, endpoint, and IP address), distribution of technical token quotas derived from the active subscription policy, defence against brute-force and scraping attacks, role assignment and suspension of abusive accounts, and review of the security and audit logs. Business values such as prices and plan quotas belong to the Music PM (UC-18). \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -2644,7 +2659,7 @@ Name & Deploy or Roll Back an AI Model \\ \hline
 ID & UC-22 \\ \hline
 Status & \textbf{Planned} --- the Operations Console is specified for a later release; no code exists yet. The IT Administrator role exists in the role model. \\ \hline
 Actor & Primary: IT Administrator \\ \hline
-Relationships & Includes UC-01 Log In \\ \hline
+Relationships & None \\ \hline
 Description & The IT Administrator selects a new AI model version (LoRA adapter) from the Model Registry, for example after a retraining request raised by the Music PM, starts the update safely, and can switch back to the old model right away if something goes wrong. \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -2752,7 +2767,7 @@ Name & Report a Chord Error and Send Feedback \\ \hline
 ID & UC-24 \\ \hline
 Status & \textbf{Planned} --- chord reports and feedback are specified for a later release; no code exists yet. \\ \hline
 Actor & Primary: Free User, Paid User (Pro); Teacher and Student seats have the same entitlements \\ \hline
-Relationships & Includes UC-01 Log In \\ \hline
+Relationships & None \\ \hline
 Description & A user reports a wrongly recognized chord by selecting the bar or timestamp, stating the expected chord and a genre note, or sends general feedback (bug report or feature request) with a description and an optional screenshot. The user can follow the status of every submission: Submitted, Under Review by Music PM, and Resolved or Scheduled for Model Retraining. The user starts it from the Feedback widget or, for a chord report, from the chord edit dialog (AF1). All submissions appear in the Music PM queue (UC-19). \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -2880,7 +2895,7 @@ Name & Curate the Chord Dictionary \\ \hline
 ID & UC-26 \\ \hline
 Status & \textbf{Planned} --- the review interface is specified for a later release. The Expert role exists in the role model; the chord dictionary ships with the Client-Side Harmonic Engine and changes only with a software release. \\ \hline
 Actor & Primary: Expert (Music Theory Advisor), Music Platform Manager \\ \hline
-Relationships & Includes UC-01 Log In \\ \hline
+Relationships & None \\ \hline
 Description & An Expert adds or corrects entries of the global chord dictionary --- symbol, equivalent names, pitch classes, guitar and piano fingering diagrams and a short theory note --- and answers review tasks created when the Music PM flags a chord class (UC-19). The Music PM approves the drafts and publishes them as a new dictionary version. Users never change the global dictionary; their own chords stay in their personal palette (UC-06). \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -2931,7 +2946,7 @@ Name & Export a Chord Chart \\ \hline
 ID & UC-27 \\ \hline
 Status & \textbf{Planned} --- export (FR-19) is specified for a later release; no code exists yet. \\ \hline
 Actor & Primary: Paid User (Pro); Teachers have the same entitlement \\ \hline
-Relationships & Includes UC-01 Log In \\ \hline
+Relationships & None \\ \hline
 Description & The user downloads the chord chart of a song, with their own chord and rhythm corrections applied, as ChordPro text or JSON, to print it or use it in another application. \\ \hline
 Preconditions &
 \begin{itemize}[leftmargin=1em, nosep, topsep=2pt, partopsep=0pt, parsep=0pt, after=\strut]
@@ -3236,7 +3251,7 @@ The REST API is versioned under \texttt{/api/v1}. Table~\ref{tab:api_endpoints} 
     \multicolumn{4}{@{}l}{\textit{Identity}} \\
     \texttt{POST /auth/register} & Create an account with the Free role; returns the user and a token pair (HTTP~201, 409 \texttt{email\_taken}) & UC-00 & Implemented \\
     \texttt{POST /auth/login} & Sign in; returns a JWT access token (15 min) and a refresh token (14 days) & UC-01 & Implemented \\
-    \texttt{POST /auth/refresh}, \texttt{POST /auth/logout} & Rotate the refresh token; revoke it on logout & UC-01 & Implemented \\
+    \texttt{POST /auth/refresh}, \texttt{POST /auth/logout} & Rotate the refresh token; revoke it on logout & UC-01, UC-02 & Implemented \\
     \texttt{GET /users/me}, \texttt{GET /users/me/quota} & The signed-in user; tier, remaining daily analyses and reset time & UC-01, UC-03 & Implemented \\
     \addlinespace
     \multicolumn{4}{@{}l}{\textit{Song analysis}} \\
@@ -3290,14 +3305,19 @@ The web application has five screens: \textbf{Login} and \textbf{Register}, the 
     \item \textbf{Planned screens:} the Feedback widget and ``My Feedback'' page (UC-24), the MIDI Practice tab (UC-04), the microphone practice tab (UC-07), the Teacher Console and Student Workspace (UC-09 to UC-16), and the Business Dashboard (Music PM) and Operations Console (IT Administrator) as two separate applications with separate navigation and permissions (UC-17 to UC-22).
 \end{itemize}
 
-\subsubsection{Third-Party Policies and Data Handling}
+\subsubsection{Policies of the System and Third Parties}
+
+These policies are written for everyone who is affected by the platform: musicians, teachers, students and their parents, content owners, and partner services. They say what each party can expect and what it must do.
 
 \begin{itemize}
-    \item \textbf{External stream download:} Audio from YouTube, SoundCloud, or a direct public URL is resolved with yt-dlp for personal, non-commercial music analysis, subject to the terms of the originating platform. The downloaded audio is processed server-side and never redistributed: audio from YouTube or SoundCloud is deleted after the analysis and played back through the platform's embedded player, while audio from a direct link or an uploaded file is kept under its content hash only so that its owner can play it in the Practice Workspace. The fetcher accepts only HTTP and HTTPS and rejects private, loopback, and link-local addresses.
-    \item \textbf{Student and class data:} Practice telemetry contains only counts, durations, and correctness flags, is visible only to the Teacher of the class and the Student concerned, and is retained for at most 12 months. Guardian consent is recorded for minors where regulation requires it.
-    \item \textbf{User audio data (planned, UC-07):} Microphone audio captured during Real-Time Practice Mode is processed in-memory for chord inference. A short 2-second audio clip is optionally stored in MongoDB with a 30-day TTL for model improvement, subject to user consent.
-    \item \textbf{MIDI data:} Web MIDI messages are processed only in the browser and are never streamed to the server. Only a chart that the Paid User explicitly saves is uploaded (as chord events, not raw MIDI). The MIDI permission is requested without system-exclusive access.
-    \item \textbf{Authentication:} JWT tokens with configurable expiry are used. Passwords are hashed with bcrypt before storage.
+    \item \textbf{Songs from users.} An uploaded song is kept only so that its owner can play it while practising. Nobody else can open it.
+    \item \textbf{Songs from YouTube and SoundCloud.} These songs remain on the original platform. ChordSense Pro listens to the song once to find the chords, deletes its copy, and then plays the song through the platform's own player. The terms of the original platform always apply. If the platform removes or blocks a song, it can no longer be played in ChordSense Pro.
+    \item \textbf{Personal information.} The platform asks only for an e-mail address, a password, and an optional display name. Passwords are never stored in readable form.
+    \item \textbf{Students and classes.} A teacher sees only the practice results of the students in their own class: how long they practised, how often they repeated a section, and how accurate they were. A student can always see the same information about themselves. Recordings are sent to the teacher only when the student chooses to submit them. Practice results are kept for at most 12 months. For young students, the consent of a parent or guardian is required where the law asks for it.
+    \item \textbf{Microphone and musical instruments.} The browser always asks for permission first. Sound from the microphone and notes from a connected instrument are used only to give feedback during practice. They are not kept unless the user agrees, and a recording kept to improve the system is deleted after 30 days.
+    \item \textbf{Results made by AI.} Chords are found by a computer model and can be wrong. The platform tells users this, lets them correct every chord, and always keeps the original result so that they can return to it.
+    \item \textbf{Payments.} Paid plans are handled by a payment provider. Card details are entered on the provider's page and are never seen or stored by ChordSense Pro.
+    \item \textbf{Software and data from others.} The platform uses music models and datasets made by other people. Their licences must be respected, and permission for commercial use must be confirmed before any paid launch.
 \end{itemize}
 
 \subsection{Chapter Summary}
@@ -4213,47 +4233,803 @@ Chapter~7 described the Automatic Chord Recognition engine of ChordSense Pro. By
 
 \newpage
 %===========================================
-% CONCLUSION
+% CHAPTER 8
 %===========================================
-\section*{Conclusion}
-\addcontentsline{toc}{section}{Conclusion}
+\section{Implementation and Testing}
 
-\subsection*{Summary of Achievements}
+This chapter describes how the design of Chapter~5 was built and how the result was tested. It covers the front end, the backend, and the connection to the chord model. The data pipeline and the model itself are described in Chapters~6 and~7.
 
-This project designed and implemented \textbf{ChordSense Pro} --- an AI-powered, end-to-end interactive music practice platform that turns raw audio recordings into clear chord timelines and harmonic analysis inside a unified practice workspace.
+\subsection{Implementation}
 
-The system covers all user roles end-to-end:
+\subsubsection{Development Environment}
+
+Table~\ref{tab:dev_environment} lists the main tools and the versions used in the current build. The front end is about 10,900 lines of TypeScript and the backend, including the data pipeline, about 13,800 lines of Python, without the tests.
+
+\begin{longtable}{@{}
+    >{\raggedright\arraybackslash}p{0.17\linewidth}
+    >{\raggedright\arraybackslash}p{0.36\linewidth}
+    >{\raggedright\arraybackslash}p{0.41\linewidth}@{}}
+    \caption{Tools and Versions of the Current Build}\label{tab:dev_environment} \\
+    \toprule
+    \textbf{Part} & \textbf{Tool and version} & \textbf{Purpose} \\
+    \midrule
+    \endfirsthead
+    \multicolumn{3}{l}{\footnotesize\itshape (Table~\ref{tab:dev_environment} continued)}\\
+    \toprule
+    \textbf{Part} & \textbf{Tool and version} & \textbf{Purpose} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endlastfoot
+    Front end & React 19.3, TypeScript 6.0, Vite 8.3 & User interface and production build \\
+    \addlinespace
+     & Tailwind CSS 4.3, React Router 8.5, TanStack Query 5, Zustand 5 & Styling, pages, data loaded from the server, and shared state \\
+    \addlinespace
+    Backend & Python 3.11, FastAPI 0.141, Pydantic 2.13 & API and validation of requests and responses \\
+    \addlinespace
+     & SQLAlchemy 2.0 with asyncpg 0.31, Alembic 1.19 & Database access and migrations \\
+    \addlinespace
+     & ffmpeg 8.0, yt-dlp, Beat This! 1.1 & Audio conversion, songs from links, beat detection \\
+    \addlinespace
+    Storage & PostgreSQL 18, Redis & Application data; optional job queue \\
+    \addlinespace
+    Chord model & ONNX Runtime 1.32, Demucs 4.1 & Chord recognition service (Chapter~7) \\
+    \addlinespace
+    Testing & Vitest 5, Playwright 1.64, pytest & Unit, end-to-end and backend tests \\
+    \addlinespace
+    Code quality & oxlint, TypeScript compiler, ruff & Automatic checks of the source code \\
+\end{longtable}
+
+\subsubsection{Front End}
+
+The front end is a single-page application. Its source code is grouped by function and not by file type, so that everything about one feature is in one folder (Figure~\ref{fig:fe_structure}).
+
+\begin{figure}[H]
+\begin{minipage}{\linewidth}
+\begin{verbatim}
+web/
+  src/
+    pages/       Login, Register, Workspace, Library
+    shell/       header, side menu, quota badge, messages
+    auth/        session and protected pages
+    api/         HTTP client and types generated from the API
+    analyze/     source selector, upload, link, job progress
+    practice/    Practice Workspace: control bar, grid, dialogs
+    transport/   playback of a file, YouTube or SoundCloud
+    grid/        bars and the chords shown in them
+    rhythm/      beats, meter and song sections
+    loop/        A-B loop
+    metronome/   beat source, scheduler, click sound, tap tempo
+    harmony/     chord symbols, Roman numerals, scales
+    edit/        corrections on the device and in the account
+    i18n/ theme/ Vietnamese and English, light and dark colours
+  e2e/           end-to-end tests
+\end{verbatim}
+\end{minipage}
+\caption{Structure of the Front End Project}
+\label{fig:fe_structure}
+\end{figure}
+
+The most important parts are:
 \begin{itemize}
-    \item \textbf{Musicians / Learners} import any song, receive a complete chord and key analysis asynchronously (15--45 seconds for a 3--4 minute song), and practice with A/B Loop, metronome, speed shift, Chord Dictionary, and a connected MIDI keyboard.
-    \item \textbf{Teachers and Students (Education package)} share a class repertoire and locked master charts, while teachers monitor practice time, loop repetitions, and chord accuracy on a dashboard.
-    \item \textbf{Music Platform Manager (Music PM)} monitors revenue and usage, configures subscription policies, handles user feedback, and flags AI quality issues from the Business Dashboard.
-    \item \textbf{IT Administrator} manages infrastructure and datastores, protects the API gateway, monitors compute resources and audit logs, and deploys ONNX model updates from the Operations Console.
+    \item \textbf{API client (\texttt{api/}).} The types of all requests and responses are generated from the API description of the backend. When the API changes, the TypeScript compiler reports every place that has to change with it. The client renews an expired session by itself and repeats the request.
+    \item \textbf{Job progress (\texttt{analyze/}).} The page follows a running analysis over a WebSocket. If the connection cannot be opened or breaks, the page asks the server every two seconds instead. The running job is remembered, so reloading the page does not lose it.
+    \item \textbf{Playback (\texttt{transport/}).} Uploaded files, YouTube and SoundCloud are played by three different players. One common interface hides the difference, so the grid, the loop and the metronome work in the same way with all of them.
+    \item \textbf{Harmony Engine (\texttt{harmony/}).} It reads a chord symbol and computes its spelling in the song key, its Roman numeral, a suitable scale, and equivalent names. It runs completely in the browser. The backend has the same symbol parser in Python, and both are tested with the same file of examples.
+    \item \textbf{Metronome (\texttt{metronome/}).} A timer runs every 25\,ms and gives the clicks of the next 120\,ms to the audio clock of the browser. The audio clock then plays them at the exact time, even when the page is busy.
+    \item \textbf{Corrections (\texttt{edit/}).} Corrections are kept as a layer on top of the result of the AI model. Free users keep this layer in the browser (IndexedDB); for Paid users it is sent to the server together with the version of the chart it was made on.
 \end{itemize}
 
-\subsection*{Key Technical Contributions}
+\subsubsection{User Interface}
+
+Figures~\ref{fig:ui_workspace} to~\ref{fig:ui_library} show the pages of the current build. The interface is available in Vietnamese and English; the figures show the English version.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{ui_workspace.png}
+    \caption{Workspace: Choosing a Song by Upload, Link or Demo}
+    \label{fig:ui_workspace}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{ui_practice.png}
+    \caption{Practice Workspace: Control Bar, Waveform and Chord Grid with Roman Numerals and Scales}
+    \label{fig:ui_practice}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{ui_edit.png}
+    \caption{Dialog for Correcting a Chord}
+    \label{fig:ui_edit}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\textwidth]{ui_library.png}
+    \caption{Library: Charts of the User}
+    \label{fig:ui_library}
+\end{figure}
+
+\subsubsection{Backend}
+
+The backend is the modular monolith of Table~\ref{tab:gateway_contexts}. Each module has the same layers: \texttt{domain} holds the rules and does not depend on any library, \texttt{application} holds the use cases, and \texttt{infrastructure} holds the code for the database, files and other services (Figure~\ref{fig:be_structure}). The data pipeline of Chapter~6 is in the same repository but is not loaded by the API.
+
+\begin{figure}[H]
+\begin{minipage}{\linewidth}
+\begin{verbatim}
+DE/
+  src/
+    api/                 routes, error format, start-up wiring
+    identity/            accounts, sessions, daily quota
+    ingestion/
+      domain/            job states, upload rules, ports
+      application/       submission, job executor, link checks
+      infrastructure/    ffmpeg, yt-dlp, model client, database
+    rhythm/              beats, meter, sections, waveform peaks
+    analysis_contract/   format of results and corrections
+    persistence/         table definitions
+  migrations/            database versions 0001-0006
+  tests/                 unit, contract and integration tests
+contracts/               API description and shared examples
+\end{verbatim}
+\end{minipage}
+\caption{Structure of the Backend Project}
+\label{fig:be_structure}
+\end{figure}
+
+An analysis runs in these steps:
+\begin{enumerate}
+    \item \textbf{Submission.} The server checks the type, size and length of the song and takes one analysis from the daily quota. A file that was analysed before is answered at once from the cache. Otherwise a job is created and its number is returned immediately.
+    \item \textbf{Preparation.} A link is downloaded. Every song is converted to the same audio format, so the same music always gives the same fingerprint.
+    \item \textbf{Beats.} Beat This! finds the beats. A decoder turns them into tempo, meter and bar lines.
+    \item \textbf{Chords.} The song is sent to the chord model service. The answer is aligned with the beats and the key is estimated.
+    \item \textbf{Result.} The chart is saved and the browser is told that it is ready. If any step fails, the job ends with a reason that the user can read, and the analysis is returned to the quota.
+\end{enumerate}
+
+Jobs run inside the API process by default. A setting moves them to separate Celery workers without a change in the code.
+
+\subsubsection{Connection to the Chord Model}
+
+The chord model runs as its own service with its own Python environment. The backend knows only one address, which receives a song and returns a list of chords with their times. The model can therefore be replaced, or moved to a computer with a GPU, without changing the web application. The current build uses Model v5.1. Source separation with Demucs can be switched on for each installation; Section~\ref{sec:eval_separation} shows what it costs in time.
+
+\subsubsection{Security}
+
+\begin{itemize}
+    \item \textbf{Passwords and sessions.} Passwords are hashed with bcrypt (cost 12). A session uses a JWT access token that lasts 15 minutes and a refresh token that is replaced every time it is used.
+    \item \textbf{Access rights.} The server checks the role and the owner on every request. A chart of another user is reported as not found, so its existence is not revealed.
+    \item \textbf{Quota.} The daily limit is checked and counted in one database statement, so several requests at the same moment cannot exceed it.
+    \item \textbf{Links from users.} Only HTTP and HTTPS links to public addresses are opened. The address is checked after name resolution and again after every redirect, so a link cannot be used to reach the internal network.
+    \item \textbf{Files from users.} The type of a file is decided by its content and not by its name. File names from users are never used as paths on the server.
+\end{itemize}
+
+\subsection{Testing}\label{sec:testing}
+
+\subsubsection{Test Strategy}
+
+The system is tested on five levels, shown with their results in Table~\ref{tab:test_levels}. All suites were run on 17 December 2026 on the computer described in Section~\ref{sec:eval_setup}.
+
+\begin{longtable}{@{}
+    >{\raggedright\arraybackslash}p{0.19\linewidth}
+    >{\raggedright\arraybackslash}p{0.39\linewidth}
+    >{\raggedright\arraybackslash}p{0.13\linewidth}
+    >{\centering\arraybackslash}p{0.07\linewidth}
+    >{\centering\arraybackslash}p{0.07\linewidth}@{}}
+    \caption{Test Levels and Results}\label{tab:test_levels} \\
+    \toprule
+    \textbf{Level} & \textbf{What is tested} & \textbf{Tool} & \textbf{Passed} & \textbf{Failed} \\
+    \midrule
+    \endfirsthead
+    \bottomrule
+    \endlastfoot
+    Front end unit & Functions and components in isolation, with a simulated server & Vitest & 1,830 & 0 \\
+    \addlinespace
+    Backend and data & Rules, API, database, and the data pipeline; includes tests on a real PostgreSQL database and one with the real chord model & pytest & 2,989 & 0 \\
+    \addlinespace
+    AI model & Decoding, chord names, training data, and the model structure & pytest & 60 & 0 \\
+    \addlinespace
+    End-to-end & The complete application in a browser, from registration to practice & Playwright & 42 & 0 \\
+    \addlinespace
+    Timing of edits & The same application as a production build with the processor slowed down four times & Playwright & 2 & 1 \\
+\end{longtable}
+
+The end-to-end tests use fixed analysis results in place of the chord model, so that they are fast and always give the same answer. Three backend tests were skipped: two download from the public internet and one needs special rights on Windows. One end-to-end test was skipped because it needs the real chord model; the backend test with the real model covers the same case.
+
+The only failure is a time limit, not a wrong result: moving a bar line in a song of 400 bars takes about 64\,ms instead of at most 50\,ms. It is discussed in Chapter~9.
+
+\subsubsection{Test Cases}
+
+Table~\ref{tab:test_cases} lists the test cases for the functions that exist in the current build. Each one is performed by one or more of the automated tests above, so it can be repeated at any time. The detailed steps are given in Appendix~\ref{app:test_steps}.
+
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}
+    >{\raggedright\arraybackslash}p{0.10\linewidth}
+    >{\raggedright\arraybackslash}p{0.06\linewidth}
+    >{\raggedright\arraybackslash}p{0.21\linewidth}
+    >{\raggedright\arraybackslash}p{0.21\linewidth}
+    >{\raggedright\arraybackslash}p{0.25\linewidth}
+    >{\centering\arraybackslash}p{0.08\linewidth}@{}}
+    \caption{Test Cases}\label{tab:test_cases} \\
+    \toprule
+    \textbf{Module} & \textbf{ID} & \textbf{Precondition} & \textbf{Input} & \textbf{Expected result} & \textbf{Result} \\
+    \midrule
+    \endfirsthead
+    \multicolumn{6}{l}{\footnotesize\itshape (Table~\ref{tab:test_cases} continued)}\\
+    \toprule
+    \textbf{Module} & \textbf{ID} & \textbf{Precondition} & \textbf{Input} & \textbf{Expected result} & \textbf{Result} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endlastfoot
+    Account & TC-01 & The e-mail address is not registered & New e-mail; password of 8 characters or more & The account is created and the Workspace opens; the badge shows ``Free, 5/5 left'' & Pass \\
+    \addlinespace
+     & TC-02 & The e-mail address is registered & The same e-mail in capital letters & Registration is refused; no second account is created & Pass \\
+    \addlinespace
+     & TC-03 & None & Password of 7 characters & Registration is refused with the reason & Pass \\
+    \addlinespace
+     & TC-04 & One account exists & Wrong password; unknown e-mail & Both are refused with the same message, so nobody can find out which e-mails exist & Pass \\
+    \addlinespace
+     & TC-05 & The user is logged in & --- & The Login page opens and the old session cannot be used again & Pass \\
+    \addlinespace
+     & TC-06 & The user was logged in & Expired token; modified token & Access is refused & Pass \\
+    \addlinespace
+    Song analysis & TC-07 & Free user with 5 analyses left & WAV file & The progress is shown, the chart opens, and 4 of 5 analyses are left & Pass \\
+    \addlinespace
+     & TC-08 & Free user with 5 analyses left & Text file renamed to \texttt{.mp3} & The file is refused with a clear reason; 5 of 5 analyses are left & Pass \\
+    \addlinespace
+     & TC-09 & User is logged in & File of exactly the limit; one byte more & The first is accepted, the second is refused & Pass \\
+    \addlinespace
+     & TC-10 & User is logged in & Song of 10 minutes; slightly longer song & The first is accepted, the second is refused & Pass \\
+    \addlinespace
+     & TC-11 & User is logged in & Public link to an MP3 file & The song is fetched and its chart opens & Pass \\
+    \addlinespace
+     & TC-12 & User is logged in & \texttt{http://\allowbreak 127.0.0.1/\allowbreak x.mp3} & The link is refused, the reason is explained, and file upload is offered & Pass \\
+    \addlinespace
+     & TC-13 & Free user with 5 analyses left & Demo ``12-bar blues'' & The chart opens; 5 of 5 analyses are left & Pass \\
+    \addlinespace
+     & TC-14 & An analysis is running & --- & The progress is still shown and the chart opens at the end & Pass \\
+    \addlinespace
+     & TC-15 & Free user with 5 analyses left & Song for which the model reports an error & The reason and a ``Retry'' button are shown; the analysis is given back (5 of 5 left) & Pass \\
+    \addlinespace
+     & TC-16 & Free user who has used 5 analyses today & Another song & The song is refused; the limit and the upgrade link are shown & Pass \\
+    \addlinespace
+     & TC-17 & Free user with 5 analyses left & 10 simultaneous uploads & Not more than 5 are accepted & Pass \\
+    \addlinespace
+     & TC-18 & The song was analysed before & The same file & The chart opens at once and no analysis is used & Pass \\
+    \addlinespace
+    Practice & TC-19 & A chart is open & Play & Bars light up one after the other & Pass \\
+    \addlinespace
+     & TC-20 & A chart is open & Click on a bar & Playback moves to the start of that bar & Pass \\
+    \addlinespace
+     & TC-21 & A chart is open & Loop on bars 9--12 & Playback returns to bar 9 within 100\,ms of the end of bar 12 & Pass \\
+    \addlinespace
+     & TC-22 & Paid user, a chart is open & Speed 0.75$\times$ & The song plays slower with the same pitch & Pass \\
+    \addlinespace
+     & TC-23 & Free user, a chart is open & Speed 0.75$\times$ & The upgrade prompt is shown and the speed stays at 1$\times$ & Pass \\
+    \addlinespace
+     & TC-24 & A chart with extended chords is open & Switch Basic / Precise & The chord names change and change back & Pass \\
+    \addlinespace
+     & TC-25 & Chart in G minor is open & Chord Cm7 & The bar shows ``iv7'' and ``C Dorian'' & Pass \\
+    \addlinespace
+     & TC-26 & Chart made from a YouTube link & The player does not load & The page explains this and offers file upload & Pass \\
+    \addlinespace
+    Chord editing & TC-27 & Free user, first chord is Cm7 & Dm7, then ``Reset to AI'' & Dm7 remains after a reload; nothing is sent to the server; the reset brings Cm7 back & Pass \\
+    \addlinespace
+     & TC-28 & Paid user, a chart is open & New chord for one event & The correction is saved to the account and the version of the chart goes up by one & Pass \\
+    \addlinespace
+     & TC-29 & The chart was changed on another device & Edit based on the old version & The edit is refused, so the newer correction is not lost & Pass \\
+    \addlinespace
+     & TC-30 & Chart belongs to user A & User B opens its address & The chart is reported as not found & Pass \\
+    \addlinespace
+    Rhythm & TC-31 & Chart of a waltz is open & --- & Every bar has three beats and three beat lights & Pass \\
+    \addlinespace
+     & TC-32 & Chart of a 6/8 song is open & --- & Every bar has six beats, with accents on 1 and 4 & Pass \\
+    \addlinespace
+     & TC-33 & Free user, chart in 3/4 is open & 6/8 & The grid changes to 6/8 and stays so after a reload & Pass \\
+    \addlinespace
+     & TC-34 & The metronome is on & 32 clicks & Every click is within 10\,ms of the beat; beat 1 is louder & Pass \\
+    \addlinespace
+    Library & TC-35 & Two users have charts & --- & The user sees only their own charts, newest first & Pass \\
+    \addlinespace
+    AI model & TC-36 & The model service is running & Demo song ii--V--I in C & The chart shows Dm7, G7, Cmaj7 & Pass \\
+    \addlinespace
+     & TC-37 & --- & C major 7 with E in the bass; no chord & The names are ``Cmaj7/E'' and ``N'' & Pass \\
+    \addlinespace
+     & TC-38 & --- & One wrong frame inside a long chord & The long chord is not interrupted & Pass \\
+    \addlinespace
+     & TC-39 & --- & Five seconds that change from C to G & Two chords are returned: C, then G & Pass \\
+    \addlinespace
+     & TC-40 & --- & Clip with a confidence below the limit & No chord (``N'') is returned instead of a guess & Pass \\
+    \addlinespace
+     & TC-41 & --- & A$\sharp$maj7 in a song in D minor; C$\sharp$m in a song in E major & The names become B$\flat$maj7 and stay C$\sharp$m & Pass \\
+    \addlinespace
+     & TC-42 & --- & Song shifted by $n$ semitones & Root and bass labels are shifted by the same amount & Pass \\
+\end{longtable}
+}
+
+All 42 test cases passed. Functions that are only specified have no test cases yet; they are listed in Section~\ref{sec:future_work}.
+
+\subsection{Chapter Summary}
+
+The front end, the backend and the connection to the chord model are implemented and work together: a song can be analysed, practised with, and corrected. All 42 test cases pass; one time limit for editing the rhythm of very long songs is not met yet. The next chapter measures how good and how fast the system is.
+
+\newpage
+%===========================================
+% CHAPTER 9
+%===========================================
+\section{System Evaluation}
+
+This chapter measures the web application: the quality of its pages, its timing while a musician practises, the response time of the server, and the time needed to analyse a song. The quality of the chord recognition model is evaluated in Chapter~7 and is not repeated here.
+
+\subsection{Evaluation Setup}\label{sec:eval_setup}
+
+All measurements were made on 17 December 2026 on one laptop, with the browser, the API, the database and the chord model on the same machine (Table~\ref{tab:eval_setup}). The results therefore do not contain the delay of a real network.
+
+\begin{longtable}{@{}
+    >{\raggedright\arraybackslash}p{0.24\linewidth}
+    >{\raggedright\arraybackslash}p{0.70\linewidth}@{}}
+    \caption{Conditions of the Measurements}\label{tab:eval_setup} \\
+    \toprule
+    \textbf{Item} & \textbf{Value} \\
+    \midrule
+    \endfirsthead
+    \bottomrule
+    \endlastfoot
+    Computer & ASUS TUF Gaming A15, AMD Ryzen~5 4600H (6 cores, 12 threads), 24\,GB RAM, Windows~11 \\
+    \addlinespace
+    Graphics card & Not used: the chord model and the source separation ran on the CPU \\
+    \addlinespace
+    Front end & Production build in Chrome~159; the highlight and the metronome were measured in the development version, in Chromium and Firefox \\
+    \addlinespace
+    Chord model & Model v5.1 (ONNX), one worker, already loaded \\
+    \addlinespace
+    Source separation & Demucs model \texttt{htdemucs}, only in Section~\ref{sec:eval_separation} \\
+\end{longtable}
+
+\subsection{Front End Evaluation}
+
+\subsubsection{Lighthouse}
+
+Lighthouse is the page audit tool of Google. It gives 0 to 100 points for performance, accessibility, best practices, and search engine optimisation (SEO). Each page was measured three times with the desktop settings of Lighthouse~13.9; Table~\ref{tab:lighthouse} shows the median. Workspace, Library and Practice were opened by a logged-in user.
+
+\begin{longtable}{@{}
+    >{\raggedright\arraybackslash}p{0.13\linewidth}
+    >{\centering\arraybackslash}p{0.10\linewidth}
+    >{\centering\arraybackslash}p{0.10\linewidth}
+    >{\centering\arraybackslash}p{0.10\linewidth}
+    >{\centering\arraybackslash}p{0.05\linewidth}
+    >{\centering\arraybackslash}p{0.08\linewidth}
+    >{\centering\arraybackslash}p{0.08\linewidth}
+    >{\centering\arraybackslash}p{0.08\linewidth}
+    >{\centering\arraybackslash}p{0.07\linewidth}@{}}
+    \caption{Lighthouse Results (Desktop, Median)}\label{tab:lighthouse} \\
+    \toprule
+    \textbf{Page} & \textbf{Perfor\-mance} & \textbf{Access\-ibility} & \textbf{Best practices} & \textbf{SEO} & \textbf{FCP (s)} & \textbf{LCP (s)} & \textbf{TBT (ms)} & \textbf{CLS} \\
+    \midrule
+    \endfirsthead
+    \bottomrule
+    \endlastfoot
+    Login & 100 & 85 & 100 & 82 & 0.26 & 0.26 & 0 & 0.001 \\
+    \addlinespace
+    Register & 100 & 85 & 100 & 82 & 0.26 & 0.26 & 0 & 0.000 \\
+    \addlinespace
+    Workspace & 100 & 97 & 100 & 82 & 0.27 & 0.30 & 0 & 0.000 \\
+    \addlinespace
+    Library & 100 & 100 & 100 & 82 & 0.27 & 0.36 & 0 & 0.000 \\
+    \addlinespace
+    Practice & 100 & 96 & 100 & 82 & 0.28 & 0.32 & 0 & 0.000 \\
+\end{longtable}
+
+FCP is the time until the first content appears, LCP the time until the largest element appears, TBT the time in which the page cannot react to the user, and CLS how much the layout moves while loading.
+
+\begin{itemize}
+    \item \textbf{Performance} is 100 on every page. The browser downloads one script of 161\,KB (compressed), and the layout practically does not move. The value must be read with care, because the server was on the same machine.
+    \item \textbf{Accessibility} is 85 to 100. On four pages the contrast between some texts and their background is too low. On the Login and Register pages one link can also be recognised only by its colour. Both can be corrected in the style sheet.
+    \item \textbf{Best practices} is 100 on every page.
+    \item \textbf{SEO} is 82 on every page, because the description of the page and the file \texttt{robots.txt} are missing. The effect is small, since the workspace is behind the login and is not meant to be found by a search engine.
+\end{itemize}
+
+\subsubsection{Timing During Practice}
+
+A practice tool must react exactly in time with the music. Table~\ref{tab:fe_timing} compares the measured values with the limits of the requirements. The measurements are part of the end-to-end tests.
+
+\begin{longtable}{@{}
+    >{\raggedright\arraybackslash}p{0.11\linewidth}
+    >{\raggedright\arraybackslash}p{0.37\linewidth}
+    >{\raggedright\arraybackslash}p{0.13\linewidth}
+    >{\raggedright\arraybackslash}p{0.21\linewidth}
+    >{\raggedright\arraybackslash}p{0.08\linewidth}@{}}
+    \caption{Timing of the Practice Workspace}\label{tab:fe_timing} \\
+    \toprule
+    \textbf{Req.} & \textbf{What was measured} & \textbf{Limit} & \textbf{Result} & \textbf{Met} \\
+    \midrule
+    \endfirsthead
+    \bottomrule
+    \endlastfoot
+    NFR-01 & Delay between the start of a bar in the music and its highlight on the grid (p95) & $\leq$ 100\,ms & Chromium 18\,ms; Firefox 39\,ms & Yes \\
+    \addlinespace
+    NFR-01 & Smoothness of the display while playing & $\geq$ 50 frames/s & Chromium 60; Firefox 144 & Yes \\
+    \addlinespace
+    NFR-03 & Correction of one chord in a song of 400 chords & $\leq$ 50\,ms & 17 to 37\,ms & Yes \\
+    \addlinespace
+    --- & Moving one bar line in a song of 400 bars & $\leq$ 50\,ms & 64 to 67\,ms & No \\
+    \addlinespace
+    --- & Changing the meter of a whole song of 400 bars & $\leq$ 50\,ms & 97 to 133\,ms & No \\
+    \addlinespace
+    NFR-04 & Deviation of 32 metronome clicks from the beat & $\leq$ 10\,ms & at most 0.14\,ms & Yes \\
+    \addlinespace
+    NFR-04 & Playback past the end of the loop before it returns & $\leq$ 100\,ms & 0\,ms seen & Yes \\
+\end{longtable}
+
+The highlight was measured three times for 60\,seconds in each browser, and once on a chart of 405 bars; the table shows the highest value. The number of frames follows the screen refresh that the browser reported. The edits were measured on the production build in Chromium with the processor slowed down four times, to represent a weaker computer.
+
+The two rhythm edits have no requirement of their own and are compared with the limit for chord edits. They are slower because the bars of the whole song are calculated again. The delay is noticeable only in very long songs: a song of 400 bars at 120\,BPM lasts more than 13\,minutes, longer than the 10\,minutes the system accepts.
+
+\subsection{Backend Evaluation}
+
+\subsubsection{Response Time of the API}
+
+The server ran as one process. The requests were measured first with one user, one request after the other, and then with 25 and 100 users at the same time for 60\,seconds. Each of these users sent about one request per second, 70\% reading and 30\% saving a corrected chord. Every user had the chart of a complete song (189 chords). Table~\ref{tab:api_latency} shows the results.
+
+\begin{longtable}{@{}
+    >{\raggedright\arraybackslash}p{0.44\linewidth}
+    >{\raggedleft\arraybackslash}p{0.13\linewidth}
+    >{\raggedleft\arraybackslash}p{0.15\linewidth}
+    >{\raggedleft\arraybackslash}p{0.15\linewidth}@{}}
+    \caption{Response Time of the API}\label{tab:api_latency} \\
+    \toprule
+    \textbf{Request} & \textbf{Number} & \textbf{Median (ms)} & \textbf{p95 (ms)} \\
+    \midrule
+    \endfirsthead
+    \bottomrule
+    \endlastfoot
+    One user: daily quota & 100 & 7 & 8 \\
+    \addlinespace
+    One user: list of charts & 100 & 11 & 14 \\
+    \addlinespace
+    One user: open a chart & 100 & 15 & 16 \\
+    \addlinespace
+    One user: save a corrected chord & 100 & 27 & 30 \\
+    \addlinespace
+    One user: log in & 30 & 227 & 232 \\
+    \addlinespace
+    25 users: all requests & 1,479 & 21 & 58 \\
+    \addlinespace
+    100 users: all requests & 3,592 & 510 & 1,761 \\
+\end{longtable}
+
+With one user and with 25 users the server is well below the limit of 200\,ms of NFR-07. With 100 users it is not: the single process answers about 60 requests per second, the requests wait for each other, and the p95 rises to 1.8\,seconds. No request failed. The test program ran on the same laptop and used part of the processor, so a separate server would do better. Running several API processes is task~27 of the plan (Section~\ref{sec:capstone_plan}). Logging in is slower on purpose, because hashing a password with bcrypt must take time.
+
+\subsubsection{Analysis Time}\label{sec:eval_analysis_time}
+
+Six songs were analysed one after the other through the same API as the web client: three YouTube links and three FLAC files. The time runs from the moment the job is sent until the chart is ready. Table~\ref{tab:analysis_time} splits it into the steps of the job.
+
+\begin{table}[H]
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\caption{Analysis Time Without Source Separation (Seconds)}\label{tab:analysis_time}
+\begin{tabular}{@{}
+    >{\raggedright\arraybackslash}p{0.25\linewidth}
+    >{\raggedright\arraybackslash}p{0.07\linewidth}
+    >{\raggedleft\arraybackslash}p{0.08\linewidth}
+    >{\raggedleft\arraybackslash}p{0.09\linewidth}
+    >{\raggedleft\arraybackslash}p{0.08\linewidth}
+    >{\raggedleft\arraybackslash}p{0.07\linewidth}
+    >{\raggedleft\arraybackslash}p{0.08\linewidth}
+    >{\raggedleft\arraybackslash}p{0.09\linewidth}@{}}
+    \toprule
+    \textbf{Song} & \textbf{Source} & \textbf{Length} & \textbf{Down\-load} & \textbf{Con\-version} & \textbf{Beats} & \textbf{Chords} & \textbf{Total} \\
+    \midrule
+    Phép Màu & Link & 4:15 & 4.6 & 0.8 & 16.0 & 160.3 & 181.7 \\
+    \addlinespace
+    Đau Để Trưởng Thành & Link & 5:31 & 4.5 & 1.3 & 17.0 & 210.3 & 233.1 \\
+    \addlinespace
+    dự báo thời tiết hôm nay mưa & Link & 4:52 & 3.9 & 0.8 & 12.1 & 164.3 & 181.0 \\
+    \addlinespace
+    1811 Câu Hỏi Vì Sao & File & 3:52 & --- & 0.3 & 10.0 & 129.5 & 140.2 \\
+    \addlinespace
+    Những Ngày Rong Chơi & File & 4:17 & --- & 0.3 & 11.6 & 143.6 & 156.0 \\
+    \addlinespace
+    Chốn Sa Mạc & File & 4:52 & --- & 0.3 & 13.6 & 166.8 & 181.2 \\
+    \bottomrule
+\end{tabular}
+\end{table}
+
+
+\begin{itemize}
+    \item \textbf{Total time.} An analysis takes between 60\% and 71\% of the length of the song. The song of 3:52, the only one within the 3--4 minutes of NFR-05, needed 140\,seconds, so the limit of 180\,seconds is met. The other five songs are longer than four minutes and needed 156 to 233\,seconds.
+    \item \textbf{Slowest step.} Chord recognition takes 88\% to 92\% of the total time. Making the other steps faster would hardly help.
+    \item \textbf{Link or file.} Downloading a song from YouTube adds only 4 to 5\,seconds. For files, the total contains the upload, about half a second for 24 to 33\,MB on the same machine.
+    \item \textbf{Reliability of links.} In all measurements of this chapter, YouTube refused 2 of 8 downloads (HTTP~403). The same links worked when they were sent again. The table shows the successful attempt. The application reports such an error at once and returns the analysis to the quota, but it does not try again by itself.
+\end{itemize}
+
+Each song was measured once, so small differences between the songs should not be interpreted.
+
+\subsubsection{Cost of Source Separation}\label{sec:eval_separation}
+
+Source separation removes the vocals and the drums before the chords are recognised. The same songs were analysed again with \texttt{htdemucs} switched on (Table~\ref{tab:separation_time}).
+
+\begin{longtable}{@{}
+    >{\raggedright\arraybackslash}p{0.34\linewidth}
+    >{\raggedleft\arraybackslash}p{0.13\linewidth}
+    >{\raggedleft\arraybackslash}p{0.13\linewidth}
+    >{\raggedleft\arraybackslash}p{0.13\linewidth}
+    >{\raggedleft\arraybackslash}p{0.13\linewidth}@{}}
+    \caption{Total Analysis Time Without and With Source Separation (Seconds)}\label{tab:separation_time} \\
+    \toprule
+    \textbf{Song} & \textbf{Without} & \textbf{With} & \textbf{Added} & \textbf{Factor} \\
+    \midrule
+    \endfirsthead
+    \bottomrule
+    \endlastfoot
+    Phép Màu & 182 & 359 & 177 & 2.0$\times$ \\
+    \addlinespace
+    Đau Để Trưởng Thành & 233 & 373 & 140 & 1.6$\times$ \\
+    \addlinespace
+    dự báo thời tiết hôm nay mưa & 181 & 411 & 230 & 2.3$\times$ \\
+    \addlinespace
+    1811 Câu Hỏi Vì Sao & 140 & 315 & 174 & 2.2$\times$ \\
+    \addlinespace
+    Những Ngày Rong Chơi & 156 & 277 & 121 & 1.8$\times$ \\
+    \addlinespace
+    Chốn Sa Mạc & 181 & 318 & 136 & 1.8$\times$ \\
+\end{longtable}
+
+With source separation an analysis takes 1.6 to 2.3 times as long, which is 108\% to 141\% of the length of the song. None of the six songs stays below three minutes. Source separation is therefore switched off by default. Moving both models to a GPU is task~4 of the plan in Section~\ref{sec:capstone_plan}. These measurements say nothing about whether the chords become more accurate.
+
+\subsection{Results Against the Requirements}
+
+Table~\ref{tab:nfr_results} summarises the non-functional requirements that can be checked in the current build. The other requirements belong to functions that are not built yet, or to the AI model (NFR-11, Chapter~7).
+
+\begin{longtable}{@{}
+    >{\raggedright\arraybackslash}p{0.10\linewidth}
+    >{\raggedright\arraybackslash}p{0.26\linewidth}
+    >{\raggedright\arraybackslash}p{0.42\linewidth}
+    >{\raggedright\arraybackslash}p{0.14\linewidth}@{}}
+    \caption{Non-Functional Requirements in the Current Build}\label{tab:nfr_results} \\
+    \toprule
+    \textbf{Req.} & \textbf{Subject} & \textbf{Result} & \textbf{Status} \\
+    \midrule
+    \endfirsthead
+    \bottomrule
+    \endlastfoot
+    NFR-01 & Highlight in time with the music & 18\,ms (Chromium) and 39\,ms (Firefox); measured for 60\,s instead of 4\,minutes & Met \\
+    \addlinespace
+    NFR-03 & Speed of a chord correction & 17 to 37\,ms with 400 chords & Met \\
+    \addlinespace
+    NFR-04 & Loop and metronome & Clicks within 0.14\,ms; no delay seen at the loop & Met \\
+    \addlinespace
+    NFR-05 & Analysis within 2--3 minutes & 140\,s for a song of 3:52 without source separation & Met \\
+    \addlinespace
+    NFR-06 & Sending a job does not wait for the analysis & Links accepted within 33\,ms; files of 24 to 33\,MB in 0.4 to 0.5\,s, including the upload & Partly met \\
+    \addlinespace
+    NFR-07 & Response under load & p95 of 58\,ms with 25 users, 1.8\,s with 100 users & Not met \\
+    \addlinespace
+    NFR-09 & Sessions and passwords & Expired, changed and revoked sessions are refused in all tests & Met \\
+    \addlinespace
+    NFR-10 & Access rights and daily quota & No forbidden access in the test of all roles; the sixth analysis is refused. The rights for classes are not built yet & Met for the built functions \\
+    \addlinespace
+    NFR-12 & Limits of size and length & Songs at the limit are accepted, larger or longer ones refused & Met \\
+\end{longtable}
+
+\subsection{Chapter Summary}
+
+The pages load quickly and get high Lighthouse scores, and the highlight, the loop and the metronome stay well within their limits. A song of three to four minutes is analysed in less than three minutes on an ordinary laptop. Four points remain open: the response time with 100 users, the time needed with source separation, the automatic repetition of a refused download, and the contrast of some texts.
+
+\newpage
+%===========================================
+% CHAPTER 10
+%===========================================
+\section{Conclusion}
+
+\subsection{Achievements}
+
+This project designed and built the first working version of \textbf{ChordSense Pro}, a web application that turns a song into a chord chart and lets a musician practise with it in one place. The following parts are finished and have been tested (Section~\ref{sec:testing}):
+
+\begin{itemize}
+    \item \textbf{Accounts.} A person can register, log in and log out. Free accounts have five analyses per day; the limit is enforced by the server and an analysis that fails is given back.
+    \item \textbf{Song analysis.} A song can be uploaded as a file, given as a YouTube, SoundCloud or direct link, or chosen from the demo songs. The analysis runs in the background, its progress is shown live, and a song that was analysed before opens at once.
+    \item \textbf{Practice Workspace.} The chart follows the music bar by bar. The user can repeat a section, slow the song down without changing its pitch, see Roman numerals and scales, and play with a metronome that follows the beat of the song.
+    \item \textbf{Corrections.} Chords, meter, bar lines and song sections can be corrected. The result of the AI model is never overwritten. Corrections of Free users stay in the browser; corrections of Paid users are saved to their account.
+    \item \textbf{Data and AI model.} A dataset of 6,222 songs and 216,216 chord events was built, and the chord recognition model was trained on it and runs as a separate service behind the web application.
+    \item \textbf{Analysis and design.} The complete product was specified: 28 use cases, 43 functional and 17 non-functional requirements, the system architecture, and the database of the implemented part.
+\end{itemize}
+
+\subsection{Key Technical Contributions}
 
 \begin{itemize}
     \item \textbf{Bass-First Full-Song LoRA Architecture (Model v5.1):} Combines \texttt{MERT-v1-330M} ($r=32$ LoRA) with a 5-octave CQT bass module, a sustain filter to ignore fast passing melody notes, a 4-layer RoPE Bi-Conformer, a pitch-equivariant \texttt{Roll(-r)} joint head over 493 states, and a 145-state guide-tone skeleton CRF. It reaches 48.07\% full 4-part chord accuracy (51.49\% 3-part accuracy) and 78.19\% physical bass accuracy.
     \item \textbf{Chroma-Aligned Multi-Source Dataset (Dataset v3):} A DDD Onion ETL pipeline that processed 6,222 songs and 216,216 time-aligned chord events (including 29,606 slash-chord inversions, 13.69\%), using Demucs \texttt{htdemucs\_ft} (\texttt{other + bass}) and chroma cross-correlation alignment.
     \item \textbf{Two-Stage ONNX Serving with Smart Demucs Auto-Bypass:} Separates 5-second acoustic encoding from full-song CRF decoding, automatically bypasses Demucs for solo piano/guitar recordings in $<0.1$\,s, and runs 37.5$\times$ faster than CPU on a 4\,GB RTX 3050 GPU.
-    \item \textbf{Client-Side Harmonic Engine:} Zero-latency browser-side Roman numeral analysis, scale mapping, and Web MIDI chord detection with instant response to Edit Marker changes.
+    \item \textbf{Client-Side Harmonic Engine:} Roman numerals, scales and equivalent chord names are computed in the browser, so a corrected chord is updated without a request to the server.
 \end{itemize}
 
-\subsection*{Limitations}
+\subsection{Limitations}
 
 \begin{itemize}
-    \item \textbf{Ultra-Rare Altered Extensions:} While overall root (77.38\%) and quality (71.49\%) accuracy are strong, the rarest altered extensions ($\flat$13, $\sharp$11, \texttt{alt}) have fewer than 400 examples in the dataset, limiting macro-F1 on the 15 extension classes (21.40\%).
-    \item \textbf{CPU Inference Latency:} The 200\,ms microphone Real-Time Practice Mode target (NFR-08) is conditional on int8 quantization and client hardware; GPU inference via ONNX Runtime CUDA is recommended for full-song analysis.
-    \item \textbf{Browser Support for Web MIDI:} The Web MIDI API is not available in Safari/iOS WebKit browsers, where users fall back to microphone practice or the on-screen keyboard.
+    \item \textbf{Rare chords.} While overall root (77.38\%) and quality (71.49\%) accuracy are strong, the rarest altered extensions ($\flat$13, $\sharp$11, \texttt{alt}) have fewer than 400 examples in the dataset, which limits macro-F1 on the 15 extension classes (21.40\%).
+    \item \textbf{Analysis time.} Without a GPU, an analysis takes about 60--71\% of the length of the song, and 1.6 to 2.3 times as long when the vocals and drums are removed first.
+    \item \textbf{Many users at once.} One server process is fast enough for 25 active users, but not for 100 (Table~\ref{tab:api_latency}).
+    \item \textbf{Links.} YouTube sometimes refuses a download. The user then has to send the link again, because the system does not repeat the download by itself.
+    \item \textbf{Rhythm.} On the nine synthetic test songs of the beat tracker, seven are read correctly; a song in 3/4 and a song that changes its meter are not. The user can correct the rhythm by hand.
+    \item \textbf{One analysis at a time.} The model service handles one song at a time, so users who submit long songs together have to wait for each other.
+    \item \textbf{Functions not built yet.} Some use cases are only specified; they are listed in Section~\ref{sec:future_work}. The status of every use case is given in Table~\ref{tab:uc_status}.
 \end{itemize}
 
-\subsection*{Future Work}
+\subsection{Future Work}\label{sec:future_work}
 
+Table~\ref{tab:future_functions} lists the functions that are specified in this report but not built yet. They are the scope of the Capstone Project, together with the limitations above. The database design of Section~\ref{sec:database_design} covers the functions that exist today; it will be extended to the requirements of this table in the first week of the plan.
+
+\begin{longtable}{@{}
+    >{\raggedright\arraybackslash}p{0.21\linewidth}
+    >{\raggedright\arraybackslash}p{0.49\linewidth}
+    >{\raggedright\arraybackslash}p{0.24\linewidth}@{}}
+    \caption{Functions Planned for the Capstone Project}\label{tab:future_functions} \\
+    \toprule
+    \textbf{Group} & \textbf{What will be added} & \textbf{Use cases and requirements} \\
+    \midrule
+    \endfirsthead
+    \multicolumn{3}{l}{\footnotesize\itshape (Table~\ref{tab:future_functions} continued)}\\
+    \toprule
+    \textbf{Group} & \textbf{What will be added} & \textbf{Use cases and requirements} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endlastfoot
+    Accounts and payment & Login with Google, protection against repeated failed logins, buying and cancelling the Pro and Education plans & UC-00, UC-01; FR-34; a new requirement and use case for payment \\
+    \addlinespace
+    Tools for learners & Playlists, saved loops, chord dictionary with diagrams, export of a chart, copy of a chart, analysis of a recording, chord error reports and feedback & UC-03, UC-05, UC-06, UC-08, UC-24, UC-27; FR-01, FR-08, FR-15, FR-19, FR-38 to FR-43 \\
+    \addlinespace
+    Practice with an instrument & Chord detection from a MIDI keyboard; practice with the microphone & UC-04, UC-07; FR-11, FR-16, FR-17 \\
+    \addlinespace
+    Education package & Classes and seats, assigned repertoire, master chart, practice takes, review and feedback, class dashboard & UC-09 to UC-16; FR-21 to FR-28 \\
+    \addlinespace
+    Administration & Business dashboard, plan settings, feedback queue, chord dictionary editor, operations console, model versions & UC-17 to UC-22, UC-26; FR-12, FR-13, FR-29 to FR-36 \\
+\end{longtable}
+
+Further ideas, outside the Capstone Project, are a mobile application with offline chord recognition, sheet music export in MusicXML, and a schedule that brings back difficult sections for review.
+
+\subsection{Plan for the Capstone Project}\label{sec:capstone_plan}
+
+The Capstone Project lasts 15 weeks, from 11 January to 23 April 2027. Table~\ref{tab:capstone_plan} lists the tasks. Each member has one task of five working days in every week, so the work is spread evenly over the period and between the two members. Mai Chung Tien works on the front end and the backend; Dang Quoc Khanh works on the AI model and the data.
+
+{\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}
+    >{\raggedright\arraybackslash}p{0.04\linewidth}
+    >{\raggedright\arraybackslash}p{0.17\linewidth}
+    >{\raggedright\arraybackslash}p{0.30\linewidth}
+    >{\raggedright\arraybackslash}p{0.24\linewidth}
+    >{\raggedright\arraybackslash}p{0.06\linewidth}
+    >{\raggedright\arraybackslash}p{0.09\linewidth}@{}}
+    \caption{Weekly Plan of the Capstone Project (11 January -- 23 April 2027)}\label{tab:capstone_plan} \\
+    \toprule
+    \textbf{No.} & \textbf{Task} & \textbf{Content} & \textbf{Expected result} & \textbf{Owner} & \textbf{Time} \\
+    \midrule
+    \endfirsthead
+    \multicolumn{6}{l}{\footnotesize\itshape (Table~\ref{tab:capstone_plan} continued)}\\
+    \toprule
+    \textbf{No.} & \textbf{Task} & \textbf{Content} & \textbf{Expected result} & \textbf{Owner} & \textbf{Time} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endlastfoot
+    \multicolumn{6}{@{}l}{\textbf{Week 1}} \\*
+    \addlinespace
+    1 & Database design for the remaining requirements & Extend the ER diagram and the tables to the requirements that have no data model yet: classes, seats, repertoire, takes and reviews (FR-21 to FR-28), plans and payments (FR-29 to FR-31), audit log (FR-36), feedback (FR-41 to FR-43), and the retention and access rules of NFR-15 and NFR-17 & ER diagram approved by the supervisor; migrations that run on an empty and on an existing database & Tien & 11~Jan--15~Jan (5 days) \\
+    \addlinespace
+    2 & Model v6 in the analysis service & Put the new chord model behind the existing service interface; compare it with v5.1 on the same test songs & The web application runs on v6; a comparison table of accuracy and running time & Khanh & 11~Jan--15~Jan (5 days) \\
+    \addlinespace
+    \midrule
+    \multicolumn{6}{@{}l}{\textbf{Week 2}} \\*
+    \addlinespace
+    3 & Google login and account protection & Sign in with Google; lock an account after repeated failed logins; keep revoked sessions after a restart & UC-00 and UC-01 complete; security tests pass & Tien & 18~Jan--22~Jan (5 days) \\
+    \addlinespace
+    4 & Faster analysis & Run the chord model and \texttt{htdemucs} on a GPU; shorten the slowest steps & A 3--4 minute song with source separation finishes within 3 minutes (NFR-05) & Khanh & 18~Jan--22~Jan (5 days) \\
+    \addlinespace
+    \midrule
+    \multicolumn{6}{@{}l}{\textbf{Week 3}} \\*
+    \addlinespace
+    5 & Playlists and chart copies & Create, rename, order and delete playlists; save a corrected chart as a new chart; save loop regions & UC-05, UC-06 and UC-08 complete & Tien & 25~Jan--29~Jan (5 days) \\
+    \addlinespace
+    6 & Analysis of browser recordings & Accept the recording formats of the main browsers; test the chord model on sound recorded by a microphone & A recording is analysed like an uploaded file (UC-03); accuracy on recorded sound is reported & Khanh & 25~Jan--29~Jan (5 days) \\
+    \addlinespace
+    \midrule
+    \multicolumn{6}{@{}l}{\textbf{Week 4}} \\*
+    \addlinespace
+    7 & Chord dictionary and chart export & Dictionary page with piano and guitar diagrams and sound; export a chart as ChordPro and JSON & Chord dictionary page in use; UC-27 complete & Tien & 1~Feb--5~Feb (5 days) \\
+    \addlinespace
+    8 & Voicing data for the dictionary & Collect and check piano and guitar voicings for the 41 chord types in 12 keys; load them into the database & Every chord type has at least one checked voicing per instrument & Khanh & 1~Feb--5~Feb (5 days) \\
+    \addlinespace
+    \midrule
+    \multicolumn{6}{@{}l}{\textbf{Week 5}} \\*
+    \addlinespace
+    9 & Chord error reports and feedback & Report form in the edit dialog, general feedback form, and the ``My Feedback'' page with status & UC-24 complete & Tien & 8~Feb--12~Feb (5 days) \\
+    \addlinespace
+    10 & More data for rare chords & Record and synthesise examples of the rarest altered chords; align and label them & At least 400 examples of each rare extension in the dataset & Khanh & 8~Feb--12~Feb (5 days) \\
+    \addlinespace
+    \midrule
+    \multicolumn{6}{@{}l}{\textbf{Week 6}} \\*
+    \addlinespace
+    11 & MIDI keyboard input & Connect a MIDI device in the browser; detect the chord being played and show it on the grid & UC-04 complete; chord shown within 50\,ms (NFR-02) & Tien & 15~Feb--19~Feb (5 days) \\
+    \addlinespace
+    12 & Retraining on the larger dataset & Retrain the chord model with the new data; evaluate by chord type & New model version with higher accuracy on rare extensions than v6 & Khanh & 15~Feb--19~Feb (5 days) \\
+    \addlinespace
+    \midrule
+    \multicolumn{6}{@{}l}{\textbf{Week 7}} \\*
+    \addlinespace
+    13 & Plans and payment & Write the requirement and use case for buying a plan; pricing page, checkout in the sandbox of a payment provider, upgrade and cancellation & A test payment upgrades the account; a cancelled plan returns to Free & Tien & 22~Feb--26~Feb (5 days) \\
+    \addlinespace
+    14 & Small model for the browser & Reduce and quantise the chord model so that it runs on the user's device & A model that answers within 200\,ms on a reference laptop (NFR-08) & Khanh & 22~Feb--26~Feb (5 days) \\
+    \addlinespace
+    \midrule
+    \multicolumn{6}{@{}l}{\textbf{Week 8}} \\*
+    \addlinespace
+    15 & Classes and enrolment & Create a class; invite by e-mail, class code or CSV file; join a class; manage seats & UC-09 and UC-12 complete & Tien & 1~Mar--5~Mar (5 days) \\
+    \addlinespace
+    16 & Practice with the microphone & Connect the small model to the microphone; compare the played chord with the chart & UC-07 complete, with correct and incorrect chords marked on the grid & Khanh & 1~Mar--5~Mar (5 days) \\
+    \addlinespace
+    \midrule
+    \multicolumn{6}{@{}l}{\textbf{Week 9}} \\*
+    \addlinespace
+    17 & Repertoire and master chart & Assign songs, loop regions and tempo; teacher's master layer, read-only for students & UC-10 and UC-11 complete & Tien & 8~Mar--12~Mar (5 days) \\
+    \addlinespace
+    18 & Practice data collection & Record practice time, loop repetitions and chord accuracy; summarise them per student and class; delete them after 12 months & Practice data of a test class appears within 60\,s (NFR-14) & Khanh & 8~Mar--12~Mar (5 days) \\
+    \addlinespace
+    \midrule
+    \multicolumn{6}{@{}l}{\textbf{Week 10}} \\*
+    \addlinespace
+    19 & Student workspace and practice takes & Assigned songs with due dates; record, replay and submit a take & UC-13 and UC-14 complete & Tien & 15~Mar--19~Mar (5 days) \\
+    \addlinespace
+    20 & Automatic scoring of a take & Compare a take (MIDI or microphone) with the master chart and score each bar & Score per bar agrees with a manual check on a set of sample takes & Khanh & 15~Mar--19~Mar (5 days) \\
+    \addlinespace
+    \midrule
+    \multicolumn{6}{@{}l}{\textbf{Week 11}} \\*
+    \addlinespace
+    21 & Review of takes and class dashboard & Review queue, comments on bars, result; dashboard for the teacher & UC-15 and UC-16 complete; one full class scenario works & Tien & 22~Mar--26~Mar (5 days) \\
+    \addlinespace
+    22 & Better beats and song sections & Improve the recognition of 3/4 and of meter changes; run section detection in production & The two rhythm tests that fail today pass; sections appear for uploaded songs & Khanh & 22~Mar--26~Mar (5 days) \\
+    \addlinespace
+    \midrule
+    \multicolumn{6}{@{}l}{\textbf{Week 12}} \\*
+    \addlinespace
+    23 & Business dashboard & Revenue and usage, plan settings, feedback queue, editor of the chord dictionary & UC-17, UC-18, UC-19 and UC-26 complete & Tien & 29~Mar--2~Apr (5 days) \\
+    \addlinespace
+    24 & Quality monitoring of the AI model & Accuracy by chord type, correction rate of users, and retraining requests from error reports & Figures available to the business dashboard (FR-12, FR-32) & Khanh & 29~Mar--2~Apr (5 days) \\
+    \addlinespace
+    \midrule
+    \multicolumn{6}{@{}l}{\textbf{Week 13}} \\*
+    \addlinespace
+    25 & Operations console & System status, usage limits, account suspension, audit log & UC-20 and UC-21 complete & Tien & 5~Apr--9~Apr (5 days) \\
+    \addlinespace
+    26 & Model versions and workers & Registry of model versions; switch and roll back without stopping the system; state of the workers & UC-22 complete; rollback shown in a test & Khanh & 5~Apr--9~Apr (5 days) \\
+    \addlinespace
+    \midrule
+    \multicolumn{6}{@{}l}{\textbf{Week 14}} \\*
+    \addlinespace
+    27 & System test of the web application & Run several API processes and repeat the load test with 100 users; repeat refused downloads automatically; correct the contrast of texts; run all test cases again & All test cases pass; p95 below 200\,ms with 100 users (NFR-07); Lighthouse scores of at least 90 for performance and accessibility & Tien & 12~Apr--16~Apr (5 days) \\
+    \addlinespace
+    28 & Final evaluation of the AI part & Measure chord accuracy on labelled Vietnamese songs; test several analyses at the same time & Final accuracy table; measured waiting time when jobs queue up & Khanh & 12~Apr--16~Apr (5 days) \\
+    \addlinespace
+    \midrule
+    \multicolumn{6}{@{}l}{\textbf{Week 15}} \\*
+    \addlinespace
+    29 & Release, user guide and report & Deploy the web application and the database; write the user guide; complete the report and the slides & System online; report and presentation ready & Tien & 19~Apr--23~Apr (5 days) \\
+    \addlinespace
+    30 & Deployment of the AI service and report & Deploy the AI service and the workers; document the data pipeline and the model; complete the AI chapters & AI service online; documentation and AI chapters ready & Khanh & 19~Apr--23~Apr (5 days) \\
+    \addlinespace
+\end{longtable}
+}
+
+At the end of each week the two members review the code together and check that the new parts work with each other. Five points in the plan must be reached before the next stage starts:
 \begin{itemize}
-    \item \textbf{Synthetic Jazz \& Vietnamese Piano Expansion:} Render targeted synthetic audio for the rarest altered dominant extensions ($\flat$13, $\sharp$9, \texttt{alt}) and expand live Vietnamese piano recordings.
-    \item \textbf{Mobile Application:} Extend the workspace to a native mobile app with offline chord recognition.
-    \item \textbf{Sheet Music Export:} Integrate VexFlow-based chord sheet and lead sheet export in ChordPro and MusicXML formats.
-    \item \textbf{Adaptive Learning:} Use spaced repetition based on A/B Loop practice accuracy data to schedule chord review sessions automatically.
+    \item \textbf{End of week 3:} the new database design is in use and the new chord model runs in the web application.
+    \item \textbf{End of week 7:} all functions for individual learners work, including a test payment.
+    \item \textbf{End of week 11:} a teacher and a student can complete one full cycle: assign, practise, submit, and review.
+    \item \textbf{End of week 13:} both administration consoles work.
+    \item \textbf{End of week 15:} the system is online and the report is complete.
 \end{itemize}
 
 %===========================================
@@ -4263,12 +5039,122 @@ The system covers all user roles end-to-end:
 \nocite{*}
 \printbibliography[title={References}, heading=bibintoc]
 
-\section*{Project Repository}
+\phantomsection
 \addcontentsline{toc}{section}{Project Repository}
+\section*{Project Repository}
 The source code for this project is hosted on GitHub:
 
 \begin{center}
     \url{https://github.com/qkhenh/ChordSensePro}
 \end{center}
+
+\newpage
+\appendix
+\section{Test Steps}\label{app:test_steps}
+
+The table gives the steps of every test case of Table~\ref{tab:test_cases}.
+
+{\footnotesize
+\begin{longtable}{@{}
+    >{\raggedright\arraybackslash}p{0.08\linewidth}
+    >{\raggedright\arraybackslash}p{0.30\linewidth}
+    >{\raggedright\arraybackslash}p{0.56\linewidth}@{}}
+    \caption{Steps of the Test Cases}\label{tab:test_steps} \\
+    \toprule
+    \textbf{ID} & \textbf{Test case} & \textbf{Steps} \\
+    \midrule
+    \endfirsthead
+    \multicolumn{3}{l}{\footnotesize\itshape (Table~\ref{tab:test_steps} continued)}\\
+    \toprule
+    \textbf{ID} & \textbf{Test case} & \textbf{Steps} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endlastfoot
+    TC-01 & Register a new account & 1. Open the Register page \newline 2. Enter the e-mail and the password \newline 3. Press ``Register'' \newline 4. Read the badge in the header \\
+    \addlinespace
+    TC-02 & Register with an e-mail that is already used & 1. Register an account \newline 2. Register again with the same e-mail in another letter case \\
+    \addlinespace
+    TC-03 & Register with a weak password & 1. Open the Register page \newline 2. Enter a valid e-mail and a short password \newline 3. Press ``Register'' \\
+    \addlinespace
+    TC-04 & Log in with wrong details & 1. Log in with the right e-mail and a wrong password \newline 2. Log in with an unknown e-mail \newline 3. Compare the two messages \\
+    \addlinespace
+    TC-05 & Log out & 1. Press ``Sign out'' \newline 2. Try to renew the session with the old refresh token \\
+    \addlinespace
+    TC-06 & Use an expired or changed session & 1. Send a request with an expired access token \newline 2. Send a request with a token whose content was changed \\
+    \addlinespace
+    TC-07 & Analyse an uploaded song & 1. Choose a WAV file in the Upload tab \newline 2. Press ``Analyse'' \newline 3. Watch the steps until the chart opens \newline 4. Read the badge \\
+    \addlinespace
+    TC-08 & Upload a file that is not music & 1. Rename a text file to \texttt{not-music.mp3} \newline 2. Upload it and press ``Analyse'' \\
+    \addlinespace
+    TC-09 & Upload a file at the size limit & 1. Upload a file of exactly the maximum size \newline 2. Upload a file that is one byte larger \\
+    \addlinespace
+    TC-10 & Upload a song at the length limit & 1. Upload a song of exactly 10 minutes \newline 2. Upload a song that is slightly longer \\
+    \addlinespace
+    TC-11 & Analyse a public link & 1. Open the Link tab \newline 2. Paste the link and press ``Analyse'' \\
+    \addlinespace
+    TC-12 & Submit a link to an internal address & 1. Open the Link tab \newline 2. Paste the address and press ``Analyse'' \newline 3. Press ``Upload a file instead'' \\
+    \addlinespace
+    TC-13 & Open a demo song & 1. Press the demo song in the Workspace \newline 2. Read the badge \\
+    \addlinespace
+    TC-14 & Reload the page during an analysis & 1. Start an analysis \newline 2. Reload the page while the progress bar is shown \newline 3. Wait for the chart \\
+    \addlinespace
+    TC-15 & The chord model fails & 1. Start an analysis for which the model is made to fail \newline 2. Read the message and the badge \\
+    \addlinespace
+    TC-16 & Sixth analysis of the day & 1. Analyse five songs \newline 2. Submit a sixth song \\
+    \addlinespace
+    TC-17 & Ten uploads at the same moment & 1. Send ten uploads at the same time \newline 2. Count the accepted ones \\
+    \addlinespace
+    TC-18 & Upload the same song again & 1. Upload a song and wait for its chart \newline 2. Upload the same file again \\
+    \addlinespace
+    TC-19 & Follow the song on the chart & 1. Open a chart \newline 2. Press Play \newline 3. Watch the highlighted bar \\
+    \addlinespace
+    TC-20 & Jump to a bar & 1. Click on a bar of the grid \newline 2. Check the position and the highlighted bar \\
+    \addlinespace
+    TC-21 & Repeat a section & 1. Select bars 9 to 12 \newline 2. Play until the end of bar 12 \newline 3. Measure the jump back \\
+    \addlinespace
+    TC-22 & Slow the song down (Pro) & 1. Choose 0.75$\times$ in the control bar \newline 2. Press Play \\
+    \addlinespace
+    TC-23 & Slow the song down (Free) & 1. Choose 0.75$\times$ in the control bar \\
+    \addlinespace
+    TC-24 & Simple and detailed chord names & 1. Switch to Basic \newline 2. Switch to Precise \\
+    \addlinespace
+    TC-25 & Roman numeral and scale & 1. Turn on the harmony view \newline 2. Read the first bar \\
+    \addlinespace
+    TC-26 & Video that cannot be played & 1. Open a chart made from YouTube while the player is blocked \newline 2. Read the message \\
+    \addlinespace
+    TC-27 & Correct a chord (Free) & 1. Open the edit dialog on the first bar \newline 2. Type Dm7 and press ``Apply'' \newline 3. Reload the page \newline 4. Press ``Reset to AI'' \\
+    \addlinespace
+    TC-28 & Correct a chord (Pro) & 1. Change a chord \newline 2. Read the chart again from the server \\
+    \addlinespace
+    TC-29 & Edit the same chart on two devices & 1. Save a correction on device A \newline 2. Save another one on device B that still has the old version \\
+    \addlinespace
+    TC-30 & Open the chart of another user & 1. Log in as user B \newline 2. Open the address of user A's chart \\
+    \addlinespace
+    TC-31 & Song in 3/4 & 1. Open the demo waltz \newline 2. Count the beats of a bar \\
+    \addlinespace
+    TC-32 & Song in 6/8 & 1. Open the 6/8 demo song \newline 2. Look at the beats of a bar \\
+    \addlinespace
+    TC-33 & Correct the meter & 1. Press the meter in the control bar \newline 2. Choose 6/8 \newline 3. Reload the page \\
+    \addlinespace
+    TC-34 & Metronome in time with the song & 1. Turn on the metronome \newline 2. Record 32 clicks \newline 3. Compare them with the beats of the grid \\
+    \addlinespace
+    TC-35 & List of charts & 1. Open the Library \newline 2. Compare the list with the charts of the user \\
+    \addlinespace
+    TC-36 & Recognise a known progression & 1. Upload the demo file \newline 2. Read the chords of the chart \\
+    \addlinespace
+    TC-37 & Name of a slash chord & 1. Give the class numbers to the naming function \newline 2. Read the names \\
+    \addlinespace
+    TC-38 & Ignore a very short wrong chord & 1. Create a sequence with one different frame \newline 2. Run the smoothing step \\
+    \addlinespace
+    TC-39 & Change of chord inside a clip & 1. Give the decoder a clip that changes from C to G \newline 2. Read the segments \\
+    \addlinespace
+    TC-40 & The model is not sure & 1. Give the decoder predictions with low confidence \newline 2. Read the segments \\
+    \addlinespace
+    TC-41 & Sharps and flats follow the key & 1. Run the spelling step on a progression in D minor \newline 2. Run it on a progression in E major \\
+    \addlinespace
+    TC-42 & Shift the pitch of a training song & 1. Shift the labels of all 12 roots \newline 2. Compare them with the expected roots \\
+\end{longtable}
+}
 
 \end{document}
