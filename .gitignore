@@ -44,6 +44,7 @@ AI/songs/
 Thumbs.db
 .idea/
 *.swp
+.codegraph/
 
 # Env
 .env
@@ -51,14 +52,26 @@ Thumbs.db
 .env.production
 *.key
 
+# Local LaTeX report (kept local, never pushed to GitHub)
 latex_last_project/
-
 # build_diagram/
+
+# Agent / workspace scratch
+.superpowers/
+/AGENTS.md
+/CLAUDE.md
+.tmp/
+/HANDOVER_STATE.md
+.agents/
+graphify-out/
+
+# Local model evaluation & weights
+/Test/
+/model/
+AI/.venv/
 
 # Personal / local-only material
 markdown/learn/
 paper/
+video2audio/
 *.zip
-
-graphify-out/
-.agents/
