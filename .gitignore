@@ -11,6 +11,7 @@ __pycache__/
 venv/
 env/
 *.onnx
+*.onnx.data
 *.pt
 *.pth
 *.bin
@@ -21,6 +22,10 @@ checkpoints/
 outputs/
 .cache/
 .pytest_cache/
+
+# AI results (models too large for git — use Google Drive / DVC)
+AI/results/
+AI/songs/
 
 # LaTeX
 *.aux
@@ -39,6 +44,7 @@ outputs/
 Thumbs.db
 .idea/
 *.swp
+.codegraph/
 
 # Env
 .env
@@ -46,11 +52,26 @@ Thumbs.db
 .env.production
 *.key
 
+# Local LaTeX report (kept local, never pushed to GitHub)
 latex_last_project/
-
 # build_diagram/
+
+# Agent / workspace scratch
+.superpowers/
+/AGENTS.md
+/CLAUDE.md
+.tmp/
+/HANDOVER_STATE.md
+.agents/
+graphify-out/
+
+# Local model evaluation & weights
+/Test/
+/model/
+AI/.venv/
 
 # Personal / local-only material
 markdown/learn/
 paper/
+video2audio/
 *.zip

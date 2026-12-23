@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.pyo
+.pytest_cache/
+.venv/
+venv/
+.env
+songs/
+results/.demucs_cache/
+results/checkpoints/
+results/*.pt
+notebooks/
+markdown/
+tests/
+.git/
