@@ -1,0 +1,84 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Outfit:wght@400;600;700;800;900&display=swap');
+@import "tailwindcss";
+
+/* Design tokens shared with landing_page/ */
+@theme {
+  --font-sans: 'Inter', sans-serif;
+  --font-display: 'Outfit', 'Inter', sans-serif;
+  --color-brand-purple: #7c3aed;
+  --color-brand-purple-light: #a78bfa;
+  --color-brand-cyan: #06b6d4;
+  --color-brand-cyan-light: #67e8f9;
+  --color-surface: #04040f;
+  /* boxes drawn on the surface (display, waveform, fields) and menus or popovers above them */
+  --color-panel: #0b0b1a;
+  --color-panel-raised: #11112a;
+  /* text on a solid brand-coloured button: white in both themes */
+  --color-on-brand: #ffffff;
+  --color-body-text: #e2e8f0;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+/*
+ * Light theme (ThemeProvider sets data-theme on <html>). The components are written for the dark
+ * theme with white and slate as foreground colours, so the light theme redefines those tokens:
+ * "white" becomes the darkest ink (a white/5 card becomes a faint grey card on the light surface)
+ * and the slate scale is mirrored. Brand accents and alert texts get darker shades that keep the
+ * contrast on a light background.
+ */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --color-surface: #f4f5fa;
+  --color-panel: #ffffff;
+  --color-panel-raised: #ffffff;
+  --color-body-text: #1e293b;
+  --color-white: #0f172a;
+  --color-slate-100: #0f172a;
+  --color-slate-200: #1e293b;
+  --color-slate-300: #334155;
+  --color-slate-400: #475569;
+  --color-slate-500: #64748b;
+  --color-slate-600: #94a3b8;
+  --color-slate-700: #cbd5e1;
+  --color-slate-800: #e2e8f0;
+  --color-slate-900: #f1f5f9;
+  --color-brand-purple-light: #6d28d9;
+  --color-brand-cyan-light: #0e7490;
+  --color-red-100: #7f1d1d;
+  --color-red-300: #b91c1c;
+  --color-red-400: #dc2626;
+  --color-red-950: #fef2f2;
+  --color-amber-100: #78350f;
+  --color-amber-200: #92400e;
+  --color-amber-300: #b45309;
+  --color-amber-950: #fffbeb;
+  /* the waveform canvas (practice/waveColors.ts) */
+  --wave-bg: #ffffff;
+  --wave-fg: #64748b;
+  --wave-ruler: #475569;
+  --wave-bar-line: rgba(71, 85, 105, 0.45);
+  --wave-pulse-line: rgba(71, 85, 105, 0.14);
+  --wave-label-bg: rgba(124, 58, 237, 0.9);
+  --wave-label-text: #ffffff;
+  --wave-playhead: #0e7490;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-surface);
+  color: var(--color-body-text);
+  font-family: var(--font-sans);
+  overflow-x: hidden;
+}
+
+::selection {
+  background: rgba(124, 58, 237, 0.35);
+  color: var(--color-on-brand);
+}

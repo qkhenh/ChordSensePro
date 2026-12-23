@@ -1,0 +1,60 @@
+% UML 2.5 use case diagram (2 of 4) — learning and practice.
+% Compile: lualatex usecase_learning.tex (standalone PDF, included in the report).
+% UC-01 Log In is drawn only in diagram 1: every use case here assumes a signed-in user,
+% stated in the report text and in the preconditions of each use case.
+% Grid (cm): actors x=0; base use cases x=4.2, in the order they happen, rows 1.3 cm apart,
+% one group per actor; extending use cases x=9.9, on the same rows, around UC-05 which they
+% extend. All use cases are drawn alike; their implementation status is in the report's
+% status table.
+\documentclass[tikz, border=3mm]{standalone}
+\input{uml-usecase-style.tex}
+
+\begin{document}
+\begin{tikzpicture}
+
+% ---------------- base use cases: Free User ----------------
+\node[uc] (UC03) at (4.2,  0.00) {UC-03 Analyze\\a Song};
+\node[uc] (UC08) at (4.2, -1.30) {UC-08 Manage the\\Library and Playlists};
+\node[uc] (UC05) at (4.2, -2.60) {UC-05 Practice\\a Song};
+\node[uc] (UC24) at (4.2, -3.90) {UC-24 Report a Chord\\Error and Send Feedback};
+
+% ---------------- base use cases: Paid User ----------------
+\node[uc] (UC27) at (4.2, -5.50) {UC-27 Export\\a Chord Chart};
+\node[uc] (UC04) at (4.2, -6.80) {UC-04 Detect Chords\\from a MIDI Instrument};
+\node[uc] (UC07) at (4.2, -8.10) {UC-07 Practice\\with the Microphone};
+
+% ---------------- extending use cases: to the right of the use case they extend ----------
+\node[uc] (UC06) at (9.9, -1.30) {UC-06 Edit\\a Chord};
+\node[uc] (UC23) at (9.9, -2.60) {UC-23 Use\\the Metronome};
+\node[uc] (UC25) at (9.9, -3.90) {UC-25 Correct the Rhythm\\and Song Sections};
+
+% ---------------- system boundary ----------------
+\begin{scope}[on background layer]
+  \node[boundary, fit=(UC03)(UC07)(UC24)(UC25), inner xsep=4mm, inner ysep=5mm,
+        label={[anchor=north, font=\sffamily\bfseries\footnotesize]north:ChordSense Pro}] (SYS) {};
+\end{scope}
+
+% ---------------- actors (general actor at the top, specialised actor below its parent) ----
+\actor{Reg}{(0, 0.40)}{Registered User}
+\actor{Free}{(0,-1.95)}{Free User}
+\actor{Paid}{(0,-6.80)}{Paid User (Pro)}
+
+\draw[gen] ($(Free.north)+(0,0.05)$) -- ($(Reg-label.south)+(0,-0.05)$);
+\draw[gen] ($(Paid.north)+(0,0.05)$) -- ($(Free-label.south)+(0,-0.05)$);
+
+% ---------------- associations (no arrowheads) ----------------
+\draw[assoc] (Free.east)  -- (UC03.west);
+\draw[assoc] (Free.east)  -- (UC08.west);
+\draw[assoc] (Free.east)  -- (UC05.west);
+\draw[assoc] (Free.east)  -- (UC24.west);
+\draw[assoc] (Paid.east)  -- (UC27.west);
+\draw[assoc] (Paid.east)  -- (UC04.west);
+\draw[assoc] (Paid.east)  -- (UC07.west);
+
+% ---------------- «extend»: from the extending use case to the base use case ----------------
+\draw[dep] (UC06.west) -- node[deplabel, pos=0.45] {\guillemotleft extend\guillemotright} (UC05.16);
+\draw[dep] (UC23.west) -- node[deplabel, pos=0.45] {\guillemotleft extend\guillemotright} (UC05.east);
+\draw[dep] (UC25.west) -- node[deplabel, pos=0.40] {\guillemotleft extend\guillemotright} (UC05.-16);
+
+\end{tikzpicture}
+\end{document}

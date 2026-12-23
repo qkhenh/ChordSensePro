@@ -1,0 +1,1651 @@
+{
+  "components": {
+    "schemas": {
+      "AnalysisMetadata": {
+        "additionalProperties": false,
+        "properties": {
+          "beat_grid": {
+            "$ref": "#/components/schemas/BeatGrid"
+          },
+          "duration_ms": {
+            "exclusiveMinimum": 0,
+            "title": "Duration Ms",
+            "type": "integer"
+          },
+          "key": {
+            "$ref": "#/components/schemas/KeyEstimate"
+          },
+          "model_version": {
+            "minLength": 1,
+            "title": "Model Version",
+            "type": "string"
+          },
+          "pipeline_version": {
+            "minLength": 1,
+            "title": "Pipeline Version",
+            "type": "string"
+          },
+          "rhythm": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RhythmAnalysis"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "sections": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/SongSection"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "structure": {
+            "default": "unavailable",
+            "enum": [
+              "pending",
+              "done",
+              "unavailable"
+            ],
+            "title": "Structure",
+            "type": "string"
+          }
+        },
+        "required": [
+          "duration_ms",
+          "key",
+          "beat_grid",
+          "model_version",
+          "pipeline_version"
+        ],
+        "title": "AnalysisMetadata",
+        "type": "object"
+      },
+      "AnalysisOptions": {
+        "additionalProperties": false,
+        "properties": {
+          "key_hint": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/KeyHint"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "model_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Model Version"
+          }
+        },
+        "title": "AnalysisOptions",
+        "type": "object"
+      },
+      "AnalysisRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "audio_path": {
+            "minLength": 1,
+            "title": "Audio Path",
+            "type": "string"
+          },
+          "content_hash": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Content Hash",
+            "type": "string"
+          },
+          "job_id": {
+            "format": "uuid",
+            "title": "Job Id",
+            "type": "string"
+          },
+          "options": {
+            "$ref": "#/components/schemas/AnalysisOptions",
+            "default": {
+              "key_hint": null,
+              "model_version": null
+            }
+          },
+          "schema_version": {
+            "default": "1.2",
+            "enum": [
+              "1.0",
+              "1.1",
+              "1.2"
+            ],
+            "title": "Schema Version",
+            "type": "string"
+          },
+          "source_kind": {
+            "$ref": "#/components/schemas/SourceKind"
+          },
+          "source_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Source Url"
+          }
+        },
+        "required": [
+          "job_id",
+          "content_hash",
+          "source_kind",
+          "audio_path"
+        ],
+        "title": "AnalysisRequest",
+        "type": "object"
+      },
+      "AnalysisResult": {
+        "additionalProperties": false,
+        "properties": {
+          "chord_events": {
+            "items": {
+              "$ref": "#/components/schemas/ChordEvent"
+            },
+            "title": "Chord Events",
+            "type": "array"
+          },
+          "content_hash": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Content Hash",
+            "type": "string"
+          },
+          "job_id": {
+            "format": "uuid",
+            "title": "Job Id",
+            "type": "string"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/AnalysisMetadata"
+          },
+          "schema_version": {
+            "enum": [
+              "1.0",
+              "1.1",
+              "1.2"
+            ],
+            "title": "Schema Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "schema_version",
+          "job_id",
+          "content_hash",
+          "metadata",
+          "chord_events"
+        ],
+        "title": "AnalysisResult",
+        "type": "object"
+      },
+      "AnalyzeUrlRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "url": {
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "AnalyzeUrlRequest",
+        "type": "object"
+      },
+      "AudioTicketOut": {
+        "additionalProperties": false,
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "expires_at"
+        ],
+        "title": "AudioTicketOut",
+        "type": "object"
+      },
+      "AuthResponse": {
+        "additionalProperties": false,
+        "properties": {
+          "access_token": {
+            "title": "Access Token",
+            "type": "string"
+          },
+          "expires_in": {
+            "title": "Expires In",
+            "type": "integer"
+          },
+          "refresh_token": {
+            "title": "Refresh Token",
+            "type": "string"
+          },
+          "token_type": {
+            "title": "Token Type",
+            "type": "string"
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserOut"
+          }
+        },
+        "required": [
+          "user",
+          "access_token",
+          "refresh_token",
+          "token_type",
+          "expires_in"
+        ],
+        "title": "AuthResponse",
+        "type": "object"
+      },
+      "BeatGrid": {
+        "additionalProperties": false,
+        "description": "``tempo_bpm`` counts the tracker's beats; ``beats_per_bar`` says how many per bar\n(6/8 tracked in dotted quarters has 2). ``downbeats_ms``, when present, overrides\nany grid interpolated from tempo (irregular tempo).",
+        "properties": {
+          "beats_per_bar": {
+            "maximum": 12,
+            "minimum": 1,
+            "title": "Beats Per Bar",
+            "type": "integer"
+          },
+          "downbeats_ms": {
+            "anyOf": [
+              {
+                "items": {
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Downbeats Ms"
+          },
+          "first_beat_offset_ms": {
+            "minimum": 0,
+            "title": "First Beat Offset Ms",
+            "type": "integer"
+          },
+          "tempo_bpm": {
+            "exclusiveMinimum": 0,
+            "maximum": 400,
+            "title": "Tempo Bpm",
+            "type": "number"
+          },
+          "tempo_confidence": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Tempo Confidence",
+            "type": "number"
+          },
+          "time_signature": {
+            "$ref": "#/components/schemas/TimeSignature"
+          }
+        },
+        "required": [
+          "tempo_bpm",
+          "tempo_confidence",
+          "time_signature",
+          "beats_per_bar",
+          "first_beat_offset_ms"
+        ],
+        "title": "BeatGrid",
+        "type": "object"
+      },
+      "Chart": {
+        "additionalProperties": false,
+        "properties": {
+          "ai_events": {
+            "items": {
+              "$ref": "#/components/schemas/ChordEvent"
+            },
+            "title": "Ai Events",
+            "type": "array"
+          },
+          "artist": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Artist"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "forked_from": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Forked From"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_customized": {
+            "default": false,
+            "title": "Is Customized",
+            "type": "boolean"
+          },
+          "metadata": {
+            "$ref": "#/components/schemas/AnalysisMetadata"
+          },
+          "overrides": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/EventOverride"
+            },
+            "title": "Overrides",
+            "type": "array"
+          },
+          "owner_id": {
+            "format": "uuid",
+            "title": "Owner Id",
+            "type": "string"
+          },
+          "rhythm_edits": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RhythmEdits"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "source": {
+            "$ref": "#/components/schemas/ChartSource"
+          },
+          "title": {
+            "minLength": 1,
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 1,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "owner_id",
+          "title",
+          "source",
+          "metadata",
+          "ai_events",
+          "version",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "Chart",
+        "type": "object"
+      },
+      "ChartPage": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ChartSummaryOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "ChartPage",
+        "type": "object"
+      },
+      "ChartSource": {
+        "additionalProperties": false,
+        "properties": {
+          "content_hash": {
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Content Hash",
+            "type": "string"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/SourceKind"
+          },
+          "playback": {
+            "$ref": "#/components/schemas/PlaybackSource"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Url"
+          }
+        },
+        "required": [
+          "kind",
+          "content_hash",
+          "playback"
+        ],
+        "title": "ChartSource",
+        "type": "object"
+      },
+      "ChartSummaryOut": {
+        "additionalProperties": false,
+        "properties": {
+          "artist": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Artist"
+          },
+          "duration_ms": {
+            "title": "Duration Ms",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_customized": {
+            "title": "Is Customized",
+            "type": "boolean"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "playback_kind": {
+            "title": "Playback Kind",
+            "type": "string"
+          },
+          "source_kind": {
+            "title": "Source Kind",
+            "type": "string"
+          },
+          "tempo_bpm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tempo Bpm"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "artist",
+          "source_kind",
+          "playback_kind",
+          "duration_ms",
+          "tempo_bpm",
+          "key",
+          "is_customized",
+          "version",
+          "updated_at"
+        ],
+        "title": "ChartSummaryOut",
+        "type": "object"
+      },
+      "ChordEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "chord": {
+            "$ref": "#/components/schemas/ChordLabelDTO"
+          },
+          "confidence": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Confidence"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "end_ms": {
+            "title": "End Ms",
+            "type": "integer"
+          },
+          "event_id": {
+            "pattern": "^[A-Za-z0-9_-]{1,32}$",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "is_user_edited": {
+            "default": false,
+            "title": "Is User Edited",
+            "type": "boolean"
+          },
+          "start_ms": {
+            "minimum": 0,
+            "title": "Start Ms",
+            "type": "integer"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "event_id",
+          "start_ms",
+          "end_ms",
+          "chord",
+          "symbol"
+        ],
+        "title": "ChordEvent",
+        "type": "object"
+      },
+      "ChordExtension": {
+        "description": "15 extension classes — following Chordie.com naming convention.",
+        "enum": [
+          "none",
+          "b5",
+          "#5",
+          "maj7",
+          "min7",
+          "dom7",
+          "add9",
+          "b9",
+          "nat9",
+          "#9",
+          "nat11",
+          "#11",
+          "nat13",
+          "b13",
+          "alt"
+        ],
+        "title": "ChordExtension",
+        "type": "string"
+      },
+      "ChordLabelDTO": {
+        "additionalProperties": false,
+        "description": "A real chord: (quality, extension) must be one of ``VALID_COMBOS`` (schema 1.2).",
+        "properties": {
+          "bass": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RootNote"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "extension": {
+            "$ref": "#/components/schemas/ChordExtension",
+            "default": "none"
+          },
+          "quality": {
+            "$ref": "#/components/schemas/ChordQuality"
+          },
+          "root": {
+            "$ref": "#/components/schemas/RootNote"
+          }
+        },
+        "required": [
+          "root",
+          "quality"
+        ],
+        "title": "ChordLabelDTO",
+        "type": "object"
+      },
+      "ChordQuality": {
+        "description": "6 chord qualities — 'aug' excluded, mapped to major + sharp5.\n\nEnum order == quality_id in the database / exported dataset (do not reorder).",
+        "enum": [
+          "major",
+          "minor",
+          "dominant",
+          "diminished",
+          "sus2",
+          "sus4"
+        ],
+        "title": "ChordQuality",
+        "type": "string"
+      },
+      "Confidence": {
+        "additionalProperties": false,
+        "properties": {
+          "extension": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Extension",
+            "type": "number"
+          },
+          "quality": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Quality",
+            "type": "number"
+          },
+          "root": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Root",
+            "type": "number"
+          }
+        },
+        "required": [
+          "root",
+          "quality",
+          "extension"
+        ],
+        "title": "Confidence",
+        "type": "object"
+      },
+      "DemoTrackOut": {
+        "additionalProperties": false,
+        "properties": {
+          "artist": {
+            "title": "Artist",
+            "type": "string"
+          },
+          "duration_ms": {
+            "title": "Duration Ms",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "key": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Key"
+          },
+          "tempo_bpm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tempo Bpm"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "artist",
+          "duration_ms",
+          "tempo_bpm",
+          "key"
+        ],
+        "title": "DemoTrackOut",
+        "type": "object"
+      },
+      "ErrorCode": {
+        "enum": [
+          "unsupported_format",
+          "file_too_large",
+          "duration_too_long",
+          "url_unresolvable",
+          "ssrf_blocked",
+          "quota_exceeded",
+          "analysis_timeout",
+          "ai_failure"
+        ],
+        "title": "ErrorCode",
+        "type": "string"
+      },
+      "EventOverride": {
+        "additionalProperties": false,
+        "properties": {
+          "event": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChordEvent"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "event_id": {
+            "pattern": "^[A-Za-z0-9_-]{1,32}$",
+            "title": "Event Id",
+            "type": "string"
+          },
+          "op": {
+            "$ref": "#/components/schemas/OverrideOp"
+          }
+        },
+        "required": [
+          "event_id",
+          "op"
+        ],
+        "title": "EventOverride",
+        "type": "object"
+      },
+      "JobAccepted": {
+        "additionalProperties": false,
+        "properties": {
+          "job_id": {
+            "format": "uuid",
+            "title": "Job Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id"
+        ],
+        "title": "JobAccepted",
+        "type": "object"
+      },
+      "JobError": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "$ref": "#/components/schemas/ErrorCode"
+          },
+          "message": {
+            "minLength": 1,
+            "title": "Message",
+            "type": "string"
+          },
+          "retryable": {
+            "default": false,
+            "title": "Retryable",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "JobError",
+        "type": "object"
+      },
+      "JobProgress": {
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobError"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "job_id": {
+            "format": "uuid",
+            "title": "Job Id",
+            "type": "string"
+          },
+          "progress": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Progress",
+            "type": "number"
+          },
+          "result_chart_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Result Chart Id"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobStage"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "state": {
+            "$ref": "#/components/schemas/JobState"
+          }
+        },
+        "required": [
+          "job_id",
+          "state",
+          "progress"
+        ],
+        "title": "JobProgress",
+        "type": "object"
+      },
+      "JobStage": {
+        "enum": [
+          "fetching",
+          "normalizing",
+          "separating",
+          "beat_tracking",
+          "recognizing"
+        ],
+        "title": "JobStage",
+        "type": "string"
+      },
+      "JobState": {
+        "enum": [
+          "queued",
+          "processing",
+          "done",
+          "failed"
+        ],
+        "title": "JobState",
+        "type": "string"
+      },
+      "KeyEstimate": {
+        "additionalProperties": false,
+        "properties": {
+          "confidence": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Confidence",
+            "type": "number"
+          },
+          "mode": {
+            "enum": [
+              "major",
+              "minor"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "tonic": {
+            "$ref": "#/components/schemas/RootNote"
+          }
+        },
+        "required": [
+          "tonic",
+          "mode",
+          "confidence"
+        ],
+        "title": "KeyEstimate",
+        "type": "object"
+      },
+      "KeyHint": {
+        "additionalProperties": false,
+        "properties": {
+          "mode": {
+            "enum": [
+              "major",
+              "minor"
+            ],
+            "title": "Mode",
+            "type": "string"
+          },
+          "tonic": {
+            "$ref": "#/components/schemas/RootNote"
+          }
+        },
+        "required": [
+          "tonic",
+          "mode"
+        ],
+        "title": "KeyHint",
+        "type": "object"
+      },
+      "LoginRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "password": {
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ],
+        "title": "LoginRequest",
+        "type": "object"
+      },
+      "ManualGrid": {
+        "additionalProperties": false,
+        "description": "Only for ``status == \"unknown\"``: the person's tap and meter.",
+        "properties": {
+          "first_downbeat_ms": {
+            "minimum": 0,
+            "title": "First Downbeat Ms",
+            "type": "integer"
+          },
+          "tempo_bpm": {
+            "exclusiveMinimum": 0,
+            "maximum": 400,
+            "title": "Tempo Bpm",
+            "type": "number"
+          },
+          "time_signature": {
+            "$ref": "#/components/schemas/TimeSignature"
+          }
+        },
+        "required": [
+          "tempo_bpm",
+          "first_downbeat_ms",
+          "time_signature"
+        ],
+        "title": "ManualGrid",
+        "type": "object"
+      },
+      "MeterChange": {
+        "additionalProperties": false,
+        "properties": {
+          "at_ms": {
+            "minimum": 0,
+            "title": "At Ms",
+            "type": "integer"
+          },
+          "beats_per_bar": {
+            "maximum": 32,
+            "minimum": 1,
+            "title": "Beats Per Bar",
+            "type": "integer"
+          },
+          "time_signature": {
+            "$ref": "#/components/schemas/TimeSignature"
+          }
+        },
+        "required": [
+          "at_ms",
+          "time_signature",
+          "beats_per_bar"
+        ],
+        "title": "MeterChange",
+        "type": "object"
+      },
+      "MeterSegment": {
+        "additionalProperties": false,
+        "description": "A run of bars sharing one meter. ``beats_per_bar`` counts tracked beats (entries of\n``RhythmAnalysis.beats_ms``); ``accents`` are click positions in 1/denominator units.",
+        "properties": {
+          "accents": {
+            "items": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "title": "Accents",
+            "type": "array"
+          },
+          "beats_per_bar": {
+            "maximum": 32,
+            "minimum": 1,
+            "title": "Beats Per Bar",
+            "type": "integer"
+          },
+          "start_bar": {
+            "minimum": 0,
+            "title": "Start Bar",
+            "type": "integer"
+          },
+          "tempo_bpm": {
+            "exclusiveMinimum": 0,
+            "maximum": 400,
+            "title": "Tempo Bpm",
+            "type": "number"
+          },
+          "time_signature": {
+            "$ref": "#/components/schemas/TimeSignature"
+          }
+        },
+        "required": [
+          "start_bar",
+          "time_signature",
+          "beats_per_bar",
+          "tempo_bpm",
+          "accents"
+        ],
+        "title": "MeterSegment",
+        "type": "object"
+      },
+      "OverrideOp": {
+        "enum": [
+          "set",
+          "delete",
+          "insert"
+        ],
+        "title": "OverrideOp",
+        "type": "string"
+      },
+      "PlaybackSource": {
+        "additionalProperties": false,
+        "description": "How the client plays the audio. YouTube/SoundCloud are embedded players: the\nserver keeps no audio for them.",
+        "properties": {
+          "audio_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Audio Url"
+          },
+          "embed_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Embed Id"
+          },
+          "kind": {
+            "enum": [
+              "file",
+              "youtube",
+              "soundcloud",
+              "direct"
+            ],
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind"
+        ],
+        "title": "PlaybackSource",
+        "type": "object"
+      },
+      "QuotaOut": {
+        "additionalProperties": false,
+        "properties": {
+          "limit": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          },
+          "remaining": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remaining"
+          },
+          "resets_at": {
+            "format": "date-time",
+            "title": "Resets At",
+            "type": "string"
+          },
+          "tier": {
+            "enum": [
+              "free",
+              "pro",
+              "education"
+            ],
+            "title": "Tier",
+            "type": "string"
+          },
+          "used": {
+            "title": "Used",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "tier",
+          "limit",
+          "used",
+          "remaining",
+          "resets_at"
+        ],
+        "title": "QuotaOut",
+        "type": "object"
+      },
+      "RefreshRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "refresh_token": {
+            "title": "Refresh Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "refresh_token"
+        ],
+        "title": "RefreshRequest",
+        "type": "object"
+      },
+      "RegisterRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "format": "email",
+            "title": "Email",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Name"
+          },
+          "password": {
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ],
+        "title": "RegisterRequest",
+        "type": "object"
+      },
+      "RhythmAnalysis": {
+        "additionalProperties": false,
+        "properties": {
+          "alternative": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TimeSignature"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "beats_ms": {
+            "items": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "title": "Beats Ms",
+            "type": "array"
+          },
+          "detector": {
+            "minLength": 1,
+            "title": "Detector",
+            "type": "string"
+          },
+          "downbeat_activation": {
+            "items": {
+              "maximum": 1.0,
+              "minimum": 0.0,
+              "type": "number"
+            },
+            "title": "Downbeat Activation",
+            "type": "array"
+          },
+          "downbeats_ms": {
+            "items": {
+              "minimum": 0,
+              "type": "integer"
+            },
+            "title": "Downbeats Ms",
+            "type": "array"
+          },
+          "meter_confidence": {
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Meter Confidence",
+            "type": "number"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/MeterSegment"
+            },
+            "title": "Segments",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "detected",
+              "unknown"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "beats_ms",
+          "downbeat_activation",
+          "downbeats_ms",
+          "segments",
+          "meter_confidence",
+          "detector"
+        ],
+        "title": "RhythmAnalysis",
+        "type": "object"
+      },
+      "RhythmEdits": {
+        "additionalProperties": false,
+        "properties": {
+          "manual_grid": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ManualGrid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "meter": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TimeSignature"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null
+          },
+          "meter_changes": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/MeterChange"
+            },
+            "title": "Meter Changes",
+            "type": "array"
+          },
+          "sections": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SongSection"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Sections"
+          },
+          "shift_beats": {
+            "default": 0,
+            "maximum": 16,
+            "minimum": -16,
+            "title": "Shift Beats",
+            "type": "integer"
+          },
+          "tempo_scale": {
+            "default": 1,
+            "enum": [
+              0.5,
+              1,
+              2
+            ],
+            "title": "Tempo Scale"
+          }
+        },
+        "title": "RhythmEdits",
+        "type": "object"
+      },
+      "RhythmPatch": {
+        "additionalProperties": false,
+        "description": "A person's rhythm corrections (None = back to the AI), applied on ``base_version``.",
+        "properties": {
+          "base_version": {
+            "minimum": 1,
+            "title": "Base Version",
+            "type": "integer"
+          },
+          "edits": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RhythmEdits"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "base_version",
+          "edits"
+        ],
+        "title": "RhythmPatch",
+        "type": "object"
+      },
+      "Role": {
+        "description": "The eight roles of NFR-10. ``GUEST`` is anonymous and never stored.",
+        "enum": [
+          "guest",
+          "free",
+          "paid",
+          "teacher",
+          "student",
+          "expert",
+          "music_pm",
+          "it_admin"
+        ],
+        "title": "Role",
+        "type": "string"
+      },
+      "RootNote": {
+        "description": "12 chromatic pitch classes — sharps as canonical form.\n\nEnharmonic disambiguation (Db vs C#) is handled at the\npost-processing layer after key detection, not here.",
+        "enum": [
+          "C",
+          "C#",
+          "D",
+          "D#",
+          "E",
+          "F",
+          "F#",
+          "G",
+          "G#",
+          "A",
+          "A#",
+          "B"
+        ],
+        "title": "RootNote",
+        "type": "string"
+      },
+      "SectionLabel": {
+        "enum": [
+          "intro",
+          "verse",
+          "pre_chorus",
+          "chorus",
+          "bridge",
+          "solo",
+          "instrumental",
+          "outro"
+        ],
+        "title": "SectionLabel",
+        "type": "string"
+      },
+      "SongSection": {
+        "additionalProperties": false,
+        "properties": {
+          "confidence": {
+            "anyOf": [
+              {
+                "maximum": 1.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Confidence"
+          },
+          "end_ms": {
+            "title": "End Ms",
+            "type": "integer"
+          },
+          "label": {
+            "$ref": "#/components/schemas/SectionLabel"
+          },
+          "number": {
+            "anyOf": [
+              {
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Number"
+          },
+          "start_ms": {
+            "minimum": 0,
+            "title": "Start Ms",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "start_ms",
+          "end_ms",
+          "label"
+        ],
+        "title": "SongSection",
+        "type": "object"
+      },
+      "SourceKind": {
+        "enum": [
+          "file",
+          "url",
+          "recording",
+          "demo"
+        ],
+        "title": "SourceKind",
+        "type": "string"
+      },
+      "TimeSignature": {
+        "additionalProperties": false,
+        "properties": {
+          "denominator": {
+            "enum": [
+              2,
+              4,
+              8,
+              16
+            ],
+            "title": "Denominator",
+            "type": "integer"
+          },
+          "numerator": {
+            "maximum": 32,
+            "minimum": 1,
+            "title": "Numerator",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "numerator",
+          "denominator"
+        ],
+        "title": "TimeSignature",
+        "type": "object"
+      },
+      "UserOut": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "role": {
+            "$ref": "#/components/schemas/Role"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "name",
+          "role",
+          "created_at"
+        ],
+        "title": "UserOut",
+        "type": "object"
+      },
+      "WaveformPeaksOut": {
+        "additionalProperties": false,
+        "description": "The loudest sample of every 1/rate_hz s of the chart's audio, scaled 0..255.",
+        "properties": {
+          "peaks": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Peaks",
+            "type": "array"
+          },
+          "rate_hz": {
+            "title": "Rate Hz",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rate_hz",
+          "peaks"
+        ],
+        "title": "WaveformPeaksOut",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "ChordSense Pro analysis contract",
+    "version": "1.2"
+  },
+  "openapi": "3.1.0",
+  "paths": {}
+}

@@ -1,0 +1,51 @@
+% UML 2.5 use case diagram (4 of 4) — business, content and IT administration.
+% Compile: lualatex usecase_admin.tex (standalone PDF, included in the report).
+% UC-01 Log In is drawn only in diagram 1: every use case here assumes a signed-in user,
+% stated in the report text and in the preconditions of each use case.
+% Grid (cm): general actor x=-1.5 (the generalization trunk runs below it), specialised
+% actors x=0.3; use cases x=5.0; rows 1.3 cm apart, one group per actor.
+\documentclass[tikz, border=3mm]{standalone}
+\input{uml-usecase-style.tex}
+
+\begin{document}
+\begin{tikzpicture}
+
+% ---------------- Music Platform Manager and Expert ----------------
+\node[uc] (UC17) at (5.0,  0.00) {UC-17 Monitor Revenue\\and Product Usage};
+\node[uc] (UC18) at (5.0, -1.30) {UC-18 Configure the\\Subscription Policy};
+\node[uc] (UC19) at (5.0, -2.60) {UC-19 Handle Feedback\\and Flag AI Quality};
+\node[uc] (UC26) at (5.0, -3.90) {UC-26 Curate the\\Chord Dictionary};
+
+% ---------------- IT Administrator ----------------
+\node[uc] (UC20) at (5.0, -5.50) {UC-20 Monitor Infrastructure\\and Compute Resources};
+\node[uc] (UC21) at (5.0, -6.80) {UC-21 Protect the Gateway\\and Review Audit Logs};
+\node[uc] (UC22) at (5.0, -8.10) {UC-22 Deploy or Roll Back\\an AI Model};
+
+% ---------------- system boundary ----------------
+\begin{scope}[on background layer]
+  \node[boundary, fit=(UC17)(UC22)(UC20)(UC21), inner xsep=4mm, inner ysep=5mm,
+        label={[anchor=north, font=\sffamily\bfseries\footnotesize]north:ChordSense Pro}] (SYS) {};
+\end{scope}
+
+% ---------------- actors ----------------
+\actor{Reg}{(-1.5, 0.30)}{Registered User}
+\actor{PM}{(0.3,-1.30)}{Music\\Platform\\Manager}
+\actor{Expert}{(0.3,-3.90)}{Expert}
+\actor{IT}{(0.3,-6.80)}{IT Administrator}
+
+\specialize{PM}{Reg}{-1.5}
+\specialize{Expert}{Reg}{-1.5}
+\specialize{IT}{Reg}{-1.5}
+
+% ---------------- associations (no arrowheads) ----------------
+\draw[assoc] (PM.east) -- (UC17.west);
+\draw[assoc] (PM.east) -- (UC18.west);
+\draw[assoc] (PM.east) -- (UC19.west);
+\draw[assoc] (PM.east) -- (UC26.west);
+\draw[assoc] (Expert.east) -- (UC26.west);
+\draw[assoc] (IT.east) -- (UC20.west);
+\draw[assoc] (IT.east) -- (UC21.west);
+\draw[assoc] (IT.east) -- (UC22.west);
+
+\end{tikzpicture}
+\end{document}
