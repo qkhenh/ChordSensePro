@@ -329,18 +329,6 @@ cd DE && uv run pytest && uv run ruff check .
 # Frontend Unit Tests, Typechecking, Linting & E2E
 cd web && npm test && npm run typecheck && npm run lint
 ```
-
----
-
-## Roadmap
-
-- [ ] **`Model v7` Full Retrain & Formal Held-Out Test Evaluation:** Expand Vietnamese piano and rare altered-jazz chord coverage (`b13`, `#11`, `alt`), retain full `best.pt` + `results_v7_p1/p2/p3.csv` artifacts, and publish complete single-checkpoint metrics on the `647`-song held-out test set.
-- [ ] **RTX 3050 End-to-End VRAM Profiling & Golden-Song Regression:** Verify full pipeline peak VRAM (`≤ 2.2 GB`) under concurrent streaming Demucs + ONNX CUDA and run automated regression via `AI/scripts/eval_golden_songs.py`.
-- [ ] **Stem Separation Listening Sweep & Error Breakdown:** Benchmark all 8 separators in `AI/stem_ui.py` on acoustic ballad/piano tracks and produce per-source (`JAAH` vs. `Hooktheory`) error analysis.
-- [ ] **Softmax Temperature Calibration & Top-k Beam Search:** Calibrate chord confidence scores on the validation split and expose top-2/3 alternative chord candidates (`∑p ≥ 0.90`).
-
----
-
 ## Citation
 
 If you use **ChordSense Pro** or build upon its architecture and dataset pipeline, please cite:
