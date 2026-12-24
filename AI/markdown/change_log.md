@@ -1,6 +1,74 @@
 # AI — Change Log
 
 ---
+## 2026-12-24 — Luồng production chạy `v5.1` + Demucs trên GPU, sửa lỗi gộp mono
+
+> Code nằm trên **`main`** (`f03bac9` → `2e673ff`, đã push). Nhánh `qkhenh` chỉ dùng cho AI và DE nên không gộp các commit này.
+
+### 1. Tóm tắt
+- `v5.1` là bản production; `v6` tạm giữ lại, chưa đưa vào app.
+- App luôn yêu cầu cắt tiếng bằng Demucs (`htdemucs_ft`, `demucs_mode=auto`), chạy trên RTX 3050 4 GB.
+- Sửa lỗi làm app ra hợp âm lệch nhiều so với `AI/test_ui.py`: backend gộp nhạc thành mono trước khi cắt tiếng.
+- Phần còn lệch là do Demucs có bước dịch ngẫu nhiên, **chưa sửa**.
+
+### 2. Changelog
+
+| Commit | Thay đổi |
+|---|---|
+| `f03bac9` | AI service mặc định dùng `v5.1`; `scripts/run-ai-service.ps1` chạy cổng `8001`, có Demucs, ưu tiên GPU; thêm thư viện còn thiếu vào `requirements-serve.txt` |
+| `fe47cc1` | Migration tự tạo schema `app` trước, nên `alembic upgrade head` lần đầu không còn lỗi |
+| `0a6153a` | `ai_separate` mặc định bật; ffmpeg giữ stereo (nguồn mono thì giữ mono); đổi `model_version` thành `+demucs-stereo` để không dùng lại kết quả mono cũ |
+| `3bd3ce5` | README: AI `8001`, backend `8000`, web `5173`; không dùng `--reload` trên Windows vì ffmpeg sẽ không chạy được |
+| `2e673ff` | `.gitignore` thêm `AI/scripts/` |
+
+Kiểm thử: `DE/tests/unit/ingestion` 391 passed, 1 skipped; `AI/tests/test_serve.py` 17 passed; `ruff` sạch.
+
+### 3. Số đo trên RTX 3050 (có cắt tiếng)
+
+| Bài | Độ dài | Thời gian | Ghi chú |
+|---|---|---|---|
+| Nếu Như Ta Chẳng Còn - MCK (mp3) | 5:15 | 130 s và 127 s | lần 1 mono, lần 2 stereo |
+| Canon Rock (link) | 5:43 | 145 s | tính cả tải nhạc |
+
+### 4. Vì sao app khác `test_ui.py`?
+Bài thử: *Nếu Như Ta Chẳng Còn*. Đây là mức **giống nhau**, không phải độ đúng, vì chưa có hợp âm chuẩn của bài này.
+
+**App so với file JSON của `test_ui.py`:**
+
+| Bản | Cùng tên hợp âm | Cùng nốt gốc |
+|---|---|---|
+| Mono (cũ) | 76% | 90% |
+| Stereo (mới) | 91% | 95% |
+
+**Tách riêng từng nguyên nhân** (trước bước kéo hợp âm về phách):
+
+| Chỉ khác nhau ở | Cùng tên hợp âm |
+|---|---|
+| Khoảng dịch ngẫu nhiên của Demucs | 93,5% |
+| mp3 so với WAV của app | 100% |
+| Thực tế: `test_ui.py` so với app | 93,6% |
+
+- mp3 hay WAV không phải nguyên nhân. `test_ui.py` cắt lại cùng một bài cũng lệch với chính nó cỡ đó.
+- Bước kéo về phách chỉ xê dịch lúc chuyển hợp âm (mỗi chỗ dưới 0,3 giây), không đổi tên hợp âm.
+
+### 5. Sự cố: hết RAM lúc 13:38
+- Máy 16 GB. AI service chiếm khoảng 12,4 GB, một tiến trình Python khác 6,9 GB, `pyrefly` 3,6 GB. Cả ba service bị tắt.
+- Không mất kết quả: hai bài đã lưu vào PostgreSQL trước đó.
+- **Chưa rõ vì sao AI service ăn nhiều RAM.** Không mở `test_ui.py` cùng lúc với app.
+
+### 6. Slide Canva
+- Đã sửa slide 13, 15, 22, 23 và một số ghi chú cho khớp `v5.1` + Demucs. **Chưa xem lại bằng mắt**, cần kiểm tra chữ có bị tràn không.
+- Báo cáo đã nộp nên giữ nguyên. Hai chỗ khác với code hiện tại: báo cáo ghi WAV mono và cắt tiếng tắt mặc định.
+
+### 7. Việc còn lại
+- [ ] Cố định khoảng dịch của Demucs để cùng một bài luôn ra cùng kết quả.
+- [ ] Tìm nguyên nhân AI service ăn RAM.
+- [ ] Slide 18: đổi "CPU inference" thành "GPU / CPU inference" (cả ghi chú).
+- [ ] Slide 22: thêm số đo GPU vào ghi chú.
+- [ ] Xem lại số test AI: slide 20 ghi 60, slide 23 ghi 81.
+- [ ] Trước hôm bảo vệ: phân tích sẵn 2–3 bài, khởi động lại AI service, đóng IDE và `test_ui.py`.
+
+---
 ## 2026-12-17 — Nâng Cấp Báo Cáo LaTeX (`Model v6` / `Dataset v4` / `AI/ai/`) & Bổ Sung Web So Sánh Tách Tiếng
 
 ### 1. Sửa & Nâng Cấp Báo Cáo LaTeX ([`latex_last_project/main.tex`](file:///d:/qkhenh/Project/ChordSensePro/latex_last_project/main.tex) → [`main.pdf`](file:///d:/qkhenh/Project/ChordSensePro/latex_last_project/main.pdf))
