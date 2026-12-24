@@ -23,3 +23,6 @@ config/cookies.txt
 .idea/
 .vscode/
 *.iml
+data/demo/
+data/audio/
+data/peaks/
