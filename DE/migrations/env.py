@@ -3,6 +3,7 @@
 import asyncio
 
 from alembic import context
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import create_async_engine
 from sqlalchemy.pool import NullPool
 
@@ -41,6 +42,9 @@ def run_migrations_offline() -> None:
 
 
 def _run_sync(connection) -> None:
+    # The version table lives in this schema and is created before the first migration runs.
+    connection.execute(text(f"CREATE SCHEMA IF NOT EXISTS {SCHEMA}"))
+    connection.commit()
     _configure(connection=connection)
     with context.begin_transaction():
         context.run_migrations()
