@@ -250,12 +250,15 @@ pip install -r requirements.txt
 # pip install -r requirements-serve.txt
 ```
 
-**Start the FastAPI Inference Server (default port `8000`):**
+**Start the FastAPI Inference Server (port `8001`, where the backend expects it):**
 ```bash
-python -m ai.interfaces.cli.serve_cli --model results/model_v6_fullsong_p3.onnx --port 8000
+# Production model: v5.1 (v6 is experimental and not used by the app yet)
+python -m ai.interfaces.cli.serve_cli --model results/model_v5_1_fullsong_p3.onnx --port 8001
+# For the web app on Windows, run this from the repo root instead (v5.1 + Demucs, on the GPU if there is one):
+# powershell -ExecutionPolicy Bypass -File scripts\run-ai-service.ps1
 # Or run via Docker:
 docker build -t chordsense-ai .
-docker run -p 8000:8000 -v ./results:/app/results chordsense-ai
+docker run -p 8001:8000 -v ./results:/app/results chordsense-ai
 ```
 
 **Run Offline CLI Inference on an Audio File:**
@@ -295,8 +298,9 @@ uv sync --extra api --extra db --extra media --extra rhythm --extra jobs
 # Apply Alembic database migrations
 uv run alembic upgrade head
 
-# Start the FastAPI Backend Gateway
-uv run uvicorn src.api.app:create_app --factory --host 0.0.0.0 --port 8080 --reload
+# Start the FastAPI Backend Gateway (port 8000: the Vite dev server proxies /api to it)
+# On Windows do not add --reload: uvicorn then uses an event loop that cannot start ffmpeg
+uv run uvicorn src.api.app:create_app --factory --host 127.0.0.1 --port 8000
 ```
 
 ### 3. Interactive Practice Studio (`web/`)
@@ -305,10 +309,10 @@ uv run uvicorn src.api.app:create_app --factory --host 0.0.0.0 --port 8080 --rel
 cd web
 npm install
 
-# Run with live backend API
+# Run with live backend API, then open http://localhost:5173
 npm run dev
 
-# Or run standalone against built-in MSW mock fixtures (no backend required)
+# Or run standalone against built-in MSW mock fixtures (no backend, no AI: the chords are sample data)
 npm run dev:mock
 
 # Regenerate TypeScript API types from contracts/openapi.json
