@@ -113,8 +113,8 @@ class FfmpegNormalizer:
                 "+bitexact",
                 "-ar",
                 str(CANONICAL_SAMPLE_RATE),
-                "-ac",
-                "1",
+                "-af",
+                "aformat=channel_layouts=stereo|mono",  # keep the stereo image for Demucs
                 "-c:a",
                 "pcm_s16le",
                 str(dest),

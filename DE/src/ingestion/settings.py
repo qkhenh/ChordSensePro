@@ -34,8 +34,8 @@ class IngestSettings(BaseSettings):
     # Part of model_version, hence of the analysis cache key: known without the service.
     ai_model_name: str = Field(default="v5.1-fullsong-p3", min_length=1)
     # Strip vocals and drums with Demucs (htdemucs_ft, other + bass) before the chord model, as
-    # in the training data. Off by default: on a CPU it adds minutes per song.
-    ai_separate: bool = False
+    # in the training data. Meant for a GPU: on a CPU it adds minutes per song (set it to 0 there).
+    ai_separate: bool = True
     job_runner: Literal["inprocess", "celery"] = "inprocess"
     temp_ttl_s: int = Field(default=3600, gt=0)
     redis_url: str = "redis://127.0.0.1:6379/0"  # Celery broker and job events

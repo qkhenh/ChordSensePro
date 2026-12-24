@@ -1,6 +1,7 @@
 import hashlib
 import wave
 
+import numpy as np
 import pytest
 
 from src.analysis_contract.models import ErrorCode
@@ -29,14 +30,38 @@ async def test_probe_reports_format_and_duration(normalizer, tmp_path):
     assert info.duration_ms == pytest.approx(1500, abs=20)
 
 
-async def test_normalizing_yields_44k_mono_16_bit_wav(normalizer, tmp_path):
+async def test_normalizing_yields_44k_stereo_16_bit_wav(normalizer, tmp_path):
     src = write_wav(tmp_path / "in.wav", seconds=1.0, rate=22050, channels=2)
     out = await normalizer.normalize(src, tmp_path, "My Song")
     assert out.path == tmp_path / "my-song.wav"
     with wave.open(str(out.path)) as w:
-        assert (w.getframerate(), w.getnchannels(), w.getsampwidth()) == (44100, 1, 2)
+        assert (w.getframerate(), w.getnchannels(), w.getsampwidth()) == (44100, 2, 2)
     assert out.duration_ms == pytest.approx(1000, abs=20)
     assert out.content_hash == hashlib.sha256(out.path.read_bytes()).hexdigest()
+
+
+async def test_left_and_right_stay_apart(normalizer, tmp_path):
+    # Demucs separates better with the stereo image: a downmix here changes the chords.
+    frames = np.zeros((44100, 2), dtype=np.int16)
+    frames[:, 0] = 8000
+    src = tmp_path / "in.wav"
+    with wave.open(str(src), "wb") as w:
+        w.setnchannels(2)
+        w.setsampwidth(2)
+        w.setframerate(44100)
+        w.writeframes(frames.tobytes())
+    out = await normalizer.normalize(src, tmp_path, "wide")
+    with wave.open(str(out.path)) as w:
+        got = np.frombuffer(w.readframes(w.getnframes()), dtype=np.int16).reshape(-1, 2)
+    assert np.array_equal(got, frames)
+
+
+async def test_a_mono_source_stays_mono_at_its_own_level(normalizer, tmp_path):
+    src = write_wav(tmp_path / "in.wav", seconds=1.0, rate=44100, channels=1)
+    out = await normalizer.normalize(src, tmp_path, "narrow")
+    with wave.open(str(src)) as a, wave.open(str(out.path)) as b:
+        assert b.getnchannels() == 1
+        assert a.readframes(a.getnframes()) == b.readframes(b.getnframes())
 
 
 async def test_the_same_audio_always_gets_the_same_content_hash(normalizer, tmp_path):

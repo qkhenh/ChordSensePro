@@ -4,7 +4,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
-CANONICAL_SAMPLE_RATE = 44_100  # Hz, mono, 16-bit (markdown/ChordSense.MD)
+CANONICAL_SAMPLE_RATE = 44_100  # Hz, 16-bit, stereo (mono when the source is mono)
 
 
 @dataclass(frozen=True)
@@ -26,5 +26,5 @@ class Normalizer(Protocol):
         ...
 
     async def normalize(self, src: Path, dest_dir: Path, stem: str) -> NormalizedAudio:
-        """Transcode to ``dest_dir/<safe_stem(stem)>.wav`` (44.1 kHz mono 16-bit)."""
+        """Transcode to ``dest_dir/<safe_stem(stem)>.wav`` (44.1 kHz 16-bit, at most stereo)."""
         ...

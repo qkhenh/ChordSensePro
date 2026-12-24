@@ -157,7 +157,7 @@ def test_separated_results_are_cached_apart_from_unseparated_ones():
     plain = make_engine().model_version
     separated = make_engine(separate=True).model_version
     assert separated != plain
-    assert "demucs" in separated
+    assert "+demucs-stereo+" in separated  # not the older results made from a mono mix
     assert "demucs" not in plain
 
 

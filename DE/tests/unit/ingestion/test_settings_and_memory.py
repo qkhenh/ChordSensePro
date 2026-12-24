@@ -39,12 +39,12 @@ def test_defaults_use_the_real_model_service_and_real_links(monkeypatch):
     assert s.ai_service_url == "http://127.0.0.1:8001"
     assert s.ai_timeout_s == 480
     assert s.ai_model_name == "v5.1-fullsong-p3"
-    assert s.ai_separate is False  # Demucs on the CPU is too slow for the 540 s analysis limit
+    assert s.ai_separate is True  # the model was trained on audio without vocals and drums
 
 
 def test_stem_separation_is_switched_on_by_environment(monkeypatch):
-    monkeypatch.setenv("INGEST_AI_SEPARATE", "1")
-    assert IngestSettings(_env_file=None).ai_separate is True
+    monkeypatch.setenv("INGEST_AI_SEPARATE", "0")
+    assert IngestSettings(_env_file=None).ai_separate is False
 
 
 async def test_repository_never_overwrites_a_finished_job():
