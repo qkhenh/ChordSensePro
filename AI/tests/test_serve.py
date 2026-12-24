@@ -284,3 +284,12 @@ def test_key_aware_flat_vs_sharp_spelling():
     spelled_e = apply_key_spelling(e_maj_prog)
     assert spelled_e[2]["chord"] == "C#m"
 
+
+def test_default_serve_model_is_v5_1_even_when_v6_is_present(monkeypatch, tmp_path):
+    from ai import config
+
+    for name in ("model_v6_fullsong_p3.onnx", "model_v5_1_fullsong_p3.onnx"):
+        (tmp_path / name).touch()
+    monkeypatch.delenv("SERVE_MODEL_PATH", raising=False)
+    monkeypatch.setattr(config, "RESULTS_DIR", tmp_path)
+    assert Path(config.resolve_default_serve_model()).name == "model_v5_1_fullsong_p3.onnx"

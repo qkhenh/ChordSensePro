@@ -280,9 +280,9 @@ SONGS_DIR = AI_ROOT_DIR / "songs"
 STEM_CACHE_DIR = RESULTS_DIR / ".demucs_cache"
 
 MODEL_PRIORITY = (
+    "model_v5_1_fullsong_p3.onnx",
     "model_v6_fullsong_p3.onnx",
     "model_v6_20s_p2.onnx",
-    "model_v5_1_fullsong_p3.onnx",
     "model_v5_fullsong_p3.onnx",
     "model_v5_p3.onnx",
     "model_v5_20s_p2.onnx",
@@ -307,7 +307,7 @@ def resolve_default_serve_model() -> str:
         )
         if onnx_files:
             return str(onnx_files[0])
-    return "results/model_v6_fullsong_p3.onnx"
+    return "results/model_v5_1_fullsong_p3.onnx"
 
 
 def resolve_default_classes_json() -> str:
